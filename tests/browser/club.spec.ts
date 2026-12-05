@@ -41,6 +41,8 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await page.getByRole("button", { name: "Créer le groupe" }).click();
   await expect(page.getByRole("heading", { name: "Club du jeudi" })).toBeVisible();
   const clubUrl = page.url();
+  const ownerArt = page.locator(".hero-art");
+  await expect(ownerArt).toHaveCSS("background-image", /arcade-press\.png/);
 
   await page.getByRole("radio", { name: "Oui", exact: true }).check();
   await page.getByRole("checkbox", { name: "Dos", exact: true }).check();
@@ -87,6 +89,9 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await expect(guest.getByText("2 membres")).toBeVisible();
   await expect(guest.getByText("Inviter", { exact: false })).toHaveCount(0);
   await guest.setViewportSize({ width: 390, height: 844 });
+  const guestArt = guest.locator(".hero-art");
+  await expect(guestArt).toBeVisible();
+  await expect(guestArt).toHaveCSS("background-image", /arcade-sasa\.webp/);
   await guest.getByRole("link", { name: "Déclarer ma journée" }).click();
   await expect(guest).toHaveURL(/#declaration$/);
   expect(await guest.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
@@ -195,6 +200,7 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await outsider.goto(await page.getByLabel("Lien d’invitation").inputValue());
   await outsider.getByRole("button", { name: "Rejoindre le groupe" }).click();
   await expect(outsider.getByText("3 membres")).toBeVisible();
+  await expect(outsider.locator(".hero-art")).toHaveCSS("background-image", /arcade-press\.png/);
 
   await page.reload();
   await expect(page.getByRole("button", { name: /Rayan.*Jour de repos/ })).toHaveCount(1);
@@ -259,6 +265,8 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await expect(rankAlert).toContainText("Tu passes de la 1ʳᵉ à la 3ᵉ place du mois, derrière Rayan XL.");
   await testInfo.attach("alerte de classement", { body: await page.screenshot(), contentType: "image/png" });
   await rankAlert.getByRole("button", { name: "Fermer" }).click();
+  await expect(ownerArt).toHaveCSS("background-image", /arcade-sasa\.webp/);
+  expect((await page.request.get("/arcade-sasa.webp")).ok()).toBe(true);
   await expect(sasa.getByRole("link", { name: "Camille" })).toBeVisible();
   await expect(streakPlaces.filter({ hasText: "Camille" }).locator(".ranking-counts")).toHaveText("0 séance");
   await testInfo.attach("plus grosse Sasa", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });

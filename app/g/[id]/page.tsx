@@ -21,6 +21,8 @@ export default async function Group({ params }: { params: Promise<{ id: string }
   const ranking = standings(club.members, club.entries, today);
   const start = monthStart(today);
   const hasActivity = club.entries.some(({ day }) => day >= start && day <= today);
+  const rankIndex = ranking.findIndex(({ id }) => id === session.user.id);
+  const inLowerHalf = hasActivity && rankIndex >= Math.ceil(ranking.length / 2);
   const mostDodges = ranking.at(-1)?.missedDays ?? 0;
   const sasa = mostDodges > 0 ? ranking.find(({ missedDays }) => missedDays === mostDodges) : undefined;
   return <>
@@ -30,7 +32,8 @@ export default async function Group({ params }: { params: Promise<{ id: string }
         <span>{club.members.length} {club.members.length === 1 ? "membre" : "membres"}</span>
         {club.owner_id === session.user.id && <InviteForm clubId={club.id} />}
       </div>
-      <Hero title={club.name} href="#declaration" action={entry ? "Modifier ma journée" : "Déclarer ma journée"}>
+      <Hero title={club.name} groupArt={inLowerHalf ? "sasa" : "press"} href="#declaration"
+        action={entry ? "Modifier ma journée" : "Déclarer ma journée"}>
         {new Intl.DateTimeFormat("fr-BE", { dateStyle: "full", timeZone: "UTC" }).format(new Date(today))}
       </Hero>
       <div className="dashboard-grid group-dashboard-grid">

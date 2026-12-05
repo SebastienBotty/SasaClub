@@ -12,8 +12,21 @@ async function signup(page: Page, name: string, suffix: string) {
   await page.getByRole("button", { name: "Créer mon compte" }).click();
 }
 
+async function trackCheckinAudio(page: Page) {
+  await page.addInitScript(() => {
+    const durations: number[] = [];
+    Reflect.set(window, "checkinAudioDurations", durations);
+    const originalStart = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      durations.push(args[2] ?? this.buffer?.duration ?? 0);
+      return originalStart.apply(this, args);
+    };
+  });
+}
+
 test("declarations, invitations and standings update across accounts", async ({ browser, page }, testInfo) => {
   const suffix = randomUUID();
+  await trackCheckinAudio(page);
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Qui est la plus grosse Sasa ?" })).toBeVisible();
   await testInfo.attach("accueil bureau", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
@@ -31,9 +44,15 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await page.getByRole("radio", { name: "Oui", exact: true }).check();
   await page.getByRole("checkbox", { name: "Dos", exact: true }).check();
   await page.getByRole("checkbox", { name: "Biceps", exact: true }).check();
-  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  const [successAudio] = await Promise.all([
+    page.waitForResponse((response) => response.url().endsWith("/audios/updatepelgo-success-221935.mp3")),
+    page.getByRole("button", { name: "Enregistrer", exact: true }).click(),
+  ]);
+  expect(successAudio.ok()).toBe(true);
   await expect(page.getByText("Journée enregistrée.")).toBeVisible();
   await expect(page.locator(".checkin-confetti")).toBeVisible();
+  await expect.poll(() => page.evaluate(() => Reflect.get(window, "checkinAudioDurations"))).toHaveLength(1);
+  expect(await page.evaluate(() => Reflect.get(window, "checkinAudioDurations")[0])).toBeCloseTo(2.1, 1);
   const chadList = page.getByRole("list", { name: "Classement mensuel" });
   const rankings = page.getByRole("region", { name: "Classement mensuel" });
   const sasa = page.getByRole("region", { name: "Plus grosse Sasa" });
@@ -59,15 +78,7 @@ test("declarations, invitations and standings update across accounts", async ({ 
   const inviteUrl = await page.getByLabel("Lien d’invitation").inputValue();
 
   const guest = await browser.newPage();
-  await guest.addInitScript(() => {
-    const durations: number[] = [];
-    Reflect.set(window, "alertDurations", durations);
-    const originalStart = AudioBufferSourceNode.prototype.start;
-    AudioBufferSourceNode.prototype.start = function (...args) {
-      durations.push(args[2] ?? this.buffer?.duration ?? 0);
-      return originalStart.apply(this, args);
-    };
-  });
+  await trackCheckinAudio(guest);
   await guest.goto(inviteUrl);
   await signup(guest, "Rayan", suffix);
   await guest.getByRole("button", { name: "Rejoindre le groupe" }).click();
@@ -90,7 +101,7 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await guest.getByRole("button", { name: "Enregistrer", exact: true }).click();
   const alert = guest.getByRole("alertdialog", { name: "TU ES UNE SASA" });
   await expect(alert).toBeVisible();
-  await expect.poll(() => guest.evaluate(() => Reflect.get(window, "alertDurations"))).toEqual([10]);
+  await expect.poll(() => guest.evaluate(() => Reflect.get(window, "checkinAudioDurations"))).toEqual([10]);
   await alert.getByRole("button", { name: "Fermer" }).click();
   await expect(alert).toHaveCount(0);
   await expect(guest.getByRole("button", { name: /Rayan.*Séance manquée.*Déplacement/ })).toHaveCount(1);

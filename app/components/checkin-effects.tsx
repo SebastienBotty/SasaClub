@@ -4,19 +4,19 @@ import { useEffect, useRef } from "react";
 import type { CSSProperties } from "react";
 import type { CheckinNotice } from "../actions";
 
-const alertSound = "/audios/sasa-alert.wav";
+const checkinSounds = { missed: "/audios/sasa-alert.wav", done: "/audios/updatepelgo-success-221935.mp3" };
 const confettiColors = ["#ff8248", "#78e1b4", "#f5ce61", "#f3ead4"];
 
-export type PreparedAlarm = { context: AudioContext; buffer: Promise<AudioBuffer | null> };
+export type PreparedCheckinSound = { context: AudioContext; buffer: Promise<AudioBuffer | null> };
 
-export function prepareCheckinAlarm(): PreparedAlarm | null {
+export function prepareCheckinSound(kind: CheckinNotice["kind"]): PreparedCheckinSound | null {
   if (typeof AudioContext === "undefined") return null;
   try {
     const context = new AudioContext();
     // Unlock audio during the submit gesture, then wait for the confirmed save before playing.
     const buffer = Promise.all([
       context.resume(),
-      fetch(alertSound).then((response) => {
+      fetch(checkinSounds[kind]).then((response) => {
         if (!response.ok) throw new Error("Audio indisponible.");
         return response.arrayBuffer();
       }).then((data) => context.decodeAudioData(data)),
@@ -27,13 +27,32 @@ export function prepareCheckinAlarm(): PreparedAlarm | null {
   }
 }
 
-export function stopCheckinAlarm(alarm: PreparedAlarm | null) {
-  if (alarm && alarm.context.state !== "closed") void alarm.context.close().catch(() => {});
+export function stopCheckinSound(sound: PreparedCheckinSound | null) {
+  if (sound && sound.context.state !== "closed") void sound.context.close().catch(() => {});
 }
 
-export function CheckinEffects({ notice, alarm, dismiss }: {
+export async function playCheckinSound(sound: PreparedCheckinSound | null, kind: CheckinNotice["kind"]) {
+  if (!sound) return;
+  try {
+    const buffer = await sound.buffer;
+    if (!buffer || sound.context.state !== "running") {
+      stopCheckinSound(sound);
+      return;
+    }
+    const source = sound.context.createBufferSource();
+    const gain = sound.context.createGain();
+    gain.gain.value = .45;
+    source.buffer = buffer;
+    source.connect(gain).connect(sound.context.destination);
+    source.onended = () => stopCheckinSound(sound);
+    source.start(0, 0, kind === "missed" ? 10 : buffer.duration);
+  } catch {
+    stopCheckinSound(sound);
+  }
+}
+
+export function CheckinEffects({ notice, dismiss }: {
   notice: CheckinNotice;
-  alarm: PreparedAlarm | null;
   dismiss: () => void;
 }) {
   if (notice.kind === "done") {
@@ -46,34 +65,18 @@ export function CheckinEffects({ notice, alarm, dismiss }: {
       } as CSSProperties} />)}
     </div>;
   }
-  return <MissedDialog notice={notice} alarm={alarm} dismiss={dismiss} />;
+  return <MissedDialog notice={notice} dismiss={dismiss} />;
 }
 
-function MissedDialog({ notice, alarm, dismiss }: {
+function MissedDialog({ notice, dismiss }: {
   notice: Extract<CheckinNotice, { kind: "missed" }>;
-  alarm: PreparedAlarm | null;
   dismiss: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const element = dialog.current;
     if (element && !element.open) element.showModal();
-    let active = true;
-    let source: AudioBufferSourceNode | undefined;
-    if (alarm) void alarm.buffer.then((buffer) => {
-      if (!active || !buffer || alarm.context.state !== "running") return;
-      source = alarm.context.createBufferSource();
-      const gain = alarm.context.createGain();
-      gain.gain.value = .45;
-      source.buffer = buffer;
-      source.connect(gain).connect(alarm.context.destination);
-      source.start(0, 0, 10);
-    }).catch(() => {});
-    return () => {
-      active = false;
-      source?.disconnect();
-    };
-  }, [alarm]);
+  }, []);
 
   const { rankDrop } = notice;
   const place = (rank: number) => rank === 1 ? "1ʳᵉ" : `${rank}ᵉ`;

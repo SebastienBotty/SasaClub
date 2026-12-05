@@ -5,8 +5,8 @@ import { checkinAction, createClubAction, inviteAction, joinAction } from "../ac
 import type { ActionState, CheckinNotice, CheckinState } from "../actions";
 import { muscles, reasons } from "../../lib/activity.ts";
 import type { Checkin } from "../../lib/activity.ts";
-import { CheckinEffects, prepareCheckinAlarm, stopCheckinAlarm } from "./checkin-effects";
-import type { PreparedAlarm } from "./checkin-effects";
+import { CheckinEffects, playCheckinSound, prepareCheckinSound, stopCheckinSound } from "./checkin-effects";
+import type { PreparedCheckinSound } from "./checkin-effects";
 
 type InviteState = { error: string } | { url: string; token: string } | null;
 
@@ -74,25 +74,26 @@ export function CheckinForm({ clubId, entry }: { clubId: string; entry?: Checkin
   const [reason, setReason] = useState(previousReason ?? (entry?.reason ? "autre" : ""));
   const [selected, setSelected] = useState(entry?.muscles ?? []);
   const [detail, setDetail] = useState(previousReason ? "" : entry?.reason ?? "");
-  const alarm = useRef<PreparedAlarm | null>(null);
+  const sound = useRef<PreparedCheckinSound | null>(null);
   const [notice, setNotice] = useState<CheckinNotice | null>(null);
   const [state, action, pending] = useActionState(async (previous: CheckinState, data: FormData) => {
-    let keepAlarm = false;
+    const preparedSound = sound.current;
+    let confirmed = false;
     try {
       const result = await checkinAction(clubId, previous, data);
-      keepAlarm = result?.notice?.kind === "missed";
-      if (result?.notice) setNotice(result.notice);
+      if (result?.notice) {
+        confirmed = true;
+        setNotice(result.notice);
+        void playCheckinSound(preparedSound, result.notice.kind);
+      }
       return result;
     } finally {
-      if (!keepAlarm) {
-        stopCheckinAlarm(alarm.current);
-        alarm.current = null;
-      }
+      if (!confirmed) stopCheckinSound(preparedSound);
     }
   }, null);
   const status = answer === "yes" ? "done" : answer === "no" && rest ? rest === "yes" ? "rest" : "missed" : "";
 
-  useEffect(() => () => stopCheckinAlarm(alarm.current), []);
+  useEffect(() => () => stopCheckinSound(sound.current), []);
   useEffect(() => {
     if (notice?.kind !== "done") return;
     const timer = window.setTimeout(() => setNotice(null), 2900);
@@ -103,8 +104,10 @@ export function CheckinForm({ clubId, entry }: { clubId: string; entry?: Checkin
     <div className="section-title"><span className="section-icon" aria-hidden="true">✓</span><h2>Ma journée</h2></div>
     <form action={action} onSubmit={(event) => {
       event.preventDefault();
+      if (pending) return;
       setNotice(null);
-      if (status === "missed" && !alarm.current) alarm.current = prepareCheckinAlarm();
+      stopCheckinSound(sound.current);
+      sound.current = status === "done" || status === "missed" ? prepareCheckinSound(status) : null;
       const data = new FormData(event.currentTarget);
       startTransition(() => action(data));
     }}>
@@ -144,9 +147,9 @@ export function CheckinForm({ clubId, entry }: { clubId: string; entry?: Checkin
         {entry ? "Mettre à jour" : "Enregistrer"}
       </button>
     </form>
-    {notice && <CheckinEffects notice={notice} alarm={alarm.current} dismiss={() => {
-      stopCheckinAlarm(alarm.current);
-      alarm.current = null;
+    {notice && <CheckinEffects notice={notice} dismiss={() => {
+      stopCheckinSound(sound.current);
+      sound.current = null;
       setNotice(null);
     }} />}
   </section>;

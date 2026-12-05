@@ -107,7 +107,7 @@ export function CheckinForm({ clubId, entry }: { clubId: string; entry?: Checkin
         <label>Pourquoi la séance a-t-elle été manquée ?
           <select name="reason" value={reason} onChange={(event) => setReason(event.target.value)} required>
             <option value="">Choisir une raison</option>
-            {Object.entries(reasons).map(([id, option]) => <option key={id} value={id}>{option.label} ({option.points} pt)</option>)}
+            {Object.entries(reasons).map(([id, option]) => <option key={id} value={id}>{option.label}</option>)}
           </select>
         </label>
         {reason === "autre" && <label>Précision (facultative)<input name="detail" value={detail}

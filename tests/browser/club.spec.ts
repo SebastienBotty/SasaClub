@@ -52,7 +52,11 @@ test("declarations, invitations and standings update across accounts", async ({ 
   expect(await guest.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   await guest.getByRole("radio", { name: "Non", exact: true }).check();
   await guest.getByRole("radio", { name: "Non, séance manquée" }).check();
-  await guest.getByRole("combobox", { name: "Pourquoi la séance a-t-elle été manquée ?" }).selectOption("autre");
+  const reasonSelect = guest.getByRole("combobox", { name: "Pourquoi la séance a-t-elle été manquée ?" });
+  await expect(reasonSelect.getByRole("option")).toHaveText([
+    "Choisir une raison", "Manque de temps", "Fatigue", "Imprévu", "Aucune des raisons citées",
+  ]);
+  await reasonSelect.selectOption("autre");
   await guest.getByLabel("Précision (facultative)").fill("Déplacement");
   await guest.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await expect(guest.getByRole("button", { name: /Rayan.*Séance manquée.*Déplacement/ })).toHaveCount(1);

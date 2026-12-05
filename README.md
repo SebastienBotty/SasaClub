@@ -1,6 +1,6 @@
 # Sasaoupa
 
-Sasaoupa est un journal de muscu entre amis. Crée un groupe, invite tes amis et déclare ta journée. Le calendrier du groupe couvre toute l’année, avec un détail par case au survol, au clavier ou au toucher.
+Sasaoupa est un journal de muscu entre amis. Crée un groupe, invite tes amis et déclare ta journée. Le calendrier du groupe couvre toute l’année, avec un détail par case au survol, au clavier ou au toucher. Le filtre par muscle met en évidence les séances qui comprennent au moins un des muscles sélectionnés.
 
 ## Démarrer en local
 

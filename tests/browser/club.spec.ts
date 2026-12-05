@@ -44,6 +44,13 @@ test("declarations, invitations and standings update across accounts", async ({ 
   const done = page.getByRole("button", { name: /Camille.*Séance faite.*Dos, Biceps/ });
   await done.hover();
   await expect(page.locator(".calendar-detail")).toContainText("Dos, Biceps");
+  await page.getByText("Filtrer par muscle", { exact: true }).click();
+  const bicepsFilter = page.getByRole("group", { name: "Muscles à mettre en évidence" }).getByRole("checkbox", { name: "Biceps", exact: true });
+  await bicepsFilter.check();
+  await expect(done).toHaveAccessibleName(/Correspond au filtre/);
+  await testInfo.attach("filtre par muscle bureau", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
+  await bicepsFilter.uncheck();
+  await page.getByText("Filtrer par muscle", { exact: true }).click();
 
   await page.locator("summary").filter({ hasText: "Inviter" }).click();
   await page.getByRole("button", { name: "Générer un lien" }).click();
@@ -93,6 +100,23 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await guest.getByRole("button", { name: /Rayan.*Séance manquée.*Déplacement/ }).click();
   await expect(guest.locator(".calendar-detail")).toContainText("Déplacement");
   await testInfo.attach("groupe mobile", { body: await guest.screenshot({ fullPage: true }), contentType: "image/png" });
+  await guest.getByText("Filtrer par muscle", { exact: true }).click();
+  const muscleFilter = guest.getByRole("group", { name: "Muscles à mettre en évidence" });
+  const guestDone = guest.getByRole("button", { name: /Camille.*Séance faite.*Dos, Biceps/ });
+  const guestMissed = guest.getByRole("button", { name: /Rayan.*Séance manquée.*Déplacement/ });
+  const pectorauxFilter = muscleFilter.getByRole("checkbox", { name: "Pectoraux" });
+  const dosFilter = muscleFilter.getByRole("checkbox", { name: "Dos", exact: true });
+  await pectorauxFilter.check();
+  await expect(guestDone).toHaveCSS("opacity", "0.35");
+  await dosFilter.check();
+  await expect(guestDone).toHaveAccessibleName(/Correspond au filtre/);
+  await expect(guestMissed).toHaveCSS("opacity", "0.35");
+  expect(await guest.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  await testInfo.attach("filtre par muscle mobile", { body: await guest.screenshot({ fullPage: true }), contentType: "image/png" });
+  await dosFilter.uncheck();
+  await pectorauxFilter.uncheck();
+  await expect(guestDone).toHaveCSS("opacity", "1");
+  await expect(guestDone).not.toHaveAccessibleName(/Correspond au filtre/);
   const guestSasa = guest.getByRole("region", { name: "Plus grosse Sasa" });
   await expect(guestSasa.getByRole("link", { name: "Rayan" })).toBeVisible();
   await expect(guestSasa.locator(".ranking-counts")).toHaveText("1 dodge - 0 séance");

@@ -175,6 +175,10 @@ legend { padding: 0; margin-bottom: 7px; font-size: .85rem; font-weight: 750; }
 
 .calendar-controls { display: flex; gap: 6px; font: .78rem var(--mono); }
 .calendar-controls select { width: auto; text-transform: capitalize; }
+.calendar-filter { margin-bottom: 12px; }
+.calendar-filter summary { width: fit-content; color: var(--cream); font-size: .85rem; font-weight: 700; }
+.calendar-filter fieldset { margin-top: 8px; }
+.calendar-filter .choices label { border-color: var(--edge); }
 .calendar { display: flex; min-width: 0; border: 1px solid var(--edge); background: var(--screen); }
 .calendar-members { width: 132px; flex: none; border-right: 1px solid var(--edge); padding-left: 7px; }
 .member-row, .day-row { min-height: 33px; display: flex; align-items: center; }
@@ -192,6 +196,9 @@ legend { padding: 0; margin-bottom: 7px; font-size: .85rem; font-weight: 750; }
 .day.future { background: transparent; border: 1px dashed #455367; }
 button.day:hover { border: 2px solid #172035; }
 button.day:focus-visible { outline-offset: 1px; }
+.calendar-filtered button.day:not(.muscle-match, :hover, :focus-visible) { opacity: .35; }
+.calendar-filtered .muscle-match { outline: 1px solid var(--cream); outline-offset: 1px; }
+.calendar-filtered .muscle-match:focus-visible { outline: 2px solid var(--orange); }
 .date-labels { min-height: 21px; }
 .date-labels span { width: 21px; text-align: center; color: var(--muted); font: .65rem var(--mono); }
 .calendar-detail { min-height: 1.3em; margin-top: 12px; color: var(--cream); font-size: .85rem; overflow-wrap: anywhere; }

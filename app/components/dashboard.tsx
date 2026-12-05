@@ -86,6 +86,7 @@ export function Activity({ clubId, members, entries, today, firstYear, title = "
   const [year, setYear] = useState(currentYear);
   const [month, setMonth] = useState(currentMonth);
   const [detail, setDetail] = useState<string | null>(null);
+  const [selectedMuscles, setSelectedMuscles] = useState<string[]>([]);
   const scroll = useRef<HTMLDivElement>(null);
   const byDay = new Map(entries.map((entry) => [entry.user_id + entry.day, entry]));
 
@@ -112,7 +113,21 @@ export function Activity({ clubId, members, entries, today, firstYear, title = "
         </select>
       </div>
     </div>
-    <div className="calendar">
+    <details className="calendar-filter">
+      <summary>Filtrer par muscle{selectedMuscles.length > 0 && ` (${selectedMuscles.length})`}</summary>
+      <fieldset aria-label="Muscles à mettre en évidence">
+        <div className="choices">
+          {Object.entries(muscles).map(([id, label]) => <label key={id}>
+            <input type="checkbox" checked={selectedMuscles.includes(id)} onChange={(event) => {
+              const { checked } = event.currentTarget;
+              setSelectedMuscles((previous) => checked ? [...previous, id] : previous.filter((muscle) => muscle !== id));
+            }} />
+            {label}
+          </label>)}
+        </div>
+      </fieldset>
+    </details>
+    <div className={`calendar${selectedMuscles.length > 0 ? " calendar-filtered" : ""}`}>
       <div className="calendar-members"><div className="month-label">Membre</div>
         {members.map((member, index) => <div className="member-row" key={member.id}>
           <MemberName clubId={clubId} member={member} index={index} />
@@ -130,7 +145,9 @@ export function Activity({ clubId, members, entries, today, firstYear, title = "
                 const reason = entry.status === "done" ? entry.muscles.map((key) => isMuscleId(key) ? muscles[key] : key).join(", ") : entry.reason;
                 const calendarStatus = entry.excused ? "excused" : entry.status;
                 const description = [name, fullDate.format(new Date(day)), labels[calendarStatus], reason].filter(Boolean).join(" · ");
-                return <button type="button" className={`day ${calendarStatus}`} key={day} aria-label={description}
+                const matches = entry.status === "done" && selectedMuscles.some((muscle) => entry.muscles.includes(muscle));
+                return <button type="button" className={`day ${calendarStatus}${matches ? " muscle-match" : ""}`} key={day}
+                  aria-label={matches ? `${description} · Correspond au filtre` : description}
                   onFocus={() => setDetail(description)} onMouseEnter={() => setDetail(description)}
                   onClick={() => setDetail(description)} />;
               })}

@@ -4,11 +4,10 @@ import Link from "next/link";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { createAuthClient } from "better-auth/react";
+import { authClient } from "../../lib/auth-client.ts";
 import type { ClubSummary } from "../../lib/clubs.ts";
 import { minimumPasswordLength } from "../../lib/password.ts";
-
-const auth = createAuthClient();
+import { profileNameLimit } from "../../lib/profile.ts";
 
 export function AccountForm() {
   const [signup, setSignup] = useState(true);
@@ -31,8 +30,8 @@ export function AccountForm() {
     setError("");
     try {
       const { error } = signup
-        ? await auth.signUp.email({ email, password, name })
-        : await auth.signIn.email({ email, password });
+        ? await authClient.signUp.email({ email, password, name })
+        : await authClient.signIn.email({ email, password });
       if (error) {
         setError(error.status === 429 ? "Trop de tentatives. Réessaie dans un instant." :
           signup ? "Impossible de créer ce compte. Vérifie ton adresse ou essaie de te connecter." :
@@ -53,7 +52,7 @@ export function AccountForm() {
       <button type="button" aria-pressed={!signup} onClick={() => { setSignup(false); setError(""); }}>Se connecter</button>
     </div>
     <form onSubmit={submit}>
-      {signup && <label>Prénom ou pseudo<input name="name" autoComplete="nickname" maxLength={40} required /></label>}
+      {signup && <label>Prénom ou pseudo<input name="name" autoComplete="nickname" maxLength={profileNameLimit} required /></label>}
       <label>Adresse e-mail<input name="email" type="email" autoComplete="email" maxLength={254} required /></label>
       <label>Mot de passe<input name="password" type="password" autoComplete={signup ? "new-password" : "current-password"}
         minLength={signup ? minimumPasswordLength : undefined} maxLength={128} required /></label>
@@ -76,7 +75,7 @@ export function Header({ user, clubs = [], current }: HeaderProps) {
 
   async function signOut() {
     try {
-      const result = await auth.signOut();
+      const result = await authClient.signOut();
       if (result.error) {
         setError(true);
         return;
@@ -97,6 +96,7 @@ export function Header({ user, clubs = [], current }: HeaderProps) {
         <option value="">Mes groupes</option>
         {clubs.map((club) => <option value={club.id} key={club.id}>{club.name}</option>)}
       </select>}
+      <Link className="button secondary" href={current ? `/profil?groupe=${current}` : "/profil"}>Mon profil</Link>
       <button type="button" className="button secondary" onClick={signOut}>Déconnexion</button>
       {error && <span className="error" role="alert">Réessaie la déconnexion.</span>}
     </div> : <Link className="button secondary" href="/#compte">Mon compte <span aria-hidden="true">↗</span></Link>}

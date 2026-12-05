@@ -13,7 +13,7 @@ export const reasons = {
   autre: { label: "Aucune des raisons citées", excused: false },
 };
 
-export type Member = { id: string; name: string };
+export type Member = { id: string; name: string; image?: string | null };
 export type Period = "week" | "month";
 export type CheckinStatus = "done" | "rest" | "missed";
 

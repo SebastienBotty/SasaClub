@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { daysInMonth, isMuscleId, memberProfilePath, muscles, periodStart, standings } from "../../lib/activity.ts";
 import type { Checkin, Member, Period } from "../../lib/activity.ts";
+import { Avatar } from "./avatar";
 
 type DashboardProps = { members: Member[]; entries: Checkin[]; today: string };
 
@@ -21,14 +22,9 @@ function RankingCounts({ missedDays, sessions }: { missedDays: number; sessions:
   </span>;
 }
 
-export function Avatar({ name, index = 0 }: { name: string; index?: number }) {
-  const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => Array.from(part)[0]).join("").toUpperCase();
-  return <span aria-hidden="true" className={`avatar color-${index % 4}`}>{initials}</span>;
-}
-
 function MemberName({ clubId, member, index }: { clubId?: string; member: Member; index?: number }) {
   const name = <>
-    {index !== undefined && <Avatar name={member.name} index={index} />}
+    {index !== undefined && <Avatar name={member.name} image={member.image} index={index} />}
     <strong title={member.name}>{member.name}</strong>
   </>;
   return clubId ? <Link className="member-profile-link" href={memberProfilePath(clubId, member.id)}>{name}</Link> : name;

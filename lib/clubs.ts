@@ -85,7 +85,7 @@ export async function readClub(userId: string, clubId: string, memberId: string 
 
   const [members, entries] = await Promise.all([
     database.query<Member>(
-      `SELECT "user".id, "user".name FROM club_members JOIN "user" ON "user".id = club_members.user_id
+      `SELECT "user".id, "user".name, "user".image FROM club_members JOIN "user" ON "user".id = club_members.user_id
        WHERE club_id = $1 AND ($2::text IS NULL OR "user".id = $2) ORDER BY "user".name, "user".id`,
       [clubId, memberId],
     ),

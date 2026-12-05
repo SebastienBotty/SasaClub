@@ -19,6 +19,10 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await testInfo.attach("accueil bureau", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
   await signup(page, "Camille", suffix);
   await expect(page.getByRole("heading", { name: "Mes groupes" })).toBeVisible();
+  await page.getByRole("link", { name: "Mon profil" }).click();
+  await expect(page.getByRole("heading", { name: "Modifier mon profil" })).toBeVisible();
+  await expect(page.getByText("Crée ou rejoins un groupe", { exact: false })).toBeVisible();
+  await page.getByRole("link", { name: "Mes groupes" }).click();
   await page.getByLabel("Nom du groupe").fill("Club du jeudi");
   await page.getByRole("button", { name: "Créer le groupe" }).click();
   await expect(page.getByRole("heading", { name: "Club du jeudi" })).toBeVisible();
@@ -149,6 +153,46 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await guest.getByLabel("Mot de passe").fill(password);
   await guest.getByRole("button", { name: "Me connecter" }).click();
   await expect(guest.getByRole("link", { name: "Club du jeudi" })).toBeVisible();
+  await guest.getByRole("link", { name: "Mon profil" }).click();
+  await expect(guest.getByRole("heading", { name: "Mon profil", exact: true })).toBeVisible();
+  const restDays = guest.locator(".profile-totals > div").filter({ hasText: "Jours de repos" }).locator("dd");
+  await expect(restDays).toHaveText("1");
+  const externalPhoto = await guest.request.post(new URL("/api/auth/update-user", guest.url()).href, {
+    headers: { origin: new URL(guest.url()).origin },
+    data: { image: "https://example.test/portrait.jpg" },
+  });
+  expect(externalPhoto.status()).toBe(400);
+
+  await guest.getByLabel("Pseudo", { exact: true }).fill("Rayan XL");
+  await guest.getByLabel("Photo de profil", { exact: true }).setInputFiles("public/arcade-press.png");
+  const photo = guest.getByRole("img", { name: "Aperçu de la photo de profil" }).locator("img");
+  await expect(photo).toHaveAttribute("src", /^data:image\/jpeg;base64,/);
+  await guest.getByRole("button", { name: "Enregistrer le profil" }).click();
+  await expect(guest.getByRole("status").filter({ hasText: "Profil mis à jour" })).toBeVisible();
+  await guest.reload();
+  await expect(guest.getByLabel("Pseudo", { exact: true })).toHaveValue("Rayan XL");
+  await expect(photo).toHaveJSProperty("naturalWidth", 160);
+  expect(await guest.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  await testInfo.attach("mon profil", { body: await guest.screenshot({ fullPage: true }), contentType: "image/png" });
+
+  await page.goto(clubUrl);
+  const renamedMember = page.locator(".calendar-members").getByRole("link", { name: "Rayan XL", exact: true });
+  await expect(renamedMember.locator("img")).toHaveJSProperty("naturalWidth", 160);
+
+  await guest.getByRole("button", { name: "Retirer la photo" }).click();
+  await guest.getByRole("button", { name: "Enregistrer le profil" }).click();
+  await expect(guest.getByRole("status").filter({ hasText: "Profil mis à jour" })).toBeVisible();
+  await guest.reload();
+  await expect(photo).toHaveCount(0);
+
+  await guest.goto(new URL("/", guest.url()).href);
+  await guest.getByLabel("Nom du groupe").fill("Autre groupe");
+  await guest.getByRole("button", { name: "Créer le groupe" }).click();
+  await expect(guest.getByRole("heading", { name: "Autre groupe", exact: true })).toBeVisible();
+  await guest.getByRole("link", { name: "Mon profil" }).click();
+  await expect(restDays).toHaveText("0");
+  await guest.getByRole("navigation", { name: "Groupe des statistiques" }).getByRole("link", { name: "Club du jeudi" }).click();
+  await expect(restDays).toHaveText("1");
   await guest.close();
   await outsider.close();
 });

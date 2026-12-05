@@ -1,4 +1,4 @@
-import { muscles } from "./activity.ts";
+import { currentStreak, muscles } from "./activity.ts";
 import type { Checkin } from "./activity.ts";
 
 export function memberStats(entries: Checkin[], today: string) {
@@ -12,7 +12,6 @@ export function memberStats(entries: Checkin[], today: string) {
   let rest = 0;
   let recentSessions = 0;
   let latestSession: string | null = null;
-  let latestDodge: string | null = null;
 
   for (const entry of entries) {
     if (entry.day > today) continue;
@@ -30,7 +29,6 @@ export function memberStats(entries: Checkin[], today: string) {
       case "missed":
         missed += 1;
         if (entry.excused) excused += 1;
-        else if (!latestDodge || entry.day > latestDodge) latestDodge = entry.day;
         break;
       case "rest":
         rest += 1;
@@ -40,11 +38,9 @@ export function memberStats(entries: Checkin[], today: string) {
 
   const dodges = missed - excused;
   const planned = sessions + dodges;
-  const currentStreak = latestDodge
-    ? entries.filter((entry) => entry.status === "done" && entry.day > latestDodge && entry.day <= today).length
-    : sessions;
   return {
-    sessions, missed, excused, dodges, rest, recentSessions, latestSession, currentStreak,
+    sessions, missed, excused, dodges, rest, recentSessions, latestSession,
+    currentStreak: currentStreak(entries, today),
     completionRate: planned ? Math.round(sessions / planned * 100) : null,
     muscles: [...counts.values()].sort((a, b) => b.count - a.count),
   };

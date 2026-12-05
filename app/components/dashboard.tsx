@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { daysInMonth, isMuscleId, memberProfilePath, monthStart, muscles, standings } from "../../lib/activity.ts";
-import type { Checkin, Member } from "../../lib/activity.ts";
+import { daysInMonth, isMuscleId, memberProfilePath, muscles } from "../../lib/activity.ts";
+import type { Checkin, Member, standings, streakStandings } from "../../lib/activity.ts";
 import { Avatar } from "./avatar";
 
 type DashboardProps = { members: Member[]; entries: Checkin[]; today: string };
@@ -31,43 +31,52 @@ function MemberName({ clubId, member, index }: { clubId?: string; member: Member
   return clubId ? <Link className="member-profile-link" href={memberProfilePath(clubId, member.id)}>{name}</Link> : name;
 }
 
-export function MonthlyRanking({ clubId, members, entries, today }: DashboardProps & { clubId: string }) {
-  const ranking = standings(members, entries, today);
-  const chads = ranking.slice(0, 3);
-  const sasas = [...ranking].sort((a, b) => b.missedDays - a.missedDays).slice(0, 3);
-  const start = monthStart(today);
-  const hasActivity = entries.some(({ day }) => day >= start && day <= today);
-
-  return <section aria-labelledby="monthly-ranking">
+export function MonthlyRanking({ clubId, ranking, today, hasActivity }: {
+  clubId: string; ranking: ReturnType<typeof standings>; today: string; hasActivity: boolean;
+}) {
+  return <section className="panel" aria-labelledby="monthly-ranking">
     <div className="section-header">
       <div className="section-title"><span className="section-icon" aria-hidden="true">↗</span><h2 id="monthly-ranking">Classement mensuel</h2></div>
       <time className="ranking-month" dateTime={today.slice(0, 7)}>{monthLabel.format(new Date(today))}</time>
     </div>
     {hasActivity ? <>
-      <div className="dashboard-grid ranking-grid">
-        <section className="panel ranking">
-          <h3 id="top-chad">Top Chad</h3>
-          <ol className="podium" aria-labelledby="top-chad" aria-describedby="ranking-metric" role="list">
-            {chads.map((member, index) => <li key={member.id}>
-              <MemberName clubId={clubId} member={member} index={index} />
-              <RankingCounts missedDays={member.missedDays} sessions={member.sessions} />
-              <span className="podium-step">{index + 1}</span>
-            </li>)}
-          </ol>
-        </section>
-        <section className="panel ranking sasa-ranking">
-          <h3 id="top-sasa">Top 3 Sasa</h3>
-          <ol className="sasa-leaderboard" aria-labelledby="top-sasa" aria-describedby="ranking-metric" role="list">
-            {sasas.map((member, index) => <li key={member.id}>
-              <span className="sasa-place">{index + 1}</span>
-              <MemberName clubId={clubId} member={member} index={index} />
-              <RankingCounts missedDays={member.missedDays} sessions={member.sessions} />
-            </li>)}
-          </ol>
-        </section>
-      </div>
+      <ol className="ranking-list" aria-labelledby="monthly-ranking" aria-describedby="ranking-metric" role="list">
+        {ranking.map((member, index) => <li key={member.id}>
+          <span className="ranking-place">{index + 1}</span>
+          <MemberName clubId={clubId} member={member} index={index} />
+          <RankingCounts missedDays={member.missedDays} sessions={member.sessions} />
+        </li>)}
+      </ol>
       <p className="ranking-metric" id="ranking-metric">Un dodge correspond à un jour manqué non excusé.</p>
-    </> : <p className="panel empty-ranking">Aucune déclaration ce mois-ci.</p>}
+    </> : <p className="empty-ranking">Aucune déclaration ce mois-ci.</p>}
+  </section>;
+}
+
+export function SasaSpotlight({ clubId, member }: {
+  clubId: string; member?: ReturnType<typeof standings>[number];
+}) {
+  return <section className="panel sasa-spotlight" aria-labelledby="sasa-spotlight">
+    <div className="section-title"><span className="section-icon" aria-hidden="true">↓</span><h2 id="sasa-spotlight">Plus grosse Sasa</h2></div>
+    {member ? <div className="sasa-spotlight-content">
+      <MemberName clubId={clubId} member={member} index={0} />
+      <RankingCounts missedDays={member.missedDays} sessions={member.sessions} />
+    </div> : <p className="empty-ranking">Aucun dodge ce mois-ci.</p>}
+  </section>;
+}
+
+export function StreakRanking({ clubId, ranking }: { clubId: string; ranking: ReturnType<typeof streakStandings> }) {
+  return <section className="panel" aria-labelledby="streak-ranking">
+    <div className="section-header">
+      <div className="section-title"><span className="section-icon" aria-hidden="true">↟</span><h2 id="streak-ranking">Séances consécutives</h2></div>
+    </div>
+    <ol className="ranking-list" aria-labelledby="streak-ranking" aria-describedby="streak-metric" role="list">
+      {ranking.map((member, index) => <li key={member.id}>
+        <span className="ranking-place">{index + 1}</span>
+        <MemberName clubId={clubId} member={member} index={index} />
+        <span className="ranking-counts">{member.streak} {member.streak <= 1 ? "séance" : "séances"}</span>
+      </li>)}
+    </ol>
+    <p className="ranking-metric" id="streak-metric">Séances faites depuis le dernier dodge.</p>
   </section>;
 }
 

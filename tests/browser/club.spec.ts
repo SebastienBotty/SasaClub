@@ -34,9 +34,10 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await expect(page.getByText("Journée enregistrée.")).toBeVisible();
   await expect(page.locator(".checkin-confetti")).toBeVisible();
-  const chadList = page.getByRole("list", { name: "Top Chad" });
-  const sasaList = page.getByRole("list", { name: "Top 3 Sasa" });
+  const chadList = page.getByRole("list", { name: "Classement mensuel" });
   const rankings = page.getByRole("region", { name: "Classement mensuel" });
+  const sasa = page.getByRole("region", { name: "Plus grosse Sasa" });
+  const streaks = page.getByRole("list", { name: "Séances consécutives" });
   await expect(chadList.getByRole("listitem").filter({ hasText: "Camille" }).locator(".ranking-counts")).toHaveText("0 dodge - 1 séance");
   await expect(rankings).not.toContainText(/\b(?:points?|pts?)\b/i);
   await expect(rankings.getByRole("button", { name: /Semaine|Mois/ })).toHaveCount(0);
@@ -92,9 +93,9 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await guest.getByRole("button", { name: /Rayan.*Séance manquée.*Déplacement/ }).click();
   await expect(guest.locator(".calendar-detail")).toContainText("Déplacement");
   await testInfo.attach("groupe mobile", { body: await guest.screenshot({ fullPage: true }), contentType: "image/png" });
-  const guestSasas = guest.getByRole("list", { name: "Top 3 Sasa" }).getByRole("listitem");
-  await expect(guestSasas).toContainText(["Rayan", "Camille"]);
-  await expect(guestSasas.first().locator(".ranking-counts")).toHaveText("1 dodge - 0 séance");
+  const guestSasa = guest.getByRole("region", { name: "Plus grosse Sasa" });
+  await expect(guestSasa.getByRole("link", { name: "Rayan" })).toBeVisible();
+  await expect(guestSasa.locator(".ranking-counts")).toHaveText("1 dodge - 0 séance");
 
   await reasonSelect.selectOption("deplacement");
   await guest.emulateMedia({ reducedMotion: "reduce" });
@@ -106,7 +107,7 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await guest.emulateMedia({ reducedMotion: "no-preference" });
   const excusedDay = guest.getByRole("button", { name: /Rayan.*Séance manquée excusée.*Déplacement/ });
   await expect(excusedDay).toHaveClass("day excused");
-  await expect(guestSasas.filter({ hasText: "Rayan" }).locator(".ranking-counts")).toHaveText("0 dodge - 0 séance");
+  await expect(guestSasa).toContainText("Aucun dodge ce mois-ci.");
   await excusedDay.click();
   await expect(guest.locator(".calendar-detail")).toContainText("Déplacement");
   await testInfo.attach("séance manquée excusée", { body: await guest.screenshot({ fullPage: true }), contentType: "image/png" });
@@ -116,7 +117,7 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await expect(guest.getByRole("button", { name: /Rayan.*Jour de repos/ })).toHaveCount(1);
   await expect(alert).toHaveCount(0);
   await expect(guest.getByRole("button", { name: /Rayan.*Séance manquée/ })).toHaveCount(0);
-  await expect(guest.getByRole("list", { name: "Top Chad" }).getByRole("listitem")
+  await expect(guest.getByRole("list", { name: "Classement mensuel" }).getByRole("listitem")
     .filter({ hasText: "Rayan" }).locator(".ranking-counts")).toHaveText("0 dodge - 0 séance");
 
   await guest.locator(".calendar-members").getByRole("link", { name: "Camille", exact: true }).click();
@@ -157,18 +158,18 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await expect(page.getByRole("button", { name: /Rayan.*Jour de repos/ })).toHaveCount(1);
   const places = chadList.getByRole("listitem");
   await expect(places).toContainText(["Camille", "Morgan", "Rayan"]);
-  await expect(sasaList.getByRole("listitem")).toContainText(["Camille", "Morgan", "Rayan"]);
-  const [chadBounds, sasaBounds] = await Promise.all([chadList.boundingBox(), sasaList.boundingBox()]);
-  expect(sasaBounds?.y).toBe(chadBounds?.y);
-  expect(sasaBounds!.x).toBeGreaterThan(chadBounds!.x + chadBounds!.width);
-  const [first, second, third] = await places.evaluateAll((items) => items.map((item) => {
-    const { x, y } = item.getBoundingClientRect();
-    return { x, y };
-  }));
-  expect(second.x).toBeLessThan(first.x);
-  expect(first.x).toBeLessThan(third.x);
-  expect(first.y).toBeLessThan(second.y);
-  expect(second.y).toBeLessThan(third.y);
+  const streakPlaces = streaks.getByRole("listitem");
+  await expect(streakPlaces).toContainText(["Camille", "Morgan", "Rayan"]);
+  await expect(streakPlaces.first().locator(".ranking-counts")).toHaveText("1 séance");
+  const [checkinBounds, rankingBounds, sasaBounds, streakBounds] = await Promise.all([
+    page.locator("#declaration").boundingBox(), rankings.boundingBox(), sasa.boundingBox(),
+    page.getByRole("region", { name: "Séances consécutives" }).boundingBox(),
+  ]);
+  expect(rankingBounds?.y).toBe(checkinBounds?.y);
+  expect(rankingBounds!.x).toBeGreaterThan(checkinBounds!.x);
+  expect(sasaBounds!.y).toBeGreaterThan(rankingBounds!.y);
+  expect(streakBounds?.y).toBe(sasaBounds?.y);
+  expect(streakBounds!.x).toBeGreaterThan(sasaBounds!.x);
   await expect(page.getByLabel("Année de l’activité")).toHaveValue(dayKey().slice(0, 4));
   await testInfo.attach("groupe bureau", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
   await places.getByRole("link", { name: "Camille", exact: true }).click();
@@ -216,7 +217,9 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await expect(rankAlert).toContainText("Tu passes de la 1ʳᵉ à la 3ᵉ place du mois, derrière Rayan XL.");
   await testInfo.attach("alerte de classement", { body: await page.screenshot(), contentType: "image/png" });
   await rankAlert.getByRole("button", { name: "Fermer" }).click();
-  await expect(sasaList.getByRole("listitem").first()).toContainText("Camille");
+  await expect(sasa.getByRole("link", { name: "Camille" })).toBeVisible();
+  await expect(streakPlaces.filter({ hasText: "Camille" }).locator(".ranking-counts")).toHaveText("0 séance");
+  await testInfo.attach("plus grosse Sasa", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
 
   await guest.getByRole("button", { name: "Retirer la photo" }).click();
   await guest.getByRole("button", { name: "Enregistrer le profil" }).click();

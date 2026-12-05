@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { streakStandings } from "../lib/activity.ts";
 import type { Checkin } from "../lib/activity.ts";
 import { memberStats } from "../lib/member-stats.ts";
 
@@ -50,4 +51,19 @@ test("a profile without declarations has no completion rate", () => {
   assert.equal(stats.completionRate, null);
   assert.equal(stats.latestSession, null);
   assert.ok(stats.muscles.every(({ count }) => count === 0));
+});
+
+test("ranks members by their own current streak without mixing their declarations", () => {
+  const members = [{ id: "1", name: "Alix" }, { id: "2", name: "Charlie" }, { id: "3", name: "Dominique" }];
+  const ranking = streakStandings(members, [
+    entry("2026-03-01", { user_id: "1" }),
+    entry("2026-03-03", { user_id: "1", status: "missed", muscles: [] }),
+    entry("2026-03-02", { user_id: "2" }),
+    entry("2026-03-04", { user_id: "2", status: "missed", excused: true, muscles: [] }),
+    entry("2026-03-05", { user_id: "2" }),
+    entry("2026-03-06", { user_id: "3" }),
+  ], "2026-03-06");
+  assert.deepEqual(ranking.map(({ name, streak }) => [name, streak]), [
+    ["Charlie", 2], ["Dominique", 1], ["Alix", 0],
+  ]);
 });

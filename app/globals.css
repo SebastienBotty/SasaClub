@@ -112,27 +112,9 @@ h3 { font: 700 .73rem var(--mono); letter-spacing: .075em; text-transform: upper
 .segmented button { padding: 6px 9px; border: 1px solid transparent; color: var(--tone); background: transparent; font: 700 .71rem var(--mono); }
 .segmented button[aria-pressed=true] { border-color: var(--line); color: var(--cream); background: var(--edge); }
 .account .segmented button[aria-pressed=true] { color: #201e23; background: #e4d4b8; }
-.ranking { container-type: inline-size; }
-.ranking-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
-.ranking h3 { color: var(--cream); font: 800 1.45rem/1 var(--display); }
+.group-dashboard-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
 .ranking-month { color: var(--muted); font: 700 .78rem var(--mono); text-transform: capitalize; }
 .ranking-metric { margin-top: 8px; color: var(--muted); font-size: .75rem; }
-.podium {
-  display: flex; align-items: flex-end; justify-content: center; gap: 4px; padding: 14px 8px 0; margin: 12px 0 0;
-  list-style: none; background: var(--screen); border: 1px solid var(--edge);
-}
-.podium li {
-  display: grid; justify-items: center; gap: 5px; flex: 0 1 9rem; min-width: 0; text-align: center;
-  --step-height: 4.65rem; --step-fill: #633b21; --step-edge: #ffb466;
-}
-.podium li:nth-child(2) { order: -1; --step-height: 3.35rem; --step-fill: #303e53; --step-edge: #b6c8dc; }
-.podium li:nth-child(3) { --step-height: 2.45rem; --step-fill: #48312a; --step-edge: #d98e68; }
-.podium li strong { min-width: 0; overflow-wrap: anywhere; font-size: .9rem; line-height: 1.15; }
-.podium-step {
-  display: grid; place-items: center; width: 100%; height: var(--step-height); margin-top: 3px;
-  color: var(--step-edge); font: 800 2rem/1 var(--display);
-  border-top: 3px solid var(--step-edge); background: repeating-linear-gradient(0deg, #0003 0 1px, transparent 1px 5px), var(--step-fill);
-}
 .avatar { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; font: 800 .62rem var(--mono); }
 .avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .color-0 { color: #e6e9ff; background: #454677; }
@@ -140,23 +122,26 @@ h3 { font: 700 .73rem var(--mono); letter-spacing: .075em; text-transform: upper
 .color-2 { color: #ffdbac; background: #70452c; }
 .color-3 { color: #ffdee3; background: #68394f; }
 .ranking-counts { color: var(--mint); font: 700 .72rem/1.3 var(--mono); white-space: nowrap; }
-.sasa-ranking h3, .sasa-ranking .ranking-counts { color: #ffb0aa; }
-.sasa-leaderboard { display: grid; gap: 5px; padding: 0; margin: 12px 0 0; list-style: none; }
-.sasa-leaderboard li {
+.ranking-list { display: grid; gap: 5px; padding: 0; margin: 0; list-style: none; }
+.ranking-list li {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px;
-  min-height: 48px; padding: 6px 9px; background: #30242d; border-left: 3px solid var(--red);
+  min-height: 42px; padding: 6px 9px; background: var(--screen); border-left: 3px solid var(--edge);
 }
-.sasa-place { width: 1.5rem; color: #ffb0aa; font: 800 1.4rem/1 var(--display); text-align: center; }
-.sasa-leaderboard strong { font-size: .9rem; overflow-wrap: anywhere; }
+.ranking-list li:first-child { border-left-color: var(--orange); }
+.ranking-place { width: 1.5rem; color: var(--orange); font: 800 1.4rem/1 var(--display); text-align: center; }
+.ranking-list strong { min-width: 0; font-size: .9rem; overflow-wrap: anywhere; }
 .empty-ranking { color: var(--muted); font-size: .9rem; }
 .member-profile-link { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; text-underline-offset: 3px; }
 .member-profile-link:hover { color: var(--orange); }
-.podium .member-profile-link { display: grid; justify-items: center; gap: 5px; }
-
-@container (max-width: 430px) {
-  .podium .ranking-counts { display: grid; gap: 2px; }
-  .podium .ranking-separator { display: none; }
+.sasa-spotlight {
+  display: grid; align-content: start; gap: 16px; border-top-color: var(--red);
+  background: repeating-linear-gradient(0deg, #0002 0 1px, transparent 1px 5px), #30242d;
 }
+.sasa-spotlight .section-icon { background: var(--red); }
+.sasa-spotlight-content { display: grid; justify-items: start; gap: 8px; padding-block: 4px; }
+.sasa-spotlight-content .member-profile-link { gap: 10px; font: 800 clamp(2.2rem, 5vw, 4.5rem)/1 var(--display); overflow-wrap: anywhere; }
+.sasa-spotlight-content .avatar { width: clamp(32px, 5vw, 56px); height: clamp(32px, 5vw, 56px); font-size: 1rem; }
+.sasa-spotlight-content .ranking-counts { color: #ffb0aa; }
 
 form, .invite-output { display: grid; gap: 11px; }
 form > .button, .invite-output > .button { justify-self: start; }

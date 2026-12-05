@@ -38,6 +38,10 @@ export function monthStart(day: string) {
   return day.slice(0, 7) + "-01";
 }
 
+function compareNames(a: Member, b: Member) {
+  return a.name.localeCompare(b.name, "fr") || a.id.localeCompare(b.id);
+}
+
 export function standings(members: Member[], entries: Attendance[], today: string) {
   const start = monthStart(today);
   const ranking = members.map((member) => ({ ...member, missedDays: 0, sessions: 0 }));
@@ -48,5 +52,22 @@ export function standings(members: Member[], entries: Attendance[], today: strin
     if (entry.status === "done") member.sessions += 1;
     if (entry.status === "missed" && !entry.excused) member.missedDays += 1;
   }
-  return ranking.sort((a, b) => a.missedDays - b.missedDays || a.name.localeCompare(b.name, "fr") || a.id.localeCompare(b.id));
+  return ranking.sort((a, b) => a.missedDays - b.missedDays || compareNames(a, b));
+}
+
+export function currentStreak(entries: Attendance[], today: string) {
+  let latestDodge = "";
+  for (const entry of entries) {
+    if (entry.status === "missed" && !entry.excused && entry.day <= today && entry.day > latestDodge) {
+      latestDodge = entry.day;
+    }
+  }
+  return entries.filter(({ status, day }) => status === "done" && day > latestDodge && day <= today).length;
+}
+
+export function streakStandings(members: Member[], entries: Attendance[], today: string) {
+  const byMember = new Map<string, Attendance[]>(members.map(({ id }) => [id, []]));
+  for (const entry of entries) byMember.get(entry.user_id)?.push(entry);
+  return members.map((member) => ({ ...member, streak: currentStreak(byMember.get(member.id) ?? [], today) }))
+    .sort((a, b) => b.streak - a.streak || compareNames(a, b));
 }

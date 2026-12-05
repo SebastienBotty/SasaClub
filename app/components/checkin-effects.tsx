@@ -81,7 +81,7 @@ function MissedDialog({ notice, alarm, dismiss }: {
     aria-labelledby="checkin-alert-title" aria-describedby="checkin-alert-description">
     <h2 id="checkin-alert-title">TU ES UNE SASA</h2>
     <p id="checkin-alert-description">{rankDrop
-      ? <>Tu passes de la {place(rankDrop.previousPlace)} à la {place(rankDrop.place)} place {notice.period === "month" ? "du mois" : "de la semaine"}, derrière <strong>{rankDrop.behind}</strong>.</>
+      ? <>Tu passes de la {place(rankDrop.previousPlace)} à la {place(rankDrop.place)} place du mois, derrière <strong>{rankDrop.behind}</strong>.</>
       : "Séance manquée enregistrée."}</p>
     <button className="button secondary" onClick={() => dialog.current?.close()}>Fermer</button>
   </dialog>;

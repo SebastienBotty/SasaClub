@@ -2,10 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { daysInMonth, isMuscleId, memberProfilePath, muscles, periodStart, standings } from "../../lib/activity.ts";
-import type { Checkin, Member, Period } from "../../lib/activity.ts";
+import { daysInMonth, isMuscleId, memberProfilePath, monthStart, muscles, standings } from "../../lib/activity.ts";
+import type { Checkin, Member } from "../../lib/activity.ts";
 import { Avatar } from "./avatar";
-import { CheckinForm } from "./forms";
 
 type DashboardProps = { members: Member[]; entries: Checkin[]; today: string };
 
@@ -13,6 +12,7 @@ const months = Array.from({ length: 12 }, (_, index) =>
   new Intl.DateTimeFormat("fr-BE", { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2024, index, 1))),
 );
 const fullDate = new Intl.DateTimeFormat("fr-BE", { dateStyle: "long", timeZone: "UTC" });
+const monthLabel = new Intl.DateTimeFormat("fr-BE", { month: "long", year: "numeric", timeZone: "UTC" });
 const labels = { done: "Séance faite", missed: "Séance manquée", excused: "Séance manquée excusée", rest: "Jour de repos" };
 
 function RankingCounts({ missedDays, sessions }: { missedDays: number; sessions: number }) {
@@ -31,47 +31,43 @@ function MemberName({ clubId, member, index }: { clubId?: string; member: Member
   return clubId ? <Link className="member-profile-link" href={memberProfilePath(clubId, member.id)}>{name}</Link> : name;
 }
 
-export function GroupDashboard({ clubId, members, entries, today, entry }: DashboardProps & { clubId: string; entry?: Checkin }) {
-  const [period, setPeriod] = useState<Period>("week");
-  return <div className="dashboard-grid">
-    <CheckinForm key={today} clubId={clubId} entry={entry} period={period} />
-    <Ranking clubId={clubId} members={members} entries={entries} today={today} period={period} setPeriod={setPeriod} />
-  </div>;
-}
-
-function Ranking({ clubId, members, entries, today, period, setPeriod }:
-  DashboardProps & { clubId: string; period: Period; setPeriod: (period: Period) => void }) {
-  const ranking = standings(members, entries, period, today);
-  const mostMissedDays = ranking.at(-1)?.missedDays ?? 0;
-  const sasas = ranking.filter((member) => member.missedDays === mostMissedDays);
-  const start = periodStart(period, today);
+export function MonthlyRanking({ clubId, members, entries, today }: DashboardProps & { clubId: string }) {
+  const ranking = standings(members, entries, today);
+  const chads = ranking.slice(0, 3);
+  const sasas = [...ranking].sort((a, b) => b.missedDays - a.missedDays).slice(0, 3);
+  const start = monthStart(today);
   const hasActivity = entries.some(({ day }) => day >= start && day <= today);
 
-  return <section className="panel ranking">
+  return <section aria-labelledby="monthly-ranking">
     <div className="section-header">
-      <div className="section-title"><span className="section-icon" aria-hidden="true">↗</span><h2>Classement</h2></div>
-      <div className="segmented" aria-label="Période du classement">
-        <button type="button" aria-pressed={period === "week"} onClick={() => setPeriod("week")}>Semaine</button>
-        <button type="button" aria-pressed={period === "month"} onClick={() => setPeriod("month")}>Mois</button>
-      </div>
+      <div className="section-title"><span className="section-icon" aria-hidden="true">↗</span><h2 id="monthly-ranking">Classement mensuel</h2></div>
+      <time className="ranking-month" dateTime={today.slice(0, 7)}>{monthLabel.format(new Date(today))}</time>
     </div>
     {hasActivity ? <>
-      <h3 id="top-chad">Top Chad</h3>
-      <p className="ranking-metric" id="ranking-metric">Un dodge correspond à un jour manqué non excusé.</p>
-      <ol className="podium" aria-labelledby="top-chad" aria-describedby="ranking-metric" role="list">
-        {ranking.slice(0, 3).map((member, index) => <li key={member.id}>
-          <MemberName clubId={clubId} member={member} index={index} />
-          <RankingCounts missedDays={member.missedDays} sessions={member.sessions} />
-          <span className="podium-step">{index + 1}</span>
-        </li>)}
-      </ol>
-      <div className="sasa">
-        <h3>{sasas.length === 1 ? "Plus grosse Sasa" : "Sasas ex æquo"}</h3>
-        {sasas.map((member) => <div className="sasa-member" key={member.id}>
-          <MemberName clubId={clubId} member={member} /><RankingCounts missedDays={member.missedDays} sessions={member.sessions} />
-        </div>)}
+      <div className="dashboard-grid ranking-grid">
+        <section className="panel ranking">
+          <h3 id="top-chad">Top Chad</h3>
+          <ol className="podium" aria-labelledby="top-chad" aria-describedby="ranking-metric" role="list">
+            {chads.map((member, index) => <li key={member.id}>
+              <MemberName clubId={clubId} member={member} index={index} />
+              <RankingCounts missedDays={member.missedDays} sessions={member.sessions} />
+              <span className="podium-step">{index + 1}</span>
+            </li>)}
+          </ol>
+        </section>
+        <section className="panel ranking sasa-ranking">
+          <h3 id="top-sasa">Top 3 Sasa</h3>
+          <ol className="sasa-leaderboard" aria-labelledby="top-sasa" aria-describedby="ranking-metric" role="list">
+            {sasas.map((member, index) => <li key={member.id}>
+              <span className="sasa-place">{index + 1}</span>
+              <MemberName clubId={clubId} member={member} index={index} />
+              <RankingCounts missedDays={member.missedDays} sessions={member.sessions} />
+            </li>)}
+          </ol>
+        </section>
       </div>
-    </> : <p className="empty-ranking">Le classement commence à la première déclaration de la période.</p>}
+      <p className="ranking-metric" id="ranking-metric">Un dodge correspond à un jour manqué non excusé.</p>
+    </> : <p className="panel empty-ranking">Aucune déclaration ce mois-ci.</p>}
   </section>;
 }
 

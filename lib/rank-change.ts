@@ -1,17 +1,17 @@
-import { periodStart, standings } from "./activity.ts";
-import type { Attendance, Member, Period } from "./activity.ts";
+import { monthStart, standings } from "./activity.ts";
+import type { Attendance, Member } from "./activity.ts";
 
 export type RankDrop = { previousPlace: number; place: number; behind: string };
 
-export function rankAfterDodge(userId: string, members: Member[], entries: Attendance[], period: Period, today: string): RankDrop | null {
-  const start = periodStart(period, today);
+export function rankAfterDodge(userId: string, members: Member[], entries: Attendance[], today: string): RankDrop | null {
+  const start = monthStart(today);
   if (!entries.some(({ day }) => day >= start && day <= today)) return null;
 
-  const previous = standings(members, entries, period, today);
+  const previous = standings(members, entries, today);
   const updated = standings(members, [
     ...entries.filter((entry) => entry.user_id !== userId || entry.day !== today),
     { user_id: userId, day: today, status: "missed", excused: false },
-  ], period, today);
+  ], today);
   const previousIndex = previous.findIndex(({ id }) => id === userId);
   const index = updated.findIndex(({ id }) => id === userId);
   return previousIndex >= 0 && index > previousIndex

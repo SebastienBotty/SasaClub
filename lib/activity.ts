@@ -14,7 +14,6 @@ export const reasons = {
 };
 
 export type Member = { id: string; name: string; image?: string | null };
-export type Period = "week" | "month";
 export type CheckinStatus = "done" | "rest" | "missed";
 
 export type Attendance = { user_id: string; day: string; status: CheckinStatus; excused: boolean };
@@ -35,15 +34,12 @@ export const daysInMonth = (year: number, month: number) => Array.from(
   (_, index) => [year, String(month).padStart(2, "0"), String(index + 1).padStart(2, "0")].join("-"),
 );
 
-export function periodStart(period: Period, today: string) {
-  if (period === "month") return today.slice(0, 7) + "-01";
-  const monday = new Date(today + "T00:00:00Z");
-  monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay() + 6) % 7);
-  return monday.toISOString().slice(0, 10);
+export function monthStart(day: string) {
+  return day.slice(0, 7) + "-01";
 }
 
-export function standings(members: Member[], entries: Attendance[], period: Period, today: string) {
-  const start = periodStart(period, today);
+export function standings(members: Member[], entries: Attendance[], today: string) {
+  const start = monthStart(today);
   const ranking = members.map((member) => ({ ...member, missedDays: 0, sessions: 0 }));
   const byMember = new Map(ranking.map((member) => [member.id, member]));
   for (const entry of entries) {

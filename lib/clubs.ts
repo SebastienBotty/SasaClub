@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { database } from "./auth.ts";
-import { periodStart } from "./activity.ts";
-import type { Attendance, Checkin, Member, Period } from "./activity.ts";
+import { monthStart } from "./activity.ts";
+import type { Attendance, Checkin, Member } from "./activity.ts";
 import { rankAfterDodge } from "./rank-change.ts";
 import type { CheckinInput } from "./scoring.ts";
 
@@ -64,7 +64,7 @@ export async function joinClub(userId: string, token: string) {
   return membership.rows[0]?.club_id;
 }
 
-export async function saveCheckin(userId: string, clubId: string, day: string, entry: CheckinInput, period: Period) {
+export async function saveCheckin(userId: string, clubId: string, day: string, entry: CheckinInput) {
   const client = await database.connect();
   try {
     await client.query("BEGIN");
@@ -88,9 +88,9 @@ export async function saveCheckin(userId: string, clubId: string, day: string, e
         `SELECT user_id, to_char(day, 'YYYY-MM-DD') AS day, status,
            (status = 'missed' AND points = 0) AS excused
          FROM checkins WHERE club_id = $1 AND day BETWEEN $2 AND $3`,
-        [clubId, periodStart(period, day), day],
+        [clubId, monthStart(day), day],
       );
-      rankDrop = rankAfterDodge(userId, members.rows, entries.rows, period, day);
+      rankDrop = rankAfterDodge(userId, members.rows, entries.rows, day);
     }
 
     await client.query(

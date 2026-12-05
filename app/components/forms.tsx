@@ -4,7 +4,7 @@ import { startTransition, useActionState, useEffect, useRef, useState } from "re
 import { checkinAction, createClubAction, inviteAction, joinAction } from "../actions";
 import type { ActionState, CheckinNotice, CheckinState } from "../actions";
 import { muscles, reasons } from "../../lib/activity.ts";
-import type { Checkin, Period } from "../../lib/activity.ts";
+import type { Checkin } from "../../lib/activity.ts";
 import { CheckinEffects, prepareCheckinAlarm, stopCheckinAlarm } from "./checkin-effects";
 import type { PreparedAlarm } from "./checkin-effects";
 
@@ -67,7 +67,7 @@ export function InviteForm({ clubId }: { clubId: string }) {
   </details>;
 }
 
-export function CheckinForm({ clubId, entry, period }: { clubId: string; entry?: Checkin; period: Period }) {
+export function CheckinForm({ clubId, entry }: { clubId: string; entry?: Checkin }) {
   const [answer, setAnswer] = useState(entry ? entry.status === "done" ? "yes" : "no" : "");
   const [rest, setRest] = useState(entry?.status === "rest" ? "yes" : entry?.status === "missed" ? "no" : "");
   const previousReason = Object.entries(reasons).find(([, option]) => option.label === entry?.reason && option.excused === entry.excused)?.[0];
@@ -109,7 +109,6 @@ export function CheckinForm({ clubId, entry, period }: { clubId: string; entry?:
       startTransition(() => action(data));
     }}>
       <input type="hidden" name="status" value={status} />
-      <input type="hidden" name="period" value={period} />
       <fieldset>
         <legend>Séance faite aujourd’hui ?</legend>
         <div className="choices">{[["yes", "Oui"], ["no", "Non"]].map(([value, label]) => <label key={value}>

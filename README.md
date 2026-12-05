@@ -32,7 +32,7 @@ npm run dev
 - Chaque membre peut déclarer une fois par jour dans chaque groupe et mettre sa déclaration à jour le même jour. Les jours suivent le fuseau de Bruxelles.
 - Une séance faite demande au moins un muscle. Une séance manquée demande une raison. « Lendemain de soirée » et « Déplacement » sont des absences excusées affichées en jaune.
 - Une séance faite déclenche des confettis. Une séance manquée déclenche l’alerte Sasa et un extrait de dix secondes de [Sirène civile, de Joseph Sardin (CC0)](https://lasonotheque.org/signal-national-alerte-s3259.html). La modale indique aussi le membre qui passe devant toi si ta déclaration te fait reculer dans le classement affiché.
-- Le classement affiche les jours manqués non excusés (dodges) et les séances faites. Le nombre de dodges détermine le classement. La semaine commence le lundi et le mois suit le calendrier civil. Les membres qui ont le plus de dodges figurent ensemble en cas d’égalité. Le top 3 départage les égalités par nom.
+- Le classement mensuel affiche les dodges (jours manqués non excusés) et les séances faites. Le podium Chad regroupe les trois membres qui ont le moins de dodges. Le Top 3 Sasa affiche ceux qui en ont le plus. Les égalités sont départagées par nom.
 - Le propriétaire génère des liens valables sept jours et utilisables une fois. Le calendrier, les muscles et les raisons sont visibles par les membres du groupe. Les adresses e-mail restent privées.
 - Clique sur un membre dans le calendrier ou le classement pour ouvrir son profil dans le groupe. Il affiche son historique annuel, ses séances faites et manquées, ses jours de repos, son activité sur 30 jours et le nombre de séances pour chaque muscle. La série actuelle compte les séances faites depuis le dernier dodge. Les absences excusées et les repos préservent la série.
 - Le menu « Mon profil » permet de consulter tes statistiques par groupe et de modifier ton pseudo ou ta photo. La photo est recadrée en miniature JPEG et affichée aux membres de tes groupes.
@@ -43,6 +43,6 @@ Les muscles sont stockés sous forme d’identifiants stables dans `checkins.mus
 ## Vérifier
 
 - `npm run typecheck` vérifie les types TypeScript en mode strict.
-- `npm test` vérifie la validation des déclarations et le décompte des jours manqués par période.
+- `npm test` vérifie la validation des déclarations et le décompte mensuel des jours manqués.
 - `npm run build` compile la version de production.
 - Pour le parcours navigateur, configure une base PostgreSQL de test initialisée dans `.env.local` et indique un port local libre dans `BETTER_AUTH_URL`. Après `npm run build`, installe Chromium avec `npx playwright install chromium`, puis exécute `npm run test:e2e`. Avec Edge installé, définis `PLAYWRIGHT_CHANNEL=msedge` pour l’utiliser.

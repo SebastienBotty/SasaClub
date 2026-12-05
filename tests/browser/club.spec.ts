@@ -34,8 +34,12 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await expect(page.getByText("Journée enregistrée.")).toBeVisible();
   await expect(page.locator(".checkin-confetti")).toBeVisible();
-  await expect(page.getByRole("listitem").filter({ hasText: "Camille" }).locator(".ranking-counts")).toHaveText("0 dodge - 1 séance");
-  await expect(page.locator(".ranking")).not.toContainText(/\b(?:points?|pts?)\b/i);
+  const chadList = page.getByRole("list", { name: "Top Chad" });
+  const sasaList = page.getByRole("list", { name: "Top 3 Sasa" });
+  const rankings = page.getByRole("region", { name: "Classement mensuel" });
+  await expect(chadList.getByRole("listitem").filter({ hasText: "Camille" }).locator(".ranking-counts")).toHaveText("0 dodge - 1 séance");
+  await expect(rankings).not.toContainText(/\b(?:points?|pts?)\b/i);
+  await expect(rankings.getByRole("button", { name: /Semaine|Mois/ })).toHaveCount(0);
   const done = page.getByRole("button", { name: /Camille.*Séance faite.*Dos, Biceps/ });
   await done.hover();
   await expect(page.locator(".calendar-detail")).toContainText("Dos, Biceps");
@@ -88,10 +92,9 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await guest.getByRole("button", { name: /Rayan.*Séance manquée.*Déplacement/ }).click();
   await expect(guest.locator(".calendar-detail")).toContainText("Déplacement");
   await testInfo.attach("groupe mobile", { body: await guest.screenshot({ fullPage: true }), contentType: "image/png" });
-  await expect(guest.locator(".sasa")).toContainText("Rayan");
-  await expect(guest.locator(".sasa .ranking-counts")).toHaveText("1 dodge - 0 séance");
-  await guest.getByRole("button", { name: "Mois", exact: true }).click();
-  await expect(guest.locator(".sasa .ranking-counts")).toHaveText("1 dodge - 0 séance");
+  const guestSasas = guest.getByRole("list", { name: "Top 3 Sasa" }).getByRole("listitem");
+  await expect(guestSasas).toContainText(["Rayan", "Camille"]);
+  await expect(guestSasas.first().locator(".ranking-counts")).toHaveText("1 dodge - 0 séance");
 
   await reasonSelect.selectOption("deplacement");
   await guest.emulateMedia({ reducedMotion: "reduce" });
@@ -103,7 +106,7 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await guest.emulateMedia({ reducedMotion: "no-preference" });
   const excusedDay = guest.getByRole("button", { name: /Rayan.*Séance manquée excusée.*Déplacement/ });
   await expect(excusedDay).toHaveClass("day excused");
-  await expect(guest.locator(".sasa-member").filter({ hasText: "Rayan" }).locator(".ranking-counts")).toHaveText("0 dodge - 0 séance");
+  await expect(guestSasas.filter({ hasText: "Rayan" }).locator(".ranking-counts")).toHaveText("0 dodge - 0 séance");
   await excusedDay.click();
   await expect(guest.locator(".calendar-detail")).toContainText("Déplacement");
   await testInfo.attach("séance manquée excusée", { body: await guest.screenshot({ fullPage: true }), contentType: "image/png" });
@@ -113,7 +116,8 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await expect(guest.getByRole("button", { name: /Rayan.*Jour de repos/ })).toHaveCount(1);
   await expect(alert).toHaveCount(0);
   await expect(guest.getByRole("button", { name: /Rayan.*Séance manquée/ })).toHaveCount(0);
-  await expect(guest.getByRole("listitem").filter({ hasText: "Rayan" }).locator(".ranking-counts")).toHaveText("0 dodge - 0 séance");
+  await expect(guest.getByRole("list", { name: "Top Chad" }).getByRole("listitem")
+    .filter({ hasText: "Rayan" }).locator(".ranking-counts")).toHaveText("0 dodge - 0 séance");
 
   await guest.locator(".calendar-members").getByRole("link", { name: "Camille", exact: true }).click();
   await expect(guest.getByRole("heading", { name: "Camille" })).toBeVisible();
@@ -151,8 +155,12 @@ test("declarations, invitations and standings update across accounts", async ({ 
 
   await page.reload();
   await expect(page.getByRole("button", { name: /Rayan.*Jour de repos/ })).toHaveCount(1);
-  const places = page.getByRole("list", { name: "Top Chad" }).getByRole("listitem");
+  const places = chadList.getByRole("listitem");
   await expect(places).toContainText(["Camille", "Morgan", "Rayan"]);
+  await expect(sasaList.getByRole("listitem")).toContainText(["Camille", "Morgan", "Rayan"]);
+  const [chadBounds, sasaBounds] = await Promise.all([chadList.boundingBox(), sasaList.boundingBox()]);
+  expect(sasaBounds?.y).toBe(chadBounds?.y);
+  expect(sasaBounds!.x).toBeGreaterThan(chadBounds!.x + chadBounds!.width);
   const [first, second, third] = await places.evaluateAll((items) => items.map((item) => {
     const { x, y } = item.getBoundingClientRect();
     return { x, y };
@@ -200,7 +208,6 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await page.goto(clubUrl);
   const renamedMember = page.locator(".calendar-members").getByRole("link", { name: "Rayan XL", exact: true });
   await expect(renamedMember.locator("img")).toHaveJSProperty("naturalWidth", 160);
-  await page.getByRole("button", { name: "Mois", exact: true }).click();
   await page.getByRole("radio", { name: "Non", exact: true }).check();
   await page.getByRole("radio", { name: "Non, séance manquée" }).check();
   await page.getByLabel("Pourquoi la séance a-t-elle été manquée ?").selectOption("fatigue");
@@ -209,6 +216,7 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await expect(rankAlert).toContainText("Tu passes de la 1ʳᵉ à la 3ᵉ place du mois, derrière Rayan XL.");
   await testInfo.attach("alerte de classement", { body: await page.screenshot(), contentType: "image/png" });
   await rankAlert.getByRole("button", { name: "Fermer" }).click();
+  await expect(sasaList.getByRole("listitem").first()).toContainText("Camille");
 
   await guest.getByRole("button", { name: "Retirer la photo" }).click();
   await guest.getByRole("button", { name: "Enregistrer le profil" }).click();

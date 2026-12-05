@@ -1,0 +1,110 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { daysInMonth, muscles, periodStart, standings } from "../../lib/scoring.mjs";
+
+const months = Array.from({ length: 12 }, (_, index) =>
+  new Intl.DateTimeFormat("fr-BE", { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2024, index, 1))),
+);
+const fullDate = new Intl.DateTimeFormat("fr-BE", { dateStyle: "long", timeZone: "UTC" });
+const labels = { done: "Séance faite", missed: "Séance manquée", rest: "Jour de repos" };
+const pointUnit = (points) => Math.abs(points) <= 1 ? "pt" : "pts";
+
+export function Avatar({ name, index = 0 }) {
+  const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => Array.from(part)[0]).join("").toUpperCase();
+  return <span aria-hidden="true" className={`avatar color-${index % 4}`}>{initials}</span>;
+}
+
+export function Ranking({ members, entries, today }) {
+  const [period, setPeriod] = useState("week");
+  const scores = standings(members, entries, period, today);
+  const lowest = scores.at(-1)?.points;
+  const sasas = scores.filter((member) => member.points === lowest);
+  const start = periodStart(period, today);
+  const hasActivity = entries.some(({ day }) => day >= start && day <= today);
+
+  return <section className="panel ranking">
+    <div className="section-header">
+      <div className="section-title"><span className="section-icon" aria-hidden="true">↗</span><h2>Classement</h2></div>
+      <div className="segmented" aria-label="Période du classement">
+        <button type="button" aria-pressed={period === "week"} onClick={() => setPeriod("week")}>Semaine</button>
+        <button type="button" aria-pressed={period === "month"} onClick={() => setPeriod("month")}>Mois</button>
+      </div>
+    </div>
+    {hasActivity ? <>
+      <h3>Top Chad</h3>
+      <ol className="score-list">
+        {scores.slice(0, 3).map((member, index) => <li key={member.id}>
+          <span className={`rank rank-${index}`}>{index + 1}</span><Avatar name={member.name} index={index} />
+          <strong>{member.name}</strong><span className="score">{member.points > 0 ? "+" : ""}{member.points} {pointUnit(member.points)}</span>
+        </li>)}
+      </ol>
+      <div className="sasa"><div><h3>{sasas.length === 1 ? "Plus grosse Sasa" : "Sasas ex æquo"}</h3>
+        <strong>{sasas.map((member) => member.name).join(", ")}</strong></div><span className="score">{lowest} {pointUnit(lowest)}</span></div>
+    </> : <p className="empty-ranking">Le classement commence à la première déclaration de la période.</p>}
+  </section>;
+}
+
+export function Activity({ members, entries, today, firstYear }) {
+  const [currentYear, currentMonth] = today.split("-").map(Number);
+  const [year, setYear] = useState(currentYear);
+  const [month, setMonth] = useState(currentMonth);
+  const [detail, setDetail] = useState(null);
+  const scroll = useRef(null);
+  const byDay = new Map(entries.map((entry) => [entry.user_id + entry.day, entry]));
+
+  useEffect(() => {
+    const monthStart = scroll.current?.querySelector(`[data-month="${month}"]`);
+    if (monthStart) scroll.current.scrollLeft = monthStart.offsetLeft;
+  }, [year, month]);
+
+  return <section className="panel activity">
+    <div className="section-header">
+      <div className="section-title"><span className="section-icon" aria-hidden="true">▦</span><h2>Activité du groupe</h2></div>
+      <div className="calendar-controls">
+        <select aria-label="Année de l’activité" value={year} onChange={(event) => {
+          setYear(Number(event.target.value)); setDetail(null);
+        }}>
+          {Array.from({ length: currentYear - firstYear + 1 }, (_, index) => currentYear - index)
+            .map((value) => <option key={value}>{value}</option>)}
+        </select>
+        <select aria-label="Aller au mois" value={month} onChange={(event) => {
+          setMonth(Number(event.target.value)); setDetail(null);
+        }}>
+          {months.map((label, index) => <option value={index + 1} key={label}>{label}</option>)}
+        </select>
+      </div>
+    </div>
+    <div className="calendar">
+      <div className="calendar-members"><div className="month-label">Membre</div>
+        {members.map(({ id, name }, index) => <div className="member-row" key={id}><Avatar name={name} index={index} /><strong title={name}>{name}</strong></div>)}
+      </div>
+      <div className="calendar-scroll" ref={scroll} tabIndex={0} aria-label="Calendrier annuel défilant">
+        {months.map((label, monthIndex) => {
+          const days = daysInMonth(year, monthIndex + 1);
+          return <div className="calendar-month" key={label} data-month={monthIndex + 1}>
+            <div className="month-label">{label}</div>
+            {members.map(({ id, name }) => <div className="day-row" key={id}>
+              {days.map((day) => {
+                const entry = byDay.get(id + day);
+                if (!entry) return <span className={`day ${day > today ? "future" : ""}`} key={day} aria-hidden="true" />;
+                const reason = entry.status === "done" ? entry.muscles.map((key) => muscles[key] ?? key).join(", ") : entry.reason;
+                const description = [name, fullDate.format(new Date(day)), labels[entry.status], reason].filter(Boolean).join(" · ");
+                return <button type="button" className={`day ${entry.status}`} key={day} aria-label={description}
+                  onFocus={() => setDetail(description)} onMouseEnter={() => setDetail(description)}
+                  onClick={() => setDetail(description)} />;
+              })}
+            </div>)}
+            <div className="day-row date-labels" aria-hidden="true">{days.map((day, index) =>
+              <span key={day}>{index % 5 === 0 ? index + 1 : ""}</span>)}</div>
+          </div>;
+        })}
+      </div>
+    </div>
+    <p className="calendar-detail" role="status">{detail ?? "Sélectionne ou survole une case colorée pour voir son détail."}</p>
+    <ul className="legend" aria-label="Légende">
+      {Object.entries(labels).map(([id, label]) => <li key={id}><span className={`day ${id}`} />{label}</li>)}
+      <li><span className="day" />Sans déclaration</li>
+    </ul>
+  </section>;
+}

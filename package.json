@@ -1,0 +1,26 @@
+{
+  "dependencies": {
+    "better-auth": "1.7.29",
+    "next": "16.5.0",
+    "pg": "8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "name": "sasaclub",
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test": "node --test tests/*.test.mjs",
+    "test:e2e": "node --env-file-if-exists=.env.local node_modules/@playwright/test/cli.js test",
+    "db:setup": "node --env-file-if-exists=.env.local db/setup.mjs"
+  },
+  "engines": {
+    "node": "24.x"
+  },
+  "private": true,
+  "devDependencies": {
+    "@playwright/test": "1.65.2"
+  }
+}

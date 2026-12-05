@@ -1,0 +1,35 @@
+# SasaClub
+
+SasaClub est un journal de muscu entre amis. Crée un groupe, invite tes amis et déclare ta journée. Le calendrier du groupe couvre toute l’année, avec un détail par case au survol, au clavier ou au toucher.
+
+## Démarrer en local
+
+Prérequis : Node.js 24 et une base PostgreSQL. Une base Neon convient aussi au développement.
+
+1. Exécute `npm ci`.
+2. Copie `.env.example` dans `.env.local`. Renseigne `DATABASE_URL` et garde `BETTER_AUTH_URL=http://localhost:3000`.
+3. Génère une valeur pour `BETTER_AUTH_SECRET` avec `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`.
+4. Exécute `npm run db:setup`, puis `npm run dev`. Ouvre [localhost:3000](http://localhost:3000).
+
+## Déployer sur Vercel
+
+1. Importe le dépôt dans Vercel comme projet Next.js.
+2. Configure PostgreSQL pour la production. Neon peut fournir `DATABASE_URL` depuis [l’intégration Vercel](https://vercel.com/marketplace/neon).
+3. Ajoute `BETTER_AUTH_SECRET` et `BETTER_AUTH_URL` aux variables d’environnement de production. Utilise un secret propre à la production et l’URL HTTPS publique exacte du projet.
+4. Initialise le schéma une fois avec `npm run db:setup` dans un environnement contenant ces trois variables de production, puis déploie. Pour tester une Preview, donne-lui sa propre base, son secret et son URL.
+
+## Règles
+
+- Chaque membre peut déclarer une fois par jour dans chaque groupe et mettre sa déclaration à jour le même jour. Les jours suivent le fuseau de Bruxelles.
+- Une séance vaut +1 point et demande au moins un muscle. Un jour de repos vaut 0. Une séance manquée demande une raison et vaut provisoirement −1. Les raisons et le barème se règlent dans `lib/scoring.mjs`. Une modification du barème s’applique aux nouvelles déclarations et aux mises à jour.
+- La semaine commence le lundi. Le classement mensuel suit le mois civil. Les membres à égalité au score le plus bas figurent ensemble. Le top 3 départage les égalités par nom.
+- Le propriétaire génère des liens valables sept jours et utilisables une fois. Le calendrier, les muscles et les raisons sont visibles par les membres du groupe. Les adresses e-mail restent privées.
+- L’inscription utilise l’e-mail et un mot de passe. Cette version ne configure aucun envoi d’e-mails, y compris pour la vérification d’adresse et le rétablissement de compte.
+
+Les muscles sont stockés sous forme d’identifiants stables dans `checkins.muscles`. Pour compter les séances par muscle, déroule le tableau avec `unnest(muscles)` et filtre par groupe, membre et période.
+
+## Vérifier
+
+- `npm test` vérifie le calcul des points, la validation et les périodes.
+- `npm run build` compile la version de production.
+- Pour le parcours navigateur, configure une base PostgreSQL de test initialisée dans `.env.local` et indique un port local libre dans `BETTER_AUTH_URL`. Après `npm run build`, installe Chromium avec `npx playwright install chromium`, puis exécute `npm run test:e2e`. Avec Edge installé, définis `PLAYWRIGHT_CHANNEL=msedge` pour l’utiliser.

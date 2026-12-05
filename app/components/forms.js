@@ -1,0 +1,112 @@
+"use client";
+
+import { useActionState, useState } from "react";
+import { checkinAction, createClubAction, inviteAction, joinAction } from "../actions";
+import { muscles, reasons } from "../../lib/scoring.mjs";
+
+function Feedback({ state }) {
+  if (state?.error) return <p className="error" role="alert">{state.error}</p>;
+  if (state?.saved) return <p className="success" role="status">Journée enregistrée.</p>;
+}
+
+export function ClubForm() {
+  const [state, action, pending] = useActionState(createClubAction, null);
+  return <form action={action}>
+    <label>Nom du groupe<input name="name" maxLength={48} required placeholder="Les haltères du lundi" /></label>
+    <Feedback state={state} />
+    <button className="button primary" disabled={pending}>Créer le groupe</button>
+  </form>;
+}
+
+export function JoinForm({ token }) {
+  const [state, action, pending] = useActionState(joinAction, null);
+  return <form action={action}>
+    {token ? <input type="hidden" name="token" value={token} /> :
+      <label>Code d’invitation<input name="token" required maxLength={40} autoComplete="off" /></label>}
+    <Feedback state={state} />
+    <button className="button primary" disabled={pending}>Rejoindre le groupe</button>
+  </form>;
+}
+
+export function InviteForm({ clubId }) {
+  const [state, action, pending] = useActionState(async () => {
+    const result = await inviteAction(clubId);
+    return result.token ? {
+      token: result.token,
+      url: window.location.origin + "/invitation/" + result.token,
+    } : result;
+  }, null);
+  const [copied, setCopied] = useState("");
+
+  return <details className="invite">
+    <summary className="button secondary"><span aria-hidden="true">＋</span> Inviter</summary>
+    <div className="panel invite-popover">
+      <h2>Inviter un ami</h2>
+      <p>Le lien fonctionne une fois et expire après 7 jours.</p>
+      <form action={action}><button className="button secondary" disabled={pending}>Générer un lien</button></form>
+      <Feedback state={state} />
+      {state?.url && <div className="invite-output">
+        <label>Lien d’invitation<input readOnly value={state.url} onFocus={(event) => event.target.select()} /></label>
+        <label>Code d’invitation<input readOnly value={state.token} onFocus={(event) => event.target.select()} /></label>
+        <button type="button" className="button primary" onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(state.url);
+            setCopied(state.url);
+          } catch {
+            setCopied("");
+          }
+        }}>{copied === state.url ? "Lien copié" : "Copier le lien"}</button>
+      </div>}
+    </div>
+  </details>;
+}
+
+export function CheckinForm({ clubId, entry }) {
+  const [answer, setAnswer] = useState(entry ? entry.status === "done" ? "yes" : "no" : "");
+  const [rest, setRest] = useState(entry?.status === "rest" ? "yes" : entry?.status === "missed" ? "no" : "");
+  const previousReason = Object.entries(reasons).find(([, option]) => option.label === entry?.reason)?.[0];
+  const [reason, setReason] = useState(previousReason ?? (entry?.reason ? "autre" : ""));
+  const [selected, setSelected] = useState(entry?.muscles ?? []);
+  const [detail, setDetail] = useState(previousReason ? "" : entry?.reason ?? "");
+  const [state, action, pending] = useActionState(checkinAction.bind(null, clubId), null);
+  const status = answer === "yes" ? "done" : answer === "no" && rest ? rest === "yes" ? "rest" : "missed" : "";
+
+  return <section className="panel checkin" id="declaration">
+    <div className="section-title"><span className="section-icon" aria-hidden="true">✓</span><h2>Ma journée</h2></div>
+    <form action={action}>
+      <input type="hidden" name="status" value={status} />
+      <fieldset>
+        <legend>Séance faite aujourd’hui ?</legend>
+        <div className="choices">{[["yes", "Oui"], ["no", "Non"]].map(([value, label]) => <label key={value}>
+          <input type="radio" name="answer" checked={answer === value} onChange={() => setAnswer(value)} />{label}
+        </label>)}</div>
+      </fieldset>
+      {answer === "no" && <fieldset>
+        <legend>C’était un jour de repos ?</legend>
+        <div className="choices">{[["yes", "Oui, repos"], ["no", "Non, séance manquée"]].map(([value, label]) => <label key={value}>
+          <input type="radio" name="rest" checked={rest === value} onChange={() => setRest(value)} />{label}
+        </label>)}</div>
+      </fieldset>}
+      {status === "done" && <fieldset>
+        <legend>Muscles travaillés</legend>
+        <div className="choices">{Object.entries(muscles).map(([id, label]) => <label key={id}>
+          <input type="checkbox" name="muscle" value={id} checked={selected.includes(id)} onChange={(event) => {
+            setSelected(event.target.checked ? [...selected, id] : selected.filter((item) => item !== id));
+          }} />{label}
+        </label>)}</div>
+      </fieldset>}
+      {status === "missed" && <>
+        <label>Pourquoi la séance a-t-elle été manquée ?
+          <select name="reason" value={reason} onChange={(event) => setReason(event.target.value)} required>
+            <option value="">Choisir une raison</option>
+            {Object.entries(reasons).map(([id, option]) => <option key={id} value={id}>{option.label} ({option.points} pt)</option>)}
+          </select>
+        </label>
+        {reason === "autre" && <label>Précision (facultative)<input name="detail" value={detail}
+          onChange={(event) => setDetail(event.target.value)} maxLength={200} /></label>}
+      </>}
+      <Feedback state={state} />
+      <button className="button primary" disabled={pending || !status || (status === "done" && !selected.length)}>{entry ? "Mettre à jour" : "Enregistrer"}</button>
+    </form>
+  </section>;
+}

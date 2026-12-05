@@ -74,7 +74,7 @@ export async function saveCheckin(userId: string, clubId: string, day: string, e
   return result.rowCount === 1;
 }
 
-export async function readClub(userId: string, clubId: string) {
+export async function readClub(userId: string, clubId: string, memberId: string | null = null) {
   const result = await database.query<ClubRow>(
     `SELECT clubs.id, name, owner_id, created_at FROM clubs JOIN club_members ON id = club_id
      WHERE id = $1 AND user_id = $2`,
@@ -86,14 +86,14 @@ export async function readClub(userId: string, clubId: string) {
   const [members, entries] = await Promise.all([
     database.query<Member>(
       `SELECT "user".id, "user".name FROM club_members JOIN "user" ON "user".id = club_members.user_id
-       WHERE club_id = $1 ORDER BY "user".name, "user".id`,
-      [clubId],
+       WHERE club_id = $1 AND ($2::text IS NULL OR "user".id = $2) ORDER BY "user".name, "user".id`,
+      [clubId, memberId],
     ),
     database.query<Checkin>(
       `SELECT user_id, to_char(day, 'YYYY-MM-DD') AS day, status, muscles, reason,
          (status = 'missed' AND points = 0) AS excused
-       FROM checkins WHERE club_id = $1`,
-      [clubId],
+       FROM checkins WHERE club_id = $1 AND ($2::text IS NULL OR user_id = $2)`,
+      [clubId, memberId],
     ),
   ]);
   return { ...club, members: members.rows, entries: entries.rows };

@@ -30,9 +30,9 @@ export default async function Group({ params }: { params: Promise<{ id: string }
       </Hero>
       <div className="dashboard-grid">
         <CheckinForm key={today} clubId={club.id} entry={entry} />
-        <Ranking members={club.members} entries={club.entries} today={today} />
+        <Ranking clubId={club.id} members={club.members} entries={club.entries} today={today} />
       </div>
-      <Activity members={club.members} entries={club.entries} today={today} firstYear={Number(dayKey(club.created_at).slice(0, 4))} />
+      <Activity clubId={club.id} members={club.members} entries={club.entries} today={today} firstYear={Number(dayKey(club.created_at).slice(0, 4))} />
     </main>
   </>;
 }

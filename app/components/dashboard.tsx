@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { daysInMonth, isMuscleId, muscles, periodStart, standings } from "../../lib/activity.ts";
+import Link from "next/link";
+import { daysInMonth, isMuscleId, memberProfilePath, muscles, periodStart, standings } from "../../lib/activity.ts";
 import type { Checkin, Member, Period } from "../../lib/activity.ts";
 
 type DashboardProps = { members: Member[]; entries: Checkin[]; today: string };
@@ -25,7 +26,15 @@ export function Avatar({ name, index = 0 }: { name: string; index?: number }) {
   return <span aria-hidden="true" className={`avatar color-${index % 4}`}>{initials}</span>;
 }
 
-export function Ranking({ members, entries, today }: DashboardProps) {
+function MemberName({ clubId, member, index }: { clubId?: string; member: Member; index?: number }) {
+  const name = <>
+    {index !== undefined && <Avatar name={member.name} index={index} />}
+    <strong title={member.name}>{member.name}</strong>
+  </>;
+  return clubId ? <Link className="member-profile-link" href={memberProfilePath(clubId, member.id)}>{name}</Link> : name;
+}
+
+export function Ranking({ clubId, members, entries, today }: DashboardProps & { clubId: string }) {
   const [period, setPeriod] = useState<Period>("week");
   const ranking = standings(members, entries, period, today);
   const mostMissedDays = ranking.at(-1)?.missedDays ?? 0;
@@ -46,22 +55,23 @@ export function Ranking({ members, entries, today }: DashboardProps) {
       <p className="ranking-metric" id="ranking-metric">Un dodge correspond à un jour manqué non excusé.</p>
       <ol className="podium" aria-labelledby="top-chad" aria-describedby="ranking-metric" role="list">
         {ranking.slice(0, 3).map((member, index) => <li key={member.id}>
-          <Avatar name={member.name} index={index} />
-          <strong>{member.name}</strong><RankingCounts missedDays={member.missedDays} sessions={member.sessions} />
+          <MemberName clubId={clubId} member={member} index={index} />
+          <RankingCounts missedDays={member.missedDays} sessions={member.sessions} />
           <span className="podium-step">{index + 1}</span>
         </li>)}
       </ol>
       <div className="sasa">
         <h3>{sasas.length === 1 ? "Plus grosse Sasa" : "Sasas ex æquo"}</h3>
         {sasas.map((member) => <div className="sasa-member" key={member.id}>
-          <strong>{member.name}</strong><RankingCounts missedDays={member.missedDays} sessions={member.sessions} />
+          <MemberName clubId={clubId} member={member} /><RankingCounts missedDays={member.missedDays} sessions={member.sessions} />
         </div>)}
       </div>
     </> : <p className="empty-ranking">Le classement commence à la première déclaration de la période.</p>}
   </section>;
 }
 
-export function Activity({ members, entries, today, firstYear }: DashboardProps & { firstYear: number }) {
+export function Activity({ clubId, members, entries, today, firstYear, title = "Activité du groupe" }:
+  DashboardProps & { clubId?: string; firstYear: number; title?: string }) {
   const [currentYear, currentMonth] = today.split("-").map(Number);
   const [year, setYear] = useState(currentYear);
   const [month, setMonth] = useState(currentMonth);
@@ -77,7 +87,7 @@ export function Activity({ members, entries, today, firstYear }: DashboardProps 
 
   return <section className="panel activity">
     <div className="section-header">
-      <div className="section-title"><span className="section-icon" aria-hidden="true">▦</span><h2>Activité du groupe</h2></div>
+      <div className="section-title"><span className="section-icon" aria-hidden="true">▦</span><h2>{title}</h2></div>
       <div className="calendar-controls">
         <select aria-label="Année de l’activité" value={year} onChange={(event) => {
           setYear(Number(event.target.value)); setDetail(null);
@@ -94,7 +104,9 @@ export function Activity({ members, entries, today, firstYear }: DashboardProps 
     </div>
     <div className="calendar">
       <div className="calendar-members"><div className="month-label">Membre</div>
-        {members.map(({ id, name }, index) => <div className="member-row" key={id}><Avatar name={name} index={index} /><strong title={name}>{name}</strong></div>)}
+        {members.map((member, index) => <div className="member-row" key={member.id}>
+          <MemberName clubId={clubId} member={member} index={index} />
+        </div>)}
       </div>
       <div className="calendar-scroll" ref={scroll} tabIndex={0} aria-label="Calendrier annuel défilant">
         {months.map((label, monthIndex) => {

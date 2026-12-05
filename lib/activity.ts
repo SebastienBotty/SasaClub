@@ -20,6 +20,10 @@ export type CheckinStatus = "done" | "rest" | "missed";
 type Attendance = { user_id: string; day: string; status: CheckinStatus; excused: boolean };
 export type Checkin = Attendance & { muscles: string[]; reason: string | null };
 
+export function memberProfilePath(clubId: string, memberId: string) {
+  return `/g/${clubId}/membres/${encodeURIComponent(memberId)}`;
+}
+
 export function isMuscleId(value: unknown): value is keyof typeof muscles {
   return typeof value === "string" && Object.hasOwn(muscles, value);
 }

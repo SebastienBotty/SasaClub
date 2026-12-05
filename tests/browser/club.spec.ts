@@ -89,12 +89,32 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await expect(guest.getByRole("button", { name: /Rayan.*Séance manquée/ })).toHaveCount(0);
   await expect(guest.getByRole("listitem").filter({ hasText: "Rayan" }).locator(".ranking-counts")).toHaveText("0 dodge - 0 séance");
 
+  await guest.locator(".calendar-members").getByRole("link", { name: "Camille", exact: true }).click();
+  await expect(guest.getByRole("heading", { name: "Camille" })).toBeVisible();
+  const memberProfileUrl = guest.url();
+  await expect(guest.getByRole("heading", { name: "Calendrier des séances" })).toBeVisible();
+  await expect(guest.locator(".profile-totals > div").filter({ hasText: "Séances effectuées" }).locator("dd")).toHaveText("1");
+  await expect(guest.locator(".profile-totals > div").filter({ hasText: "Séances consécutives" }).locator("dd")).toContainText("1");
+  await expect(guest.locator(".profile-totals > div").filter({ hasText: "Séances manquées" }).locator("dd")).toContainText("0 dodge");
+  const muscleStats = guest.getByRole("list", { name: "Séances par muscle" });
+  await expect(muscleStats.getByRole("listitem").filter({ has: guest.getByText("Dos", { exact: true }) }).locator("strong")).toHaveText("1");
+  await expect(muscleStats.getByRole("listitem").filter({ has: guest.getByText("Pectoraux", { exact: true }) }).locator("strong")).toHaveText("0");
+  await guest.getByRole("button", { name: /Camille.*Séance faite.*Dos, Biceps/ }).click();
+  await expect(guest.locator(".calendar-detail")).toContainText("Dos, Biceps");
+  await expect(guest.getByRole("button", { name: /Rayan.*Jour de repos/ })).toHaveCount(0);
+  expect(await guest.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  await testInfo.attach("profil mobile", { body: await guest.screenshot({ fullPage: true }), contentType: "image/png" });
+  await guest.getByRole("link", { name: "Retour au groupe" }).click();
+  await expect(guest.getByRole("heading", { name: "Club du jeudi" })).toBeVisible();
+
   const outsider = await browser.newPage();
   await outsider.goto(inviteUrl);
   await signup(outsider, "Morgan", suffix);
   await outsider.getByRole("button", { name: "Rejoindre le groupe" }).click();
   await expect(outsider.getByRole("alert").filter({ hasText: "déjà été utilisée" })).toBeVisible();
   await outsider.goto(clubUrl);
+  await expect(outsider.getByRole("heading", { name: "Page introuvable" })).toBeVisible();
+  await outsider.goto(memberProfileUrl);
   await expect(outsider.getByRole("heading", { name: "Page introuvable" })).toBeVisible();
 
   await page.getByRole("button", { name: "Générer un lien" }).click();
@@ -117,6 +137,11 @@ test("declarations, invitations and standings update across accounts", async ({ 
   expect(second.y).toBeLessThan(third.y);
   await expect(page.getByLabel("Année de l’activité")).toHaveValue(dayKey().slice(0, 4));
   await testInfo.attach("groupe bureau", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
+  await places.getByRole("link", { name: "Camille", exact: true }).click();
+  await expect(page).toHaveURL(memberProfileUrl);
+  await expect(page.getByRole("heading", { name: "Statistiques" })).toBeVisible();
+  await testInfo.attach("profil bureau", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
+
   await guest.getByRole("button", { name: "Déconnexion" }).click();
   await expect(guest.getByRole("button", { name: "Se connecter", exact: true })).toBeVisible();
   await guest.getByRole("button", { name: "Se connecter", exact: true }).click();

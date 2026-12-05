@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { auth } from "../lib/auth.ts";
 import { createClub, createInvite, isClubId, isInvite, joinClub, saveCheckin } from "../lib/clubs.ts";
-import { dayKey } from "../lib/activity.ts";
+import { dayKey, memberProfilePath } from "../lib/activity.ts";
 import { parseCheckin } from "../lib/scoring.ts";
 
 export type ActionState = { error?: string; saved?: boolean } | null;
@@ -54,5 +54,6 @@ export async function checkinAction(clubId: unknown, _state: ActionState, form: 
   const saved = await saveCheckin(user, clubId, dayKey(), entry);
   if (!saved) return { error: "Tu dois faire partie du groupe pour déclarer ta journée." };
   revalidatePath("/g/" + clubId);
+  revalidatePath(memberProfilePath(clubId, user));
   return { saved: true };
 }

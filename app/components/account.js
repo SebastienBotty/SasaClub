@@ -80,7 +80,7 @@ export function Header({ user, clubs = [], current }) {
   }
 
   return <header className="topbar"><nav className="header-inner" aria-label="Navigation principale">
-    <Link href="/" className="brand"><span className="brand-mark" aria-hidden="true">▰</span>Sasa<span>Club</span><span className="brand-dot">.</span></Link>
+    <Link href="/" className="brand"><span className="brand-mark" aria-hidden="true" /><span>Sasa<span>Club</span></span></Link>
     {user ? <div className="header-tools">
       {!!clubs.length && <select aria-label="Changer de groupe" value={current ?? ""} onChange={(event) => {
         router.push(event.target.value ? "/g/" + event.target.value : "/");

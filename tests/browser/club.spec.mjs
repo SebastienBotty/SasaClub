@@ -13,6 +13,7 @@ test("declarations, invitations and standings update across accounts", async ({ 
   const suffix = randomUUID();
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Qui est la plus grosse Sasa ?" })).toBeVisible();
+  await testInfo.attach("accueil bureau", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
   await signup(page, "Camille", suffix);
   await expect(page.getByRole("heading", { name: "Mes groupes" })).toBeVisible();
   await page.getByLabel("Nom du groupe").fill("Club du jeudi");
@@ -70,7 +71,7 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await page.reload();
   await expect(page.getByRole("button", { name: /Rayan.*Jour de repos/ })).toHaveCount(1);
   await expect(page.getByLabel("Année de l’activité")).toHaveValue(dayKey().slice(0, 4));
-  await testInfo.attach("desktop", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
+  await testInfo.attach("groupe bureau", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
   await guest.getByRole("button", { name: "Déconnexion" }).click();
   await expect(guest.getByRole("button", { name: "Se connecter", exact: true })).toBeVisible();
   await guest.getByRole("button", { name: "Se connecter", exact: true }).click();

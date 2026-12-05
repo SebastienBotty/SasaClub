@@ -53,7 +53,7 @@ export default async function Home() {
   return <>
     <Header />
     <main className="shell">
-      <Hero title={<>Qui est la plus<br />grosse <em>Sasa ?</em></>} href="#compte" action="Rejoindre le club">
+      <Hero title={<>Qui est la plus<br />grosse <em>Sasa ?</em></>} href="#compte" action="Rejoindre le club" showcase>
         Déclare tes séances, suis l’activité de ton groupe et découvre qui prend la tête du classement.
       </Hero>
       <div className="demo-label">Aperçu avec un groupe fictif</div>

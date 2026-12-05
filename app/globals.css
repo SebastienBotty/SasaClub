@@ -224,6 +224,35 @@ button.day:focus-visible { outline-offset: 1px; }
 .profile-club { flex-wrap: wrap; }
 .profile-club-links { display: flex; flex-wrap: wrap; gap: 6px; }
 .profile-empty > p { margin-block: 10px 12px; }
+.checkin-alert {
+  width: min(660px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: clamp(24px, 6vw, 52px);
+  color: var(--cream); background: #251724; border: 3px solid var(--red);
+  box-shadow: 0 0 0 5px #3e222c, 7px 8px 0 #090e16; text-align: center;
+}
+.checkin-alert::backdrop {
+  background: #0e0b15d9; box-shadow: inset 0 0 0 7px #a3344599;
+  animation: alert-pulse 1.4s ease-in-out 7;
+}
+.checkin-alert h2 { color: #ff9a94; font-size: clamp(3rem, 9vw, 6rem); line-height: .87; }
+.checkin-alert p { margin: 18px 0 22px; line-height: 1.5; overflow-wrap: anywhere; }
+.checkin-alert .button { min-width: 110px; }
+.checkin-confetti { position: fixed; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; }
+.checkin-confetti span {
+  position: absolute; top: -20px; width: 7px; height: 13px;
+  animation: checkin-confetti-fall 2.35s cubic-bezier(.16, .6, .35, 1) both;
+}
+.checkin-confetti span:nth-child(3n) { width: 11px; height: 6px; }
+@keyframes alert-pulse {
+  50% { box-shadow: inset 0 0 0 7px #f27b75, inset 0 0 48px #c13c5366; }
+}
+@keyframes checkin-confetti-fall {
+  from { transform: translateY(0) rotate(0); }
+  to { transform: translate(var(--drift), 100vh) rotate(540deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .checkin-alert::backdrop { animation: none; }
+  .checkin-confetti { display: none; }
+}
 .profile-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); gap: 8px; margin: 0; }
 .profile-totals > div { background: var(--screen); border: 1px solid var(--edge); border-top: 2px solid var(--orange); padding: 10px; }
 .profile-totals dt { color: var(--muted); font: .74rem/1.3 var(--mono); }

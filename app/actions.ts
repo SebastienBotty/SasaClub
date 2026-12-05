@@ -6,9 +6,13 @@ import { revalidatePath } from "next/cache";
 import { auth } from "../lib/auth.ts";
 import { createClub, createInvite, isClubId, isInvite, joinClub, saveCheckin } from "../lib/clubs.ts";
 import { dayKey, memberProfilePath } from "../lib/activity.ts";
+import type { Period } from "../lib/activity.ts";
+import type { RankDrop } from "../lib/rank-change.ts";
 import { parseCheckin } from "../lib/scoring.ts";
 
 export type ActionState = { error?: string; saved?: boolean } | null;
+export type CheckinNotice = { kind: "done" } | { kind: "missed"; period: Period; rankDrop: RankDrop | null };
+export type CheckinState = (NonNullable<ActionState> & { notice?: CheckinNotice }) | null;
 type InviteResult = { error: string } | { token: string };
 
 async function userId() {
@@ -46,14 +50,17 @@ export async function joinAction(_state: ActionState, form: FormData): Promise<A
   redirect("/g/" + id);
 }
 
-export async function checkinAction(clubId: unknown, _state: ActionState, form: FormData): Promise<ActionState> {
+export async function checkinAction(clubId: unknown, _state: CheckinState, form: FormData): Promise<CheckinState> {
   const user = await userId();
   if (!user) return { error: "Reconnecte-toi pour enregistrer ta journée." };
   const entry = parseCheckin(form);
   if (!isClubId(clubId) || !entry) return { error: "Vérifie le statut, les muscles ou la raison." };
-  const saved = await saveCheckin(user, clubId, dayKey(), entry);
+  const period = form.get("period") === "month" ? "month" : "week";
+  const saved = await saveCheckin(user, clubId, dayKey(), entry, period);
   if (!saved) return { error: "Tu dois faire partie du groupe pour déclarer ta journée." };
   revalidatePath("/g/" + clubId);
   revalidatePath(memberProfilePath(clubId, user));
+  if (entry.status === "done") return { saved: true, notice: { kind: "done" } };
+  if (entry.status === "missed") return { saved: true, notice: { kind: "missed", period, rankDrop: saved.rankDrop } };
   return { saved: true };
 }

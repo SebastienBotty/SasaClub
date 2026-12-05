@@ -1,10 +1,12 @@
 "use client";
 
-import { startTransition, useActionState, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { checkinAction, createClubAction, inviteAction, joinAction } from "../actions";
-import type { ActionState } from "../actions";
+import type { ActionState, CheckinNotice, CheckinState } from "../actions";
 import { muscles, reasons } from "../../lib/activity.ts";
-import type { Checkin } from "../../lib/activity.ts";
+import type { Checkin, Period } from "../../lib/activity.ts";
+import { CheckinEffects, prepareCheckinAlarm, stopCheckinAlarm } from "./checkin-effects";
+import type { PreparedAlarm } from "./checkin-effects";
 
 type InviteState = { error: string } | { url: string; token: string } | null;
 
@@ -65,24 +67,49 @@ export function InviteForm({ clubId }: { clubId: string }) {
   </details>;
 }
 
-export function CheckinForm({ clubId, entry }: { clubId: string; entry?: Checkin }) {
+export function CheckinForm({ clubId, entry, period }: { clubId: string; entry?: Checkin; period: Period }) {
   const [answer, setAnswer] = useState(entry ? entry.status === "done" ? "yes" : "no" : "");
   const [rest, setRest] = useState(entry?.status === "rest" ? "yes" : entry?.status === "missed" ? "no" : "");
   const previousReason = Object.entries(reasons).find(([, option]) => option.label === entry?.reason && option.excused === entry.excused)?.[0];
   const [reason, setReason] = useState(previousReason ?? (entry?.reason ? "autre" : ""));
   const [selected, setSelected] = useState(entry?.muscles ?? []);
   const [detail, setDetail] = useState(previousReason ? "" : entry?.reason ?? "");
-  const [state, action, pending] = useActionState(checkinAction.bind(null, clubId), null);
+  const alarm = useRef<PreparedAlarm | null>(null);
+  const [notice, setNotice] = useState<CheckinNotice | null>(null);
+  const [state, action, pending] = useActionState(async (previous: CheckinState, data: FormData) => {
+    let keepAlarm = false;
+    try {
+      const result = await checkinAction(clubId, previous, data);
+      keepAlarm = result?.notice?.kind === "missed";
+      if (result?.notice) setNotice(result.notice);
+      return result;
+    } finally {
+      if (!keepAlarm) {
+        stopCheckinAlarm(alarm.current);
+        alarm.current = null;
+      }
+    }
+  }, null);
   const status = answer === "yes" ? "done" : answer === "no" && rest ? rest === "yes" ? "rest" : "missed" : "";
+
+  useEffect(() => () => stopCheckinAlarm(alarm.current), []);
+  useEffect(() => {
+    if (notice?.kind !== "done") return;
+    const timer = window.setTimeout(() => setNotice(null), 2900);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
 
   return <section className="panel checkin" id="declaration" tabIndex={-1}>
     <div className="section-title"><span className="section-icon" aria-hidden="true">✓</span><h2>Ma journée</h2></div>
     <form action={action} onSubmit={(event) => {
       event.preventDefault();
+      setNotice(null);
+      if (status === "missed" && !alarm.current) alarm.current = prepareCheckinAlarm();
       const data = new FormData(event.currentTarget);
       startTransition(() => action(data));
     }}>
       <input type="hidden" name="status" value={status} />
+      <input type="hidden" name="period" value={period} />
       <fieldset>
         <legend>Séance faite aujourd’hui ?</legend>
         <div className="choices">{[["yes", "Oui"], ["no", "Non"]].map(([value, label]) => <label key={value}>
@@ -118,5 +145,10 @@ export function CheckinForm({ clubId, entry }: { clubId: string; entry?: Checkin
         {entry ? "Mettre à jour" : "Enregistrer"}
       </button>
     </form>
+    {notice && <CheckinEffects notice={notice} alarm={alarm.current} dismiss={() => {
+      stopCheckinAlarm(alarm.current);
+      alarm.current = null;
+      setNotice(null);
+    }} />}
   </section>;
 }

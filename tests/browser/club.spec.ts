@@ -33,6 +33,7 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await page.getByRole("checkbox", { name: "Biceps", exact: true }).check();
   await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await expect(page.getByText("Journée enregistrée.")).toBeVisible();
+  await expect(page.locator(".checkin-confetti")).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: "Camille" }).locator(".ranking-counts")).toHaveText("0 dodge - 1 séance");
   await expect(page.locator(".ranking")).not.toContainText(/\b(?:points?|pts?)\b/i);
   const done = page.getByRole("button", { name: /Camille.*Séance faite.*Dos, Biceps/ });
@@ -45,6 +46,15 @@ test("declarations, invitations and standings update across accounts", async ({ 
   const inviteUrl = await page.getByLabel("Lien d’invitation").inputValue();
 
   const guest = await browser.newPage();
+  await guest.addInitScript(() => {
+    const durations: number[] = [];
+    Reflect.set(window, "alertDurations", durations);
+    const originalStart = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      durations.push(args[2] ?? this.buffer?.duration ?? 0);
+      return originalStart.apply(this, args);
+    };
+  });
   await guest.goto(inviteUrl);
   await signup(guest, "Rayan", suffix);
   await guest.getByRole("button", { name: "Rejoindre le groupe" }).click();
@@ -65,6 +75,11 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await reasonSelect.selectOption("autre");
   await guest.getByLabel("Précision (facultative)").fill("Déplacement");
   await guest.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  const alert = guest.getByRole("alertdialog", { name: "TU ES UNE SASA" });
+  await expect(alert).toBeVisible();
+  await expect.poll(() => guest.evaluate(() => Reflect.get(window, "alertDurations"))).toEqual([10]);
+  await alert.getByRole("button", { name: "Fermer" }).click();
+  await expect(alert).toHaveCount(0);
   await expect(guest.getByRole("button", { name: /Rayan.*Séance manquée.*Déplacement/ })).toHaveCount(1);
   await guest.reload();
   await expect(guest.getByRole("radio", { name: "Non, séance manquée" })).toBeChecked();
@@ -79,7 +94,13 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await expect(guest.locator(".sasa .ranking-counts")).toHaveText("1 dodge - 0 séance");
 
   await reasonSelect.selectOption("deplacement");
+  await guest.emulateMedia({ reducedMotion: "reduce" });
   await guest.getByRole("button", { name: "Mettre à jour" }).click();
+  await expect(alert).toBeVisible();
+  expect(await alert.evaluate((element) => getComputedStyle(element, "::backdrop").animationName)).toBe("none");
+  await guest.keyboard.press("Escape");
+  await expect(alert).toHaveCount(0);
+  await guest.emulateMedia({ reducedMotion: "no-preference" });
   const excusedDay = guest.getByRole("button", { name: /Rayan.*Séance manquée excusée.*Déplacement/ });
   await expect(excusedDay).toHaveClass("day excused");
   await expect(guest.locator(".sasa-member").filter({ hasText: "Rayan" }).locator(".ranking-counts")).toHaveText("0 dodge - 0 séance");
@@ -90,6 +111,7 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await guest.getByRole("radio", { name: "Oui, repos" }).check();
   await guest.getByRole("button", { name: "Mettre à jour" }).click();
   await expect(guest.getByRole("button", { name: /Rayan.*Jour de repos/ })).toHaveCount(1);
+  await expect(alert).toHaveCount(0);
   await expect(guest.getByRole("button", { name: /Rayan.*Séance manquée/ })).toHaveCount(0);
   await expect(guest.getByRole("listitem").filter({ hasText: "Rayan" }).locator(".ranking-counts")).toHaveText("0 dodge - 0 séance");
 
@@ -178,6 +200,15 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await page.goto(clubUrl);
   const renamedMember = page.locator(".calendar-members").getByRole("link", { name: "Rayan XL", exact: true });
   await expect(renamedMember.locator("img")).toHaveJSProperty("naturalWidth", 160);
+  await page.getByRole("button", { name: "Mois", exact: true }).click();
+  await page.getByRole("radio", { name: "Non", exact: true }).check();
+  await page.getByRole("radio", { name: "Non, séance manquée" }).check();
+  await page.getByLabel("Pourquoi la séance a-t-elle été manquée ?").selectOption("fatigue");
+  await page.getByRole("button", { name: "Mettre à jour" }).click();
+  const rankAlert = page.getByRole("alertdialog", { name: "TU ES UNE SASA" });
+  await expect(rankAlert).toContainText("Tu passes de la 1ʳᵉ à la 3ᵉ place du mois, derrière Rayan XL.");
+  await testInfo.attach("alerte de classement", { body: await page.screenshot(), contentType: "image/png" });
+  await rankAlert.getByRole("button", { name: "Fermer" }).click();
 
   await guest.getByRole("button", { name: "Retirer la photo" }).click();
   await guest.getByRole("button", { name: "Enregistrer le profil" }).click();

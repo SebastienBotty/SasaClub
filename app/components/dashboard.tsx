@@ -5,6 +5,7 @@ import Link from "next/link";
 import { daysInMonth, isMuscleId, memberProfilePath, muscles, periodStart, standings } from "../../lib/activity.ts";
 import type { Checkin, Member, Period } from "../../lib/activity.ts";
 import { Avatar } from "./avatar";
+import { CheckinForm } from "./forms";
 
 type DashboardProps = { members: Member[]; entries: Checkin[]; today: string };
 
@@ -30,8 +31,16 @@ function MemberName({ clubId, member, index }: { clubId?: string; member: Member
   return clubId ? <Link className="member-profile-link" href={memberProfilePath(clubId, member.id)}>{name}</Link> : name;
 }
 
-export function Ranking({ clubId, members, entries, today }: DashboardProps & { clubId: string }) {
+export function GroupDashboard({ clubId, members, entries, today, entry }: DashboardProps & { clubId: string; entry?: Checkin }) {
   const [period, setPeriod] = useState<Period>("week");
+  return <div className="dashboard-grid">
+    <CheckinForm key={today} clubId={clubId} entry={entry} period={period} />
+    <Ranking clubId={clubId} members={members} entries={entries} today={today} period={period} setPeriod={setPeriod} />
+  </div>;
+}
+
+function Ranking({ clubId, members, entries, today, period, setPeriod }:
+  DashboardProps & { clubId: string; period: Period; setPeriod: (period: Period) => void }) {
   const ranking = standings(members, entries, period, today);
   const mostMissedDays = ranking.at(-1)?.missedDays ?? 0;
   const sasas = ranking.filter((member) => member.missedDays === mostMissedDays);

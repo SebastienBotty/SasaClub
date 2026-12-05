@@ -4,8 +4,8 @@ import { auth } from "../../../lib/auth.ts";
 import { isClubId, listClubs, readClub } from "../../../lib/clubs.ts";
 import { dayKey } from "../../../lib/activity.ts";
 import { Header } from "../../components/account";
-import { Activity, Ranking } from "../../components/dashboard";
-import { CheckinForm, InviteForm } from "../../components/forms";
+import { Activity, GroupDashboard } from "../../components/dashboard";
+import { InviteForm } from "../../components/forms";
 import { Hero } from "../../components/hero";
 
 export default async function Group({ params }: { params: Promise<{ id: string }> }) {
@@ -28,10 +28,7 @@ export default async function Group({ params }: { params: Promise<{ id: string }
       <Hero title={club.name} href="#declaration" action={entry ? "Modifier ma journée" : "Déclarer ma journée"}>
         {new Intl.DateTimeFormat("fr-BE", { dateStyle: "full", timeZone: "UTC" }).format(new Date(today))}
       </Hero>
-      <div className="dashboard-grid">
-        <CheckinForm key={today} clubId={club.id} entry={entry} />
-        <Ranking clubId={club.id} members={club.members} entries={club.entries} today={today} />
-      </div>
+      <GroupDashboard clubId={club.id} members={club.members} entries={club.entries} today={today} entry={entry} />
       <Activity clubId={club.id} members={club.members} entries={club.entries} today={today} firstYear={Number(dayKey(club.created_at).slice(0, 4))} />
     </main>
   </>;

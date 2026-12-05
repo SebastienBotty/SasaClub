@@ -1,6 +1,8 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { database } from "./auth.ts";
-import type { Checkin, Member } from "./activity.ts";
+import { periodStart } from "./activity.ts";
+import type { Attendance, Checkin, Member, Period } from "./activity.ts";
+import { rankAfterDodge } from "./rank-change.ts";
 import type { CheckinInput } from "./scoring.ts";
 
 export type ClubSummary = { id: string; name: string };
@@ -62,16 +64,50 @@ export async function joinClub(userId: string, token: string) {
   return membership.rows[0]?.club_id;
 }
 
-export async function saveCheckin(userId: string, clubId: string, day: string, entry: CheckinInput) {
-  const result = await database.query(
-    `INSERT INTO checkins (club_id, user_id, day, status, muscles, reason, points)
-     SELECT club_id, user_id, $3, $4, $5, $6, $7
-     FROM club_members WHERE club_id = $1 AND user_id = $2
-     ON CONFLICT (club_id, user_id, day) DO UPDATE SET
-       status = EXCLUDED.status, muscles = EXCLUDED.muscles, reason = EXCLUDED.reason, points = EXCLUDED.points`,
-    [clubId, userId, day, entry.status, entry.muscles, entry.reason, entry.points],
-  );
-  return result.rowCount === 1;
+export async function saveCheckin(userId: string, clubId: string, day: string, entry: CheckinInput, period: Period) {
+  const client = await database.connect();
+  try {
+    await client.query("BEGIN");
+    const membership = await client.query(
+      `SELECT clubs.id FROM clubs JOIN club_members ON club_members.club_id = clubs.id
+       WHERE clubs.id = $1 AND club_members.user_id = $2 FOR NO KEY UPDATE OF clubs`,
+      [clubId, userId],
+    );
+    if (!membership.rowCount) {
+      await client.query("ROLLBACK");
+      return null;
+    }
+
+    let rankDrop = null;
+    if (entry.status === "missed" && entry.points < 0) {
+      const members = await client.query<Member>(
+        `SELECT "user".id, "user".name FROM club_members JOIN "user" ON "user".id = club_members.user_id WHERE club_id = $1`,
+        [clubId],
+      );
+      const entries = await client.query<Attendance>(
+        `SELECT user_id, to_char(day, 'YYYY-MM-DD') AS day, status,
+           (status = 'missed' AND points = 0) AS excused
+         FROM checkins WHERE club_id = $1 AND day BETWEEN $2 AND $3`,
+        [clubId, periodStart(period, day), day],
+      );
+      rankDrop = rankAfterDodge(userId, members.rows, entries.rows, period, day);
+    }
+
+    await client.query(
+      `INSERT INTO checkins (club_id, user_id, day, status, muscles, reason, points)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       ON CONFLICT (club_id, user_id, day) DO UPDATE SET
+         status = EXCLUDED.status, muscles = EXCLUDED.muscles, reason = EXCLUDED.reason, points = EXCLUDED.points`,
+      [clubId, userId, day, entry.status, entry.muscles, entry.reason, entry.points],
+    );
+    await client.query("COMMIT");
+    return { rankDrop };
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 export async function readClub(userId: string, clubId: string, memberId: string | null = null) {

@@ -31,6 +31,7 @@ npm run dev
 
 - Chaque membre peut déclarer une fois par jour dans chaque groupe et mettre sa déclaration à jour le même jour. Les jours suivent le fuseau de Bruxelles.
 - Une séance faite demande au moins un muscle. Une séance manquée demande une raison. « Lendemain de soirée » et « Déplacement » sont des absences excusées affichées en jaune.
+- Une séance faite déclenche des confettis. Une séance manquée déclenche l’alerte Sasa et un extrait de dix secondes de [Sirène civile, de Joseph Sardin (CC0)](https://lasonotheque.org/signal-national-alerte-s3259.html). La modale indique aussi le membre qui passe devant toi si ta déclaration te fait reculer dans le classement affiché.
 - Le classement affiche les jours manqués non excusés (dodges) et les séances faites. Le nombre de dodges détermine le classement. La semaine commence le lundi et le mois suit le calendrier civil. Les membres qui ont le plus de dodges figurent ensemble en cas d’égalité. Le top 3 départage les égalités par nom.
 - Le propriétaire génère des liens valables sept jours et utilisables une fois. Le calendrier, les muscles et les raisons sont visibles par les membres du groupe. Les adresses e-mail restent privées.
 - Clique sur un membre dans le calendrier ou le classement pour ouvrir son profil dans le groupe. Il affiche son historique annuel, ses séances faites et manquées, ses jours de repos, son activité sur 30 jours et le nombre de séances pour chaque muscle. La série actuelle compte les séances faites depuis le dernier dodge. Les absences excusées et les repos préservent la série.

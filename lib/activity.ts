@@ -17,7 +17,7 @@ export type Member = { id: string; name: string; image?: string | null };
 export type Period = "week" | "month";
 export type CheckinStatus = "done" | "rest" | "missed";
 
-type Attendance = { user_id: string; day: string; status: CheckinStatus; excused: boolean };
+export type Attendance = { user_id: string; day: string; status: CheckinStatus; excused: boolean };
 export type Checkin = Attendance & { muscles: string[]; reason: string | null };
 
 export function memberProfilePath(clubId: string, memberId: string) {

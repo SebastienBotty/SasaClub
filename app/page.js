@@ -6,7 +6,7 @@ import { dayKey } from "../lib/scoring.mjs";
 import { AccountForm, Header } from "./components/account";
 import { AccountSetup } from "./components/account-setup";
 import { Ranking, Activity } from "./components/dashboard";
-import { ClubForm, JoinForm } from "./components/forms";
+import { CheckinForm, ClubForm, JoinForm } from "./components/forms";
 import { Hero } from "./components/hero";
 
 function demo(today) {
@@ -38,7 +38,9 @@ export default async function Home() {
         <Hero title="Mes groupes">Crée ton groupe ou rejoins celui de tes amis.</Hero>
         {!!clubs.length && <section className="panel">
           <h2>Tes groupes</h2>
-          <ul className="club-list">{clubs.map((club) => <li key={club.id}><Link href={`/g/${club.id}`}>{club.name} <span aria-hidden="true">↗</span></Link></li>)}</ul>
+          <ul className="club-list">{clubs.map((club) => <li key={club.id}>
+            <Link href={`/g/${club.id}#declaration`}>{club.name} <span>Ma journée <span aria-hidden="true">↗</span></span></Link>
+          </li>)}</ul>
         </section>}
         <div className="dashboard-grid">
           <section className="panel"><h2>Créer un groupe</h2><ClubForm /></section>
@@ -53,15 +55,16 @@ export default async function Home() {
   return <>
     <Header />
     <main className="shell">
-      <Hero title={<>Qui est la plus<br />grosse <em>Sasa ?</em></>} href="#compte" action="Rejoindre le club" showcase>
+      <Hero title={<>Qui est la plus<br />grosse <em>Sasa ?</em></>} href="#declaration" action="Essayer la déclaration" showcase>
         Déclare tes séances, suis l’activité de ton groupe et découvre qui prend la tête du classement.
       </Hero>
       <div className="demo-label">Aperçu avec un groupe fictif</div>
       <div className="dashboard-grid">
+        <CheckinForm demo />
         <Ranking {...sample} today={today} />
-        {auth ? <AccountForm /> : <AccountSetup />}
       </div>
       <Activity {...sample} today={today} />
+      {auth ? <AccountForm /> : <AccountSetup />}
     </main>
   </>;
 }

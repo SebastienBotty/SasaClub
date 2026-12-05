@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import { checkinAction, createClubAction, inviteAction, joinAction } from "../actions";
-import { muscles, reasons } from "../../lib/scoring.mjs";
+import { muscles, parseCheckin, reasons } from "../../lib/scoring.mjs";
 
 function Feedback({ state }) {
   if (state?.error) return <p className="error" role="alert">{state.error}</p>;
@@ -61,19 +61,31 @@ export function InviteForm({ clubId }) {
   </details>;
 }
 
-export function CheckinForm({ clubId, entry }) {
+function previewCheckin(_state, form) {
+  const entry = parseCheckin(form);
+  if (!entry) return { error: "Vérifie le statut, les muscles ou la raison." };
+  const points = entry.points > 0 ? "+" + entry.points : entry.points;
+  return { preview: `${points} ${Math.abs(entry.points) <= 1 ? "pt" : "pts"}` };
+}
+
+export function CheckinForm({ clubId, entry, demo = false }) {
   const [answer, setAnswer] = useState(entry ? entry.status === "done" ? "yes" : "no" : "");
   const [rest, setRest] = useState(entry?.status === "rest" ? "yes" : entry?.status === "missed" ? "no" : "");
   const previousReason = Object.entries(reasons).find(([, option]) => option.label === entry?.reason)?.[0];
   const [reason, setReason] = useState(previousReason ?? (entry?.reason ? "autre" : ""));
   const [selected, setSelected] = useState(entry?.muscles ?? []);
   const [detail, setDetail] = useState(previousReason ? "" : entry?.reason ?? "");
-  const [state, action, pending] = useActionState(checkinAction.bind(null, clubId), null);
+  const [state, action, pending] = useActionState(demo ? previewCheckin : checkinAction.bind(null, clubId), null);
   const status = answer === "yes" ? "done" : answer === "no" && rest ? rest === "yes" ? "rest" : "missed" : "";
 
-  return <section className="panel checkin" id="declaration">
+  return <section className="panel checkin" id="declaration" tabIndex={-1}>
     <div className="section-title"><span className="section-icon" aria-hidden="true">✓</span><h2>Ma journée</h2></div>
-    <form action={action}>
+    {demo && <p className="checkin-preview">Démo. Tes réponses restent sur cette page.</p>}
+    <form action={action} onSubmit={(event) => {
+      event.preventDefault();
+      const data = new FormData(event.currentTarget);
+      startTransition(() => action(data));
+    }}>
       <input type="hidden" name="status" value={status} />
       <fieldset>
         <legend>Séance faite aujourd’hui ?</legend>
@@ -106,7 +118,10 @@ export function CheckinForm({ clubId, entry }) {
           onChange={(event) => setDetail(event.target.value)} maxLength={200} /></label>}
       </>}
       <Feedback state={state} />
-      <button className="button primary" disabled={pending || !status || (status === "done" && !selected.length)}>{entry ? "Mettre à jour" : "Enregistrer"}</button>
+      {state?.preview && <p className="success" role="status">Résultat de la démo : {state.preview}</p>}
+      <button className="button primary" disabled={pending || !status || (status === "done" && !selected.length) || (status === "missed" && !reason)}>
+        {demo ? "Voir le résultat" : entry ? "Mettre à jour" : "Enregistrer"}
+      </button>
     </form>
   </section>;
 }

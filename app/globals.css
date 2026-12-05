@@ -100,6 +100,7 @@ h3 { font: 700 .73rem var(--mono); letter-spacing: .075em; text-transform: upper
 }
 .account[id] p { line-height: 1.5; margin-top: 10px; }
 .account[id] code { overflow-wrap: anywhere; }
+.checkin-preview { margin-top: 8px; color: var(--tone); font-size: .82rem; }
 .panel > form { margin-top: 17px; }
 .section-header, .section-title { display: flex; align-items: center; gap: 9px; }
 .section-header { justify-content: space-between; flex-wrap: wrap; margin-bottom: 17px; }

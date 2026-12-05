@@ -83,11 +83,30 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await outsider.close();
 });
 
-test("the public page fits a mobile viewport and activity details work by tap", async ({ page }, testInfo) => {
+test("the public page previews check-in questions and activity on mobile", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Qui est la plus grosse Sasa ?" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  await page.getByRole("link", { name: "Essayer la déclaration" }).click();
+  await expect(page).toHaveURL(/#declaration$/);
+  await expect(page.getByRole("group", { name: "Séance faite aujourd’hui ?" })).toBeVisible();
+  await page.getByRole("radio", { name: "Oui", exact: true }).check();
+  await page.getByRole("checkbox", { name: "Dos", exact: true }).check();
+  await page.getByRole("button", { name: "Voir le résultat" }).click();
+  await expect(page.locator("#declaration").getByRole("status")).toContainText("+1 pt");
+
+  await page.getByRole("radio", { name: "Non", exact: true }).check();
+  await page.getByRole("radio", { name: "Oui, repos" }).check();
+  await page.getByRole("button", { name: "Voir le résultat" }).click();
+  await expect(page.locator("#declaration").getByRole("status")).toContainText("0 pt");
+
+  await page.getByRole("radio", { name: "Non, séance manquée" }).check();
+  await page.getByRole("combobox", { name: "Pourquoi la séance a-t-elle été manquée ?" }).selectOption("fatigue");
+  await page.getByRole("button", { name: "Voir le résultat" }).click();
+  await expect(page.locator("#declaration").getByRole("status")).toContainText("-1 pt");
+  await expect(page.getByRole("radio", { name: "Non, séance manquée" })).toBeChecked();
+  await expect(page.getByRole("combobox", { name: "Pourquoi la séance a-t-elle été manquée ?" })).toHaveValue("fatigue");
   await page.getByRole("button", { name: /Camille.*Séance faite/ }).last().click();
   await expect(page.locator(".calendar-detail")).toContainText("Dos, Biceps");
   await testInfo.attach("mobile", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });

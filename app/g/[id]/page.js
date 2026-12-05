@@ -29,8 +29,8 @@ export default async function Group({ params }) {
         {new Intl.DateTimeFormat("fr-BE", { dateStyle: "full", timeZone: "UTC" }).format(new Date(today))}
       </Hero>
       <div className="dashboard-grid">
-        <Ranking members={club.members} entries={club.entries} today={today} />
         <CheckinForm key={today} clubId={club.id} entry={entry} />
+        <Ranking members={club.members} entries={club.entries} today={today} />
       </div>
       <Activity members={club.members} entries={club.entries} today={today} firstYear={Number(dayKey(club.created_at).slice(0, 4))} />
     </main>

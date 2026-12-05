@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { getMigrations } from "better-auth/db/migration";
-import { auth, database, missingAuthVariables } from "../lib/auth.mjs";
+import { auth, database, missingAuthVariables } from "../lib/auth.ts";
 
 if (!auth) {
   throw new Error(`Variables manquantes : ${missingAuthVariables.join(", ")}.`);

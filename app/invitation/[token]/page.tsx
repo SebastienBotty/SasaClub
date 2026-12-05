@@ -1,13 +1,13 @@
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { auth } from "../../../lib/auth.mjs";
-import { isInvite } from "../../../lib/clubs.mjs";
+import { auth } from "../../../lib/auth.ts";
+import { isInvite } from "../../../lib/clubs.ts";
 import { AccountForm, Header } from "../../components/account";
 import { AccountSetup } from "../../components/account-setup";
 import { JoinForm } from "../../components/forms";
 import { Hero } from "../../components/hero";
 
-export default async function Invitation({ params }) {
+export default async function Invitation({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   if (!isInvite(token)) notFound();
   const session = await auth?.api.getSession({ headers: await headers() });

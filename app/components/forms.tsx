@@ -2,9 +2,13 @@
 
 import { startTransition, useActionState, useState } from "react";
 import { checkinAction, createClubAction, inviteAction, joinAction } from "../actions";
-import { muscles, reasons } from "../../lib/scoring.mjs";
+import type { ActionState } from "../actions";
+import { muscles, reasons } from "../../lib/scoring.ts";
+import type { Checkin } from "../../lib/scoring.ts";
 
-function Feedback({ state }) {
+type InviteState = { error: string } | { url: string; token: string } | null;
+
+function Feedback({ state }: { state: ActionState }) {
   if (state?.error) return <p className="error" role="alert">{state.error}</p>;
   if (state?.saved) return <p className="success" role="status">Journée enregistrée.</p>;
 }
@@ -18,7 +22,7 @@ export function ClubForm() {
   </form>;
 }
 
-export function JoinForm({ token }) {
+export function JoinForm({ token }: { token?: string }) {
   const [state, action, pending] = useActionState(joinAction, null);
   return <form action={action}>
     {token ? <input type="hidden" name="token" value={token} /> :
@@ -28,10 +32,10 @@ export function JoinForm({ token }) {
   </form>;
 }
 
-export function InviteForm({ clubId }) {
-  const [state, action, pending] = useActionState(async () => {
+export function InviteForm({ clubId }: { clubId: string }) {
+  const [state, action, pending] = useActionState(async (): Promise<InviteState> => {
     const result = await inviteAction(clubId);
-    return result.token ? {
+    return "token" in result ? {
       token: result.token,
       url: window.location.origin + "/invitation/" + result.token,
     } : result;
@@ -44,8 +48,8 @@ export function InviteForm({ clubId }) {
       <h2>Inviter un ami</h2>
       <p>Le lien fonctionne une fois et expire après 7 jours.</p>
       <form action={action}><button className="button secondary" disabled={pending}>Générer un lien</button></form>
-      <Feedback state={state} />
-      {state?.url && <div className="invite-output">
+      <Feedback state={state && "error" in state ? state : null} />
+      {state && "url" in state && <div className="invite-output">
         <label>Lien d’invitation<input readOnly value={state.url} onFocus={(event) => event.target.select()} /></label>
         <label>Code d’invitation<input readOnly value={state.token} onFocus={(event) => event.target.select()} /></label>
         <button type="button" className="button primary" onClick={async () => {
@@ -61,7 +65,7 @@ export function InviteForm({ clubId }) {
   </details>;
 }
 
-export function CheckinForm({ clubId, entry }) {
+export function CheckinForm({ clubId, entry }: { clubId: string; entry?: Checkin }) {
   const [answer, setAnswer] = useState(entry ? entry.status === "done" ? "yes" : "no" : "");
   const [rest, setRest] = useState(entry?.status === "rest" ? "yes" : entry?.status === "missed" ? "no" : "");
   const previousReason = Object.entries(reasons).find(([, option]) => option.label === entry?.reason)?.[0];

@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { dayKey } from "../../lib/scoring.mjs";
+import type { Page } from "@playwright/test";
+import { dayKey } from "../../lib/scoring.ts";
 
-async function signup(page, name, suffix) {
+async function signup(page: Page, name: string, suffix: string) {
   await page.getByLabel("Prénom ou pseudo").fill(name);
   await page.getByLabel("Adresse e-mail").fill(`${name.toLowerCase()}-${suffix}@example.test`);
   await page.getByLabel("Mot de passe").fill("Mot de passe pour les tests 123");

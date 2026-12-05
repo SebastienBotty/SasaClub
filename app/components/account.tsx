@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createAuthClient } from "better-auth/react";
+import type { ClubSummary } from "../../lib/clubs.ts";
 
 const auth = createAuthClient();
 
@@ -13,7 +15,7 @@ export function AccountForm() {
   const [pending, setPending] = useState(false);
   const router = useRouter();
 
-  async function submit(event) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const email = String(form.get("email")).trim();
@@ -61,7 +63,13 @@ export function AccountForm() {
   </section>;
 }
 
-export function Header({ user, clubs = [], current }) {
+type HeaderProps = {
+  user?: { id: string };
+  clubs?: ClubSummary[];
+  current?: string;
+};
+
+export function Header({ user, clubs = [], current }: HeaderProps) {
   const router = useRouter();
   const [error, setError] = useState(false);
 

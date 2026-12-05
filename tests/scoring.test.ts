@@ -1,22 +1,22 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { dayKey, daysInMonth, parseCheckin, standings } from "../lib/scoring.mjs";
+import { dayKey, daysInMonth, parseCheckin, standings } from "../lib/scoring.ts";
 
 test("validates activity and assigns scores on the server", () => {
-  const checkin = (status, data = {}) => {
+  const checkin = (status: string, data: Record<string, string | string[]> = {}) => {
     const form = new FormData();
     form.set("status", status);
     for (const [key, values] of Object.entries(data)) {
-      for (const value of [].concat(values)) form.append(key, value);
+      for (const value of [values].flat()) form.append(key, value);
     }
     return parseCheckin(form);
   };
   assert.deepEqual(checkin("done", { muscle: ["dos", "dos", "abdos"], points: "99" }), {
     status: "done", muscles: ["dos", "abdos"], reason: null, points: 1,
   });
-  assert.equal(checkin("rest").points, 0);
-  assert.equal(checkin("missed", { reason: "autre" }).points, -1);
-  assert.equal(checkin("missed", { reason: "autre", detail: "  Déplacement  " }).reason, "Déplacement");
+  assert.equal(checkin("rest")?.points, 0);
+  assert.equal(checkin("missed", { reason: "autre" })?.points, -1);
+  assert.equal(checkin("missed", { reason: "autre", detail: "  Déplacement  " })?.reason, "Déplacement");
   assert.equal(checkin("missed", { reason: "invalid" }), null);
   assert.equal(checkin("done", { muscle: "invalid" }), null);
   assert.equal(checkin("done"), null);

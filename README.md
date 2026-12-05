@@ -39,6 +39,7 @@ Les muscles sont stockés sous forme d’identifiants stables dans `checkins.mus
 
 ## Vérifier
 
+- `npm run typecheck` vérifie les types TypeScript en mode strict.
 - `npm test` vérifie le calcul des points, la validation et les périodes.
 - `npm run build` compile la version de production.
 - Pour le parcours navigateur, configure une base PostgreSQL de test initialisée dans `.env.local` et indique un port local libre dans `BETTER_AUTH_URL`. Après `npm run build`, installe Chromium avec `npx playwright install chromium`, puis exécute `npm run test:e2e`. Avec Edge installé, définis `PLAYWRIGHT_CHANNEL=msedge` pour l’utiliser.

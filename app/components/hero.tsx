@@ -1,6 +1,15 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
-export function Hero({ title, children, href, action, showcase = false }) {
+type HeroProps = {
+  title: ReactNode;
+  children: ReactNode;
+  href?: string;
+  action?: string;
+  showcase?: boolean;
+};
+
+export function Hero({ title, children, href, action, showcase = false }: HeroProps) {
   return <section className={showcase ? "hero hero-showcase" : "hero"}>
     <div className="hero-content">
       <p className="hero-label"><span /> Le club de muscu entre amis</p>

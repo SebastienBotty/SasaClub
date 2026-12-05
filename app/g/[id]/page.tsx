@@ -1,14 +1,14 @@
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
-import { auth } from "../../../lib/auth.mjs";
-import { isClubId, listClubs, readClub } from "../../../lib/clubs.mjs";
-import { dayKey } from "../../../lib/scoring.mjs";
+import { auth } from "../../../lib/auth.ts";
+import { isClubId, listClubs, readClub } from "../../../lib/clubs.ts";
+import { dayKey } from "../../../lib/scoring.ts";
 import { Header } from "../../components/account";
 import { Activity, Ranking } from "../../components/dashboard";
 import { CheckinForm, InviteForm } from "../../components/forms";
 import { Hero } from "../../components/hero";
 
-export default async function Group({ params }) {
+export default async function Group({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!isClubId(id)) notFound();
   const session = await auth?.api.getSession({ headers: await headers() });

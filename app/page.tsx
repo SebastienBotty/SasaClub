@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { headers } from "next/headers";
-import { auth } from "../lib/auth.mjs";
-import { listClubs } from "../lib/clubs.mjs";
+import { auth } from "../lib/auth.ts";
+import { listClubs } from "../lib/clubs.ts";
 import { AccountForm, Header } from "./components/account";
 import { AccountSetup } from "./components/account-setup";
 import { ClubForm, JoinForm } from "./components/forms";

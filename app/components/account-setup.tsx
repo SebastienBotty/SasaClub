@@ -1,4 +1,4 @@
-import { missingAuthVariables } from "../../lib/auth.mjs";
+import { missingAuthVariables } from "../../lib/auth.ts";
 
 export function AccountSetup() {
   return <section className="panel account" id="compte">

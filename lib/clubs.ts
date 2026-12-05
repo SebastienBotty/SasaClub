@@ -1,12 +1,17 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { database } from "./auth.mjs";
+import { database } from "./auth.ts";
+import type { Checkin, CheckinInput, Member } from "./scoring.ts";
 
-export const isClubId = (id) => typeof id === "string" && /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(id);
-export const isInvite = (token) => typeof token === "string" && /^[a-zA-Z0-9_-]{32}$/.test(token);
-const digest = (token) => createHash("sha256").update(token).digest("hex");
+export type ClubSummary = { id: string; name: string };
+type ClubRow = ClubSummary & { owner_id: string; created_at: Date };
+type ClubMembershipRow = { club_id: string };
 
-export async function listClubs(userId) {
-  const { rows } = await database.query(
+export const isClubId = (id: unknown): id is string => typeof id === "string" && /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(id);
+export const isInvite = (token: unknown): token is string => typeof token === "string" && /^[a-zA-Z0-9_-]{32}$/.test(token);
+const digest = (token: string) => createHash("sha256").update(token).digest("hex");
+
+export async function listClubs(userId: string) {
+  const { rows } = await database.query<ClubSummary>(
     `SELECT clubs.id, clubs.name FROM clubs JOIN club_members ON clubs.id = club_members.club_id
      WHERE club_members.user_id = $1 ORDER BY clubs.created_at, clubs.id`,
     [userId],
@@ -14,7 +19,7 @@ export async function listClubs(userId) {
   return rows;
 }
 
-export async function createClub(userId, name) {
+export async function createClub(userId: string, name: string) {
   const id = randomUUID();
   await database.query(
     `WITH club AS (INSERT INTO clubs (id, name, owner_id) VALUES ($1, $2, $3) RETURNING id)
@@ -24,7 +29,7 @@ export async function createClub(userId, name) {
   return id;
 }
 
-export async function createInvite(userId, clubId) {
+export async function createInvite(userId: string, clubId: string) {
   const token = randomBytes(24).toString("base64url");
   const result = await database.query(
     `INSERT INTO club_invites (token_hash, club_id, expires_at)
@@ -34,9 +39,9 @@ export async function createInvite(userId, clubId) {
   return result.rowCount ? token : null;
 }
 
-export async function joinClub(userId, token) {
+export async function joinClub(userId: string, token: string) {
   const tokenHash = digest(token);
-  const { rows } = await database.query(
+  const { rows } = await database.query<ClubMembershipRow>(
     `WITH invitation AS (
        UPDATE club_invites SET used_at = now()
        WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now()
@@ -48,7 +53,7 @@ export async function joinClub(userId, token) {
     [tokenHash, userId],
   );
   if (rows.length) return rows[0].club_id;
-  const membership = await database.query(
+  const membership = await database.query<ClubMembershipRow>(
     `SELECT club_members.club_id FROM club_members JOIN club_invites USING (club_id)
      WHERE token_hash = $1 AND user_id = $2`,
     [tokenHash, userId],
@@ -56,7 +61,7 @@ export async function joinClub(userId, token) {
   return membership.rows[0]?.club_id;
 }
 
-export async function saveCheckin(userId, clubId, day, entry) {
+export async function saveCheckin(userId: string, clubId: string, day: string, entry: CheckinInput) {
   const result = await database.query(
     `INSERT INTO checkins (club_id, user_id, day, status, muscles, reason, points)
      SELECT club_id, user_id, $3, $4, $5, $6, $7
@@ -68,8 +73,8 @@ export async function saveCheckin(userId, clubId, day, entry) {
   return result.rowCount === 1;
 }
 
-export async function readClub(userId, clubId) {
-  const result = await database.query(
+export async function readClub(userId: string, clubId: string) {
+  const result = await database.query<ClubRow>(
     `SELECT clubs.id, name, owner_id, created_at FROM clubs JOIN club_members ON id = club_id
      WHERE id = $1 AND user_id = $2`,
     [clubId, userId],
@@ -78,12 +83,12 @@ export async function readClub(userId, clubId) {
   if (!club) return null;
 
   const [members, entries] = await Promise.all([
-    database.query(
+    database.query<Member>(
       `SELECT "user".id, "user".name FROM club_members JOIN "user" ON "user".id = club_members.user_id
        WHERE club_id = $1 ORDER BY "user".name, "user".id`,
       [clubId],
     ),
-    database.query(
+    database.query<Checkin>(
       "SELECT user_id, to_char(day, 'YYYY-MM-DD') AS day, status, muscles, reason, points FROM checkins WHERE club_id = $1",
       [clubId],
     ),

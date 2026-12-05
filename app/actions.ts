@@ -3,16 +3,19 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { auth } from "../lib/auth.mjs";
-import { createClub, createInvite, isClubId, isInvite, joinClub, saveCheckin } from "../lib/clubs.mjs";
-import { dayKey, parseCheckin } from "../lib/scoring.mjs";
+import { auth } from "../lib/auth.ts";
+import { createClub, createInvite, isClubId, isInvite, joinClub, saveCheckin } from "../lib/clubs.ts";
+import { dayKey, parseCheckin } from "../lib/scoring.ts";
+
+export type ActionState = { error?: string; saved?: boolean } | null;
+type InviteResult = { error: string } | { token: string };
 
 async function userId() {
   const session = await auth?.api.getSession({ headers: await headers() });
   return session?.user.id;
 }
 
-export async function createClubAction(_state, form) {
+export async function createClubAction(_state: ActionState, form: FormData): Promise<ActionState> {
   const user = await userId();
   if (!user) return { error: "Reconnecte-toi pour créer un groupe." };
   const name = form.get("name");
@@ -23,7 +26,7 @@ export async function createClubAction(_state, form) {
   redirect("/g/" + id);
 }
 
-export async function inviteAction(clubId) {
+export async function inviteAction(clubId: unknown): Promise<InviteResult> {
   const user = await userId();
   if (!user || !isClubId(clubId)) return { error: "Invitation indisponible." };
   const token = await createInvite(user, clubId);
@@ -31,7 +34,7 @@ export async function inviteAction(clubId) {
   return { token };
 }
 
-export async function joinAction(_state, form) {
+export async function joinAction(_state: ActionState, form: FormData): Promise<ActionState> {
   const user = await userId();
   if (!user) return { error: "Reconnecte-toi pour rejoindre ce groupe." };
   const value = form.get("token");
@@ -42,7 +45,7 @@ export async function joinAction(_state, form) {
   redirect("/g/" + id);
 }
 
-export async function checkinAction(clubId, _state, form) {
+export async function checkinAction(clubId: unknown, _state: ActionState, form: FormData): Promise<ActionState> {
   const user = await userId();
   if (!user) return { error: "Reconnecte-toi pour enregistrer ta journée." };
   const entry = parseCheckin(form);

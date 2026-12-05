@@ -1,24 +1,27 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { daysInMonth, muscles, periodStart, standings } from "../../lib/scoring.mjs";
+import { daysInMonth, isMuscleId, muscles, periodStart, standings } from "../../lib/scoring.ts";
+import type { Checkin, Member, Period } from "../../lib/scoring.ts";
+
+type DashboardProps = { members: Member[]; entries: Checkin[]; today: string };
 
 const months = Array.from({ length: 12 }, (_, index) =>
   new Intl.DateTimeFormat("fr-BE", { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2024, index, 1))),
 );
 const fullDate = new Intl.DateTimeFormat("fr-BE", { dateStyle: "long", timeZone: "UTC" });
 const labels = { done: "Séance faite", missed: "Séance manquée", rest: "Jour de repos" };
-const pointUnit = (points) => Math.abs(points) <= 1 ? "pt" : "pts";
+const pointUnit = (points: number) => Math.abs(points) <= 1 ? "pt" : "pts";
 
-export function Avatar({ name, index = 0 }) {
+export function Avatar({ name, index = 0 }: { name: string; index?: number }) {
   const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => Array.from(part)[0]).join("").toUpperCase();
   return <span aria-hidden="true" className={`avatar color-${index % 4}`}>{initials}</span>;
 }
 
-export function Ranking({ members, entries, today }) {
-  const [period, setPeriod] = useState("week");
+export function Ranking({ members, entries, today }: DashboardProps) {
+  const [period, setPeriod] = useState<Period>("week");
   const scores = standings(members, entries, period, today);
-  const lowest = scores.at(-1)?.points;
+  const lowest = scores.at(-1)?.points ?? 0;
   const sasas = scores.filter((member) => member.points === lowest);
   const start = periodStart(period, today);
   const hasActivity = entries.some(({ day }) => day >= start && day <= today);
@@ -45,17 +48,18 @@ export function Ranking({ members, entries, today }) {
   </section>;
 }
 
-export function Activity({ members, entries, today, firstYear }) {
+export function Activity({ members, entries, today, firstYear }: DashboardProps & { firstYear: number }) {
   const [currentYear, currentMonth] = today.split("-").map(Number);
   const [year, setYear] = useState(currentYear);
   const [month, setMonth] = useState(currentMonth);
-  const [detail, setDetail] = useState(null);
-  const scroll = useRef(null);
+  const [detail, setDetail] = useState<string | null>(null);
+  const scroll = useRef<HTMLDivElement>(null);
   const byDay = new Map(entries.map((entry) => [entry.user_id + entry.day, entry]));
 
   useEffect(() => {
-    const monthStart = scroll.current?.querySelector(`[data-month="${month}"]`);
-    if (monthStart) scroll.current.scrollLeft = monthStart.offsetLeft;
+    const container = scroll.current;
+    const monthStart = container?.querySelector<HTMLElement>(`[data-month="${month}"]`);
+    if (container && monthStart) container.scrollLeft = monthStart.offsetLeft;
   }, [year, month]);
 
   return <section className="panel activity">
@@ -88,7 +92,7 @@ export function Activity({ members, entries, today, firstYear }) {
               {days.map((day) => {
                 const entry = byDay.get(id + day);
                 if (!entry) return <span className={`day ${day > today ? "future" : ""}`} key={day} aria-hidden="true" />;
-                const reason = entry.status === "done" ? entry.muscles.map((key) => muscles[key] ?? key).join(", ") : entry.reason;
+                const reason = entry.status === "done" ? entry.muscles.map((key) => isMuscleId(key) ? muscles[key] : key).join(", ") : entry.reason;
                 const description = [name, fullDate.format(new Date(day)), labels[entry.status], reason].filter(Boolean).join(" · ");
                 return <button type="button" className={`day ${entry.status}`} key={day} aria-label={description}
                   onFocus={() => setDetail(description)} onMouseEnter={() => setDetail(description)}

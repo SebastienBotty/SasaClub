@@ -29,7 +29,7 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await page.getByRole("checkbox", { name: "Biceps", exact: true }).check();
   await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await expect(page.getByText("Journée enregistrée.")).toBeVisible();
-  await expect(page.getByRole("listitem").filter({ hasText: "Camille" }).getByText("0 jour")).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "Camille" }).locator(".ranking-counts")).toHaveText("0 dodge - 1 séance");
   await expect(page.locator(".ranking")).not.toContainText(/\b(?:points?|pts?)\b/i);
   const done = page.getByRole("button", { name: /Camille.*Séance faite.*Dos, Biceps/ });
   await done.hover();
@@ -70,15 +70,15 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await expect(guest.locator(".calendar-detail")).toContainText("Déplacement");
   await testInfo.attach("groupe mobile", { body: await guest.screenshot({ fullPage: true }), contentType: "image/png" });
   await expect(guest.locator(".sasa")).toContainText("Rayan");
-  await expect(guest.locator(".sasa")).toContainText("1 jour");
+  await expect(guest.locator(".sasa .ranking-counts")).toHaveText("1 dodge - 0 séance");
   await guest.getByRole("button", { name: "Mois", exact: true }).click();
-  await expect(guest.locator(".sasa")).toContainText("1 jour");
+  await expect(guest.locator(".sasa .ranking-counts")).toHaveText("1 dodge - 0 séance");
 
   await reasonSelect.selectOption("deplacement");
   await guest.getByRole("button", { name: "Mettre à jour" }).click();
   const excusedDay = guest.getByRole("button", { name: /Rayan.*Séance manquée excusée.*Déplacement/ });
   await expect(excusedDay).toHaveClass("day excused");
-  await expect(guest.locator(".sasa")).toContainText("0 jour");
+  await expect(guest.locator(".sasa-member").filter({ hasText: "Rayan" }).locator(".ranking-counts")).toHaveText("0 dodge - 0 séance");
   await excusedDay.click();
   await expect(guest.locator(".calendar-detail")).toContainText("Déplacement");
   await testInfo.attach("séance manquée excusée", { body: await guest.screenshot({ fullPage: true }), contentType: "image/png" });
@@ -87,7 +87,7 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await guest.getByRole("button", { name: "Mettre à jour" }).click();
   await expect(guest.getByRole("button", { name: /Rayan.*Jour de repos/ })).toHaveCount(1);
   await expect(guest.getByRole("button", { name: /Rayan.*Séance manquée/ })).toHaveCount(0);
-  await expect(guest.getByRole("listitem").filter({ hasText: "Rayan" }).getByText("0 jour")).toBeVisible();
+  await expect(guest.getByRole("listitem").filter({ hasText: "Rayan" }).locator(".ranking-counts")).toHaveText("0 dodge - 0 séance");
 
   const outsider = await browser.newPage();
   await outsider.goto(inviteUrl);

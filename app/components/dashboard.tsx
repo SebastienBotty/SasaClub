@@ -11,7 +11,14 @@ const months = Array.from({ length: 12 }, (_, index) =>
 );
 const fullDate = new Intl.DateTimeFormat("fr-BE", { dateStyle: "long", timeZone: "UTC" });
 const labels = { done: "Séance faite", missed: "Séance manquée", excused: "Séance manquée excusée", rest: "Jour de repos" };
-const dayCount = (days: number) => `${days} ${days <= 1 ? "jour" : "jours"}`;
+
+function RankingCounts({ missedDays, sessions }: { missedDays: number; sessions: number }) {
+  return <span className="ranking-counts">
+    <span>{missedDays} {missedDays <= 1 ? "dodge" : "dodges"}</span>
+    <span className="ranking-separator" aria-hidden="true"> - </span>
+    <span>{sessions} {sessions <= 1 ? "séance" : "séances"}</span>
+  </span>;
+}
 
 export function Avatar({ name, index = 0 }: { name: string; index?: number }) {
   const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => Array.from(part)[0]).join("").toUpperCase();
@@ -36,16 +43,20 @@ export function Ranking({ members, entries, today }: DashboardProps) {
     </div>
     {hasActivity ? <>
       <h3 id="top-chad">Top Chad</h3>
-      <p className="ranking-metric" id="ranking-metric">Jours manqués non excusés</p>
+      <p className="ranking-metric" id="ranking-metric">Un dodge correspond à un jour manqué non excusé.</p>
       <ol className="podium" aria-labelledby="top-chad" aria-describedby="ranking-metric" role="list">
         {ranking.slice(0, 3).map((member, index) => <li key={member.id}>
           <Avatar name={member.name} index={index} />
-          <strong>{member.name}</strong><span className="missed-count">{dayCount(member.missedDays)}</span>
+          <strong>{member.name}</strong><RankingCounts missedDays={member.missedDays} sessions={member.sessions} />
           <span className="podium-step">{index + 1}</span>
         </li>)}
       </ol>
-      <div className="sasa"><div><h3>{sasas.length === 1 ? "Plus grosse Sasa" : "Sasas ex æquo"}</h3>
-        <strong>{sasas.map((member) => member.name).join(", ")}</strong></div><span className="missed-count">{dayCount(mostMissedDays)}</span></div>
+      <div className="sasa">
+        <h3>{sasas.length === 1 ? "Plus grosse Sasa" : "Sasas ex æquo"}</h3>
+        {sasas.map((member) => <div className="sasa-member" key={member.id}>
+          <strong>{member.name}</strong><RankingCounts missedDays={member.missedDays} sessions={member.sessions} />
+        </div>)}
+      </div>
     </> : <p className="empty-ranking">Le classement commence à la première déclaration de la période.</p>}
   </section>;
 }

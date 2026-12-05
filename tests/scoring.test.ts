@@ -30,22 +30,23 @@ test("validates activity and keeps deductions on the server", () => {
   assert.equal(checkin("done"), null);
 });
 
-test("counts only unexcused missed days within each Brussels period", () => {
+test("counts workouts and unexcused missed days separately within each Brussels period", () => {
   assert.equal(dayKey(new Date("2026-03-29T22:15:00Z")), "2026-03-30");
   assert.equal(daysInMonth(2024, 2).length, 29);
   const members = [{ id: "1", name: "Alix" }, { id: "2", name: "Charlie" }, { id: "3", name: "Dominique" }];
   const entries = [
     { user_id: "1", day: "2026-02-28", status: "missed", excused: false },
     { user_id: "1", day: "2026-03-01", status: "missed", excused: false },
-    { user_id: "2", day: "2026-03-01", status: "rest", excused: false },
+    { user_id: "2", day: "2026-03-01", status: "done", excused: false },
+    { user_id: "3", day: "2026-03-01", status: "rest", excused: false },
     { user_id: "2", day: "2026-03-02", status: "done", excused: false },
     { user_id: "2", day: "2026-03-03", status: "missed", excused: true },
     { user_id: "3", day: "2026-03-02", status: "missed", excused: false },
     { user_id: "3", day: "2026-03-03", status: "missed", excused: false },
     { user_id: "2", day: "2026-03-04", status: "missed", excused: false },
   ] satisfies Pick<Checkin, "day" | "user_id" | "status" | "excused">[];
-  assert.deepEqual(standings(members, entries, "week", "2026-03-03").map(({ id, missedDays }) => [id, missedDays]),
-    [["1", 0], ["2", 0], ["3", 2]]);
-  assert.deepEqual(standings(members, entries, "month", "2026-03-03").map(({ id, missedDays }) => [id, missedDays]),
-    [["2", 0], ["1", 1], ["3", 2]]);
+  assert.deepEqual(standings(members, entries, "week", "2026-03-03").map(({ id, missedDays, sessions }) => [id, missedDays, sessions]),
+    [["1", 0, 0], ["2", 0, 1], ["3", 2, 0]]);
+  assert.deepEqual(standings(members, entries, "month", "2026-03-03").map(({ id, missedDays, sessions }) => [id, missedDays, sessions]),
+    [["2", 0, 2], ["1", 1, 0], ["3", 2, 0]]);
 });

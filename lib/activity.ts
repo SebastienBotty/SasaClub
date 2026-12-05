@@ -40,13 +40,13 @@ export function periodStart(period: Period, today: string) {
 
 export function standings(members: Member[], entries: Attendance[], period: Period, today: string) {
   const start = periodStart(period, today);
-  const counts = new Map(members.map(({ id }) => [id, 0]));
+  const ranking = members.map((member) => ({ ...member, missedDays: 0, sessions: 0 }));
+  const byMember = new Map(ranking.map((member) => [member.id, member]));
   for (const entry of entries) {
-    const count = counts.get(entry.user_id);
-    if (count !== undefined && entry.day >= start && entry.day <= today && entry.status === "missed" && !entry.excused) {
-      counts.set(entry.user_id, count + 1);
-    }
+    const member = byMember.get(entry.user_id);
+    if (!member || entry.day < start || entry.day > today) continue;
+    if (entry.status === "done") member.sessions += 1;
+    if (entry.status === "missed" && !entry.excused) member.missedDays += 1;
   }
-  return members.map((member) => ({ ...member, missedDays: counts.get(member.id) ?? 0 }))
-    .sort((a, b) => a.missedDays - b.missedDays || a.name.localeCompare(b.name, "fr") || a.id.localeCompare(b.id));
+  return ranking.sort((a, b) => a.missedDays - b.missedDays || a.name.localeCompare(b.name, "fr") || a.id.localeCompare(b.id));
 }

@@ -31,7 +31,7 @@ npm run dev
 
 - Chaque membre peut déclarer une fois par jour dans chaque groupe et mettre sa déclaration à jour le même jour. Les jours suivent le fuseau de Bruxelles.
 - Une séance faite demande au moins un muscle. Une séance manquée demande une raison. « Lendemain de soirée » et « Déplacement » sont des absences excusées affichées en jaune.
-- Le classement compte les jours manqués non excusés. La semaine commence le lundi et le mois suit le calendrier civil. Les membres qui ont le plus de jours manqués figurent ensemble en cas d’égalité. Le top 3 départage les égalités par nom.
+- Le classement affiche les jours manqués non excusés (dodges) et les séances faites. Le nombre de dodges détermine le classement. La semaine commence le lundi et le mois suit le calendrier civil. Les membres qui ont le plus de dodges figurent ensemble en cas d’égalité. Le top 3 départage les égalités par nom.
 - Le propriétaire génère des liens valables sept jours et utilisables une fois. Le calendrier, les muscles et les raisons sont visibles par les membres du groupe. Les adresses e-mail restent privées.
 - L’inscription utilise l’e-mail et un mot de passe de 8 caractères minimum. Cette version ne configure aucun envoi d’e-mails, y compris pour la vérification d’adresse et le rétablissement de compte.
 

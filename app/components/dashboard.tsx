@@ -14,6 +14,12 @@ const months = Array.from({ length: 12 }, (_, index) =>
 const fullDate = new Intl.DateTimeFormat("fr-BE", { dateStyle: "long", timeZone: "UTC" });
 const monthLabel = new Intl.DateTimeFormat("fr-BE", { month: "long", year: "numeric", timeZone: "UTC" });
 const labels = { done: "Séance faite", missed: "Séance manquée", excused: "Séance manquée excusée", rest: "Jour de repos" };
+const muscleColors = {
+  pectoraux: "#ff8547", dos: "#57c7ff", epaules: "#f6d85b", biceps: "#e885ff",
+  triceps: "#a597ff", abdos: "#ff6e78", quadriceps: "#a9ef58",
+  ischios: "#7393ff", fessiers: "#35e3c2", mollets: "#ffa9cf",
+} satisfies Record<keyof typeof muscles, string>;
+const muscleIds = Object.keys(muscles).filter(isMuscleId);
 
 function RankingCounts({ missedDays, sessions }: { missedDays: number; sessions: number }) {
   return <span className="ranking-counts">
@@ -86,7 +92,7 @@ export function Activity({ clubId, members, entries, today, firstYear, title = "
   const [year, setYear] = useState(currentYear);
   const [month, setMonth] = useState(currentMonth);
   const [detail, setDetail] = useState<string | null>(null);
-  const [selectedMuscles, setSelectedMuscles] = useState<string[]>([]);
+  const [selectedMuscles, setSelectedMuscles] = useState<(keyof typeof muscles)[]>([]);
   const scroll = useRef<HTMLDivElement>(null);
   const byDay = new Map(entries.map((entry) => [entry.user_id + entry.day, entry]));
 
@@ -117,12 +123,13 @@ export function Activity({ clubId, members, entries, today, firstYear, title = "
       <summary>Filtrer par muscle{selectedMuscles.length > 0 && ` (${selectedMuscles.length})`}</summary>
       <fieldset aria-label="Muscles à mettre en évidence">
         <div className="choices">
-          {Object.entries(muscles).map(([id, label]) => <label key={id}>
+          {muscleIds.map((id) => <label key={id}>
             <input type="checkbox" checked={selectedMuscles.includes(id)} onChange={(event) => {
               const { checked } = event.currentTarget;
               setSelectedMuscles((previous) => checked ? [...previous, id] : previous.filter((muscle) => muscle !== id));
             }} />
-            {label}
+            <span className="muscle-swatch" style={{ backgroundColor: muscleColors[id] }} aria-hidden="true" />
+            {muscles[id]}
           </label>)}
         </div>
       </fieldset>
@@ -145,8 +152,14 @@ export function Activity({ clubId, members, entries, today, firstYear, title = "
                 const reason = entry.status === "done" ? entry.muscles.map((key) => isMuscleId(key) ? muscles[key] : key).join(", ") : entry.reason;
                 const calendarStatus = entry.excused ? "excused" : entry.status;
                 const description = [name, fullDate.format(new Date(day)), labels[calendarStatus], reason].filter(Boolean).join(" · ");
-                const matches = entry.status === "done" && selectedMuscles.some((muscle) => entry.muscles.includes(muscle));
+                const matchedMuscles = entry.status === "done" ? selectedMuscles.filter((id) => entry.muscles.includes(id)) : [];
+                const borderStops = matchedMuscles.flatMap((id, index) => {
+                  const color = muscleColors[id];
+                  return [`${color} ${index * 100 / matchedMuscles.length}%`, `${color} ${(index + 1) * 100 / matchedMuscles.length}%`];
+                });
+                const matches = matchedMuscles.length > 0;
                 return <button type="button" className={`day ${calendarStatus}${matches ? " muscle-match" : ""}`} key={day}
+                  style={matches ? { borderImageSource: `linear-gradient(90deg, ${borderStops.join(", ")})` } : undefined}
                   aria-label={matches ? `${description} · Correspond au filtre` : description}
                   onFocus={() => setDetail(description)} onMouseEnter={() => setDetail(description)}
                   onClick={() => setDetail(description)} />;

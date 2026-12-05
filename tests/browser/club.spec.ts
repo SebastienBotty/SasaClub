@@ -48,6 +48,7 @@ test("declarations, invitations and standings update across accounts", async ({ 
   const bicepsFilter = page.getByRole("group", { name: "Muscles à mettre en évidence" }).getByRole("checkbox", { name: "Biceps", exact: true });
   await bicepsFilter.check();
   await expect(done).toHaveAccessibleName(/Correspond au filtre/);
+  await expect(done).toHaveCSS("border-image-source", /rgb\(232, 133, 255\)/);
   await testInfo.attach("filtre par muscle bureau", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
   await bicepsFilter.uncheck();
   await page.getByText("Filtrer par muscle", { exact: true }).click();
@@ -110,10 +111,15 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await expect(guestDone).toHaveCSS("opacity", "0.35");
   await dosFilter.check();
   await expect(guestDone).toHaveAccessibleName(/Correspond au filtre/);
+  const mobileBicepsFilter = muscleFilter.getByRole("checkbox", { name: "Biceps", exact: true });
+  await mobileBicepsFilter.check();
+  await expect(guestDone).toHaveCSS("border-image-source", /rgb\(87, 199, 255\).*rgb\(232, 133, 255\)/);
   await expect(guestMissed).toHaveCSS("opacity", "0.35");
+  await expect(guestMissed).toHaveCSS("border-image-source", "none");
   expect(await guest.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   await testInfo.attach("filtre par muscle mobile", { body: await guest.screenshot({ fullPage: true }), contentType: "image/png" });
   await dosFilter.uncheck();
+  await mobileBicepsFilter.uncheck();
   await pectorauxFilter.uncheck();
   await expect(guestDone).toHaveCSS("opacity", "1");
   await expect(guestDone).not.toHaveAccessibleName(/Correspond au filtre/);

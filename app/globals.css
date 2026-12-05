@@ -113,17 +113,27 @@ h3 { font: 700 .73rem var(--mono); letter-spacing: .075em; text-transform: upper
 .segmented button[aria-pressed=true] { border-color: var(--line); color: var(--cream); background: var(--edge); }
 .account .segmented button[aria-pressed=true] { color: #201e23; background: #e4d4b8; }
 .ranking h3 { color: var(--muted); }
-.score-list { padding: 0; margin: 7px 0 13px; list-style: none; border-top: 1px solid var(--edge); }
-.score-list li { display: flex; align-items: center; gap: 9px; padding: 6px 9px; background: var(--screen); border-bottom: 1px solid var(--edge); }
-.score-list li strong { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: .92rem; }
-.avatar, .rank { display: inline-grid; place-items: center; flex: none; font-family: var(--mono); font-weight: 800; }
-.avatar { width: 24px; height: 24px; font-size: .62rem; }
+.podium {
+  display: flex; align-items: flex-end; justify-content: center; gap: 4px; padding: 14px 8px 0; margin: 8px 0 13px;
+  list-style: none; background: var(--screen); border: 1px solid var(--edge);
+}
+.podium li {
+  display: grid; justify-items: center; gap: 5px; flex: 0 1 9rem; min-width: 0; text-align: center;
+  --step-height: 4.65rem; --step-fill: #633b21; --step-edge: #ffb466;
+}
+.podium li:nth-child(2) { order: -1; --step-height: 3.35rem; --step-fill: #303e53; --step-edge: #b6c8dc; }
+.podium li:nth-child(3) { --step-height: 2.45rem; --step-fill: #48312a; --step-edge: #d98e68; }
+.podium li strong { min-width: 0; overflow-wrap: anywhere; font-size: .9rem; line-height: 1.15; }
+.podium-step {
+  display: grid; place-items: center; width: 100%; height: var(--step-height); margin-top: 3px;
+  color: var(--step-edge); font: 800 2rem/1 var(--display);
+  border-top: 3px solid var(--step-edge); background: repeating-linear-gradient(0deg, #0003 0 1px, transparent 1px 5px), var(--step-fill);
+}
+.avatar { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; font: 800 .62rem var(--mono); }
 .color-0 { color: #e6e9ff; background: #454677; }
 .color-1 { color: #d3f6e5; background: #285748; }
 .color-2 { color: #ffdbac; background: #70452c; }
 .color-3 { color: #ffdee3; background: #68394f; }
-.rank { width: 17px; height: 22px; color: var(--muted); font-size: .76rem; }
-.rank-0 { color: var(--orange); }
 .score { color: var(--mint); font: 700 .82rem var(--mono); white-space: nowrap; }
 .sasa { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 10px 11px; background: #30242d; border-left: 3px solid var(--red); }
 .sasa h3, .sasa .score { color: #ffb0aa; }

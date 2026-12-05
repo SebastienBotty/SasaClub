@@ -35,11 +35,12 @@ export function Ranking({ members, entries, today }: DashboardProps) {
       </div>
     </div>
     {hasActivity ? <>
-      <h3>Top Chad</h3>
-      <ol className="score-list">
+      <h3 id="top-chad">Top Chad</h3>
+      <ol className="podium" aria-labelledby="top-chad" role="list">
         {scores.slice(0, 3).map((member, index) => <li key={member.id}>
-          <span className={`rank rank-${index}`}>{index + 1}</span><Avatar name={member.name} index={index} />
+          <Avatar name={member.name} index={index} />
           <strong>{member.name}</strong><span className="score">{member.points > 0 ? "+" : ""}{member.points} {pointUnit(member.points)}</span>
+          <span className="podium-step">{index + 1}</span>
         </li>)}
       </ol>
       <div className="sasa"><div><h3>{sasas.length === 1 ? "Plus grosse Sasa" : "Sasas ex æquo"}</h3>

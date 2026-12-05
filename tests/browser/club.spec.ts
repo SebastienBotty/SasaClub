@@ -85,8 +85,24 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await outsider.goto(clubUrl);
   await expect(outsider.getByRole("heading", { name: "Page introuvable" })).toBeVisible();
 
+  await page.getByRole("button", { name: "Générer un lien" }).click();
+  await expect(page.getByLabel("Lien d’invitation")).not.toHaveValue(inviteUrl);
+  await outsider.goto(await page.getByLabel("Lien d’invitation").inputValue());
+  await outsider.getByRole("button", { name: "Rejoindre le groupe" }).click();
+  await expect(outsider.getByText("3 membres")).toBeVisible();
+
   await page.reload();
   await expect(page.getByRole("button", { name: /Rayan.*Jour de repos/ })).toHaveCount(1);
+  const places = page.getByRole("list", { name: "Top Chad" }).getByRole("listitem");
+  await expect(places).toContainText(["Camille", "Morgan", "Rayan"]);
+  const [first, second, third] = await places.evaluateAll((items) => items.map((item) => {
+    const { x, y } = item.getBoundingClientRect();
+    return { x, y };
+  }));
+  expect(second.x).toBeLessThan(first.x);
+  expect(first.x).toBeLessThan(third.x);
+  expect(first.y).toBeLessThan(second.y);
+  expect(second.y).toBeLessThan(third.y);
   await expect(page.getByLabel("Année de l’activité")).toHaveValue(dayKey().slice(0, 4));
   await testInfo.attach("groupe bureau", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
   await guest.getByRole("button", { name: "Déconnexion" }).click();

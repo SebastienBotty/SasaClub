@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { auth } from "../lib/auth.ts";
 import { createClub, createInvite, isClubId, isInvite, joinClub, saveCheckin } from "../lib/clubs.ts";
-import { dayKey, parseCheckin } from "../lib/scoring.ts";
+import { dayKey } from "../lib/activity.ts";
+import { parseCheckin } from "../lib/scoring.ts";
 
 export type ActionState = { error?: string; saved?: boolean } | null;
 type InviteResult = { error: string } | { token: string };

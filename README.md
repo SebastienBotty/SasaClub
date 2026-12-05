@@ -30,8 +30,8 @@ npm run dev
 ## Règles
 
 - Chaque membre peut déclarer une fois par jour dans chaque groupe et mettre sa déclaration à jour le même jour. Les jours suivent le fuseau de Bruxelles.
-- Une séance vaut +1 point et demande au moins un muscle. Un jour de repos vaut 0. Une séance manquée demande une raison et vaut −1, sauf « Lendemain de soirée » et « Déplacement », qui valent 0 et s’affichent en jaune. Les raisons et le barème se règlent dans `lib/scoring.ts`. Une modification du barème s’applique aux nouvelles déclarations et aux mises à jour.
-- La semaine commence le lundi. Le classement mensuel suit le mois civil. Les membres à égalité au score le plus bas figurent ensemble. Le top 3 départage les égalités par nom.
+- Une séance faite demande au moins un muscle. Une séance manquée demande une raison. « Lendemain de soirée » et « Déplacement » sont des absences excusées affichées en jaune.
+- Le classement compte les jours manqués non excusés. La semaine commence le lundi et le mois suit le calendrier civil. Les membres qui ont le plus de jours manqués figurent ensemble en cas d’égalité. Le top 3 départage les égalités par nom.
 - Le propriétaire génère des liens valables sept jours et utilisables une fois. Le calendrier, les muscles et les raisons sont visibles par les membres du groupe. Les adresses e-mail restent privées.
 - L’inscription utilise l’e-mail et un mot de passe de 8 caractères minimum. Cette version ne configure aucun envoi d’e-mails, y compris pour la vérification d’adresse et le rétablissement de compte.
 
@@ -40,6 +40,6 @@ Les muscles sont stockés sous forme d’identifiants stables dans `checkins.mus
 ## Vérifier
 
 - `npm run typecheck` vérifie les types TypeScript en mode strict.
-- `npm test` vérifie le calcul des points, la validation et les périodes.
+- `npm test` vérifie la validation des déclarations et le décompte des jours manqués par période.
 - `npm run build` compile la version de production.
 - Pour le parcours navigateur, configure une base PostgreSQL de test initialisée dans `.env.local` et indique un port local libre dans `BETTER_AUTH_URL`. Après `npm run build`, installe Chromium avec `npx playwright install chromium`, puis exécute `npm run test:e2e`. Avec Edge installé, définis `PLAYWRIGHT_CHANNEL=msedge` pour l’utiliser.

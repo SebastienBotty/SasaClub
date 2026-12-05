@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "../../../lib/auth.ts";
 import { isClubId, listClubs, readClub } from "../../../lib/clubs.ts";
-import { dayKey } from "../../../lib/scoring.ts";
+import { dayKey } from "../../../lib/activity.ts";
 import { Header } from "../../components/account";
 import { Activity, Ranking } from "../../components/dashboard";
 import { CheckinForm, InviteForm } from "../../components/forms";

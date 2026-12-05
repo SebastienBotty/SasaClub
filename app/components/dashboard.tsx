@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { daysInMonth, isMuscleId, muscles, periodStart, standings } from "../../lib/scoring.ts";
-import type { Checkin, Member, Period } from "../../lib/scoring.ts";
+import { daysInMonth, isMuscleId, muscles, periodStart, standings } from "../../lib/activity.ts";
+import type { Checkin, Member, Period } from "../../lib/activity.ts";
 
 type DashboardProps = { members: Member[]; entries: Checkin[]; today: string };
 
@@ -10,8 +10,8 @@ const months = Array.from({ length: 12 }, (_, index) =>
   new Intl.DateTimeFormat("fr-BE", { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2024, index, 1))),
 );
 const fullDate = new Intl.DateTimeFormat("fr-BE", { dateStyle: "long", timeZone: "UTC" });
-const labels = { done: "Séance faite", missed: "Séance manquée", excused: "Séance manquée sans pénalité", rest: "Jour de repos" };
-const pointUnit = (points: number) => Math.abs(points) <= 1 ? "pt" : "pts";
+const labels = { done: "Séance faite", missed: "Séance manquée", excused: "Séance manquée excusée", rest: "Jour de repos" };
+const dayCount = (days: number) => `${days} ${days <= 1 ? "jour" : "jours"}`;
 
 export function Avatar({ name, index = 0 }: { name: string; index?: number }) {
   const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => Array.from(part)[0]).join("").toUpperCase();
@@ -20,9 +20,9 @@ export function Avatar({ name, index = 0 }: { name: string; index?: number }) {
 
 export function Ranking({ members, entries, today }: DashboardProps) {
   const [period, setPeriod] = useState<Period>("week");
-  const scores = standings(members, entries, period, today);
-  const lowest = scores.at(-1)?.points ?? 0;
-  const sasas = scores.filter((member) => member.points === lowest);
+  const ranking = standings(members, entries, period, today);
+  const mostMissedDays = ranking.at(-1)?.missedDays ?? 0;
+  const sasas = ranking.filter((member) => member.missedDays === mostMissedDays);
   const start = periodStart(period, today);
   const hasActivity = entries.some(({ day }) => day >= start && day <= today);
 
@@ -36,15 +36,16 @@ export function Ranking({ members, entries, today }: DashboardProps) {
     </div>
     {hasActivity ? <>
       <h3 id="top-chad">Top Chad</h3>
-      <ol className="podium" aria-labelledby="top-chad" role="list">
-        {scores.slice(0, 3).map((member, index) => <li key={member.id}>
+      <p className="ranking-metric" id="ranking-metric">Jours manqués non excusés</p>
+      <ol className="podium" aria-labelledby="top-chad" aria-describedby="ranking-metric" role="list">
+        {ranking.slice(0, 3).map((member, index) => <li key={member.id}>
           <Avatar name={member.name} index={index} />
-          <strong>{member.name}</strong><span className="score">{member.points > 0 ? "+" : ""}{member.points} {pointUnit(member.points)}</span>
+          <strong>{member.name}</strong><span className="missed-count">{dayCount(member.missedDays)}</span>
           <span className="podium-step">{index + 1}</span>
         </li>)}
       </ol>
       <div className="sasa"><div><h3>{sasas.length === 1 ? "Plus grosse Sasa" : "Sasas ex æquo"}</h3>
-        <strong>{sasas.map((member) => member.name).join(", ")}</strong></div><span className="score">{lowest} {pointUnit(lowest)}</span></div>
+        <strong>{sasas.map((member) => member.name).join(", ")}</strong></div><span className="missed-count">{dayCount(mostMissedDays)}</span></div>
     </> : <p className="empty-ranking">Le classement commence à la première déclaration de la période.</p>}
   </section>;
 }
@@ -94,7 +95,7 @@ export function Activity({ members, entries, today, firstYear }: DashboardProps 
                 const entry = byDay.get(id + day);
                 if (!entry) return <span className={`day ${day > today ? "future" : ""}`} key={day} aria-hidden="true" />;
                 const reason = entry.status === "done" ? entry.muscles.map((key) => isMuscleId(key) ? muscles[key] : key).join(", ") : entry.reason;
-                const calendarStatus = entry.status === "missed" && entry.points === 0 ? "excused" : entry.status;
+                const calendarStatus = entry.excused ? "excused" : entry.status;
                 const description = [name, fullDate.format(new Date(day)), labels[calendarStatus], reason].filter(Boolean).join(" · ");
                 return <button type="button" className={`day ${calendarStatus}`} key={day} aria-label={description}
                   onFocus={() => setDetail(description)} onMouseEnter={() => setDetail(description)}

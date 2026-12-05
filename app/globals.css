@@ -113,6 +113,7 @@ h3 { font: 700 .73rem var(--mono); letter-spacing: .075em; text-transform: upper
 .segmented button[aria-pressed=true] { border-color: var(--line); color: var(--cream); background: var(--edge); }
 .account .segmented button[aria-pressed=true] { color: #201e23; background: #e4d4b8; }
 .ranking h3 { color: var(--muted); }
+.ranking-metric { margin-top: 4px; color: var(--muted); font-size: .75rem; }
 .podium {
   display: flex; align-items: flex-end; justify-content: center; gap: 4px; padding: 14px 8px 0; margin: 8px 0 13px;
   list-style: none; background: var(--screen); border: 1px solid var(--edge);
@@ -134,9 +135,9 @@ h3 { font: 700 .73rem var(--mono); letter-spacing: .075em; text-transform: upper
 .color-1 { color: #d3f6e5; background: #285748; }
 .color-2 { color: #ffdbac; background: #70452c; }
 .color-3 { color: #ffdee3; background: #68394f; }
-.score { color: var(--mint); font: 700 .82rem var(--mono); white-space: nowrap; }
+.missed-count { color: var(--mint); font: 700 .82rem var(--mono); white-space: nowrap; }
 .sasa { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 10px 11px; background: #30242d; border-left: 3px solid var(--red); }
-.sasa h3, .sasa .score { color: #ffb0aa; }
+.sasa h3, .sasa .missed-count { color: #ffb0aa; }
 .sasa strong { font-size: .9rem; overflow-wrap: anywhere; }
 .empty-ranking { color: var(--muted); font-size: .9rem; }
 

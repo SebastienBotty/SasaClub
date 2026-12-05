@@ -37,12 +37,17 @@ BEGIN
   LOCK TABLE checkins IN ACCESS EXCLUSIVE MODE;
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
-    WHERE conrelid = 'checkins'::regclass AND conname = 'checkins_status_points_check'
+    WHERE conrelid = 'checkins'::regclass AND conname = 'checkins_attendance_check'
   ) THEN
     ALTER TABLE checkins
       DROP CONSTRAINT IF EXISTS checkins_check,
-      ADD CONSTRAINT checkins_status_points_check CHECK (
-        (status = 'done' AND cardinality(muscles) > 0 AND reason IS NULL AND points = 1) OR
+      DROP CONSTRAINT IF EXISTS checkins_status_points_check;
+
+    UPDATE checkins SET points = 0 WHERE status = 'done' AND points = 1;
+
+    ALTER TABLE checkins
+      ADD CONSTRAINT checkins_attendance_check CHECK (
+        (status = 'done' AND cardinality(muscles) > 0 AND reason IS NULL AND points = 0) OR
         (status = 'rest' AND cardinality(muscles) = 0 AND reason IS NULL AND points = 0) OR
         (status = 'missed' AND cardinality(muscles) = 0 AND reason IS NOT NULL AND points <= 0)
       );

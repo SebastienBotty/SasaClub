@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { database } from "./auth.ts";
-import type { Checkin, CheckinInput, Member } from "./scoring.ts";
+import type { Checkin, Member } from "./activity.ts";
+import type { CheckinInput } from "./scoring.ts";
 
 export type ClubSummary = { id: string; name: string };
 type ClubRow = ClubSummary & { owner_id: string; created_at: Date };
@@ -89,7 +90,9 @@ export async function readClub(userId: string, clubId: string) {
       [clubId],
     ),
     database.query<Checkin>(
-      "SELECT user_id, to_char(day, 'YYYY-MM-DD') AS day, status, muscles, reason, points FROM checkins WHERE club_id = $1",
+      `SELECT user_id, to_char(day, 'YYYY-MM-DD') AS day, status, muscles, reason,
+         (status = 'missed' AND points = 0) AS excused
+       FROM checkins WHERE club_id = $1`,
       [clubId],
     ),
   ]);

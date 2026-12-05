@@ -151,6 +151,11 @@ input:not([type=hidden], [type=radio], [type=checkbox]), select {
   color: inherit; background: var(--field, var(--screen));
 }
 .header-tools select { width: auto; max-width: 13rem; }
+.password-field { display: grid; gap: 5px; }
+.password-input { display: grid; grid-template-columns: minmax(0, 1fr) 40px; }
+.password-toggle { display: grid; place-items: center; padding: 0; border: 1px solid var(--line); border-left: 0; color: inherit; background: var(--field); }
+.password-toggle:hover { background: #e4d4b8; }
+.password-toggle svg { width: 18px; height: 18px; }
 small { color: var(--tone); font-size: .78rem; }
 .error { color: #ffb0aa; font-size: .84rem; }
 .success { color: var(--mint); font-size: .84rem; }

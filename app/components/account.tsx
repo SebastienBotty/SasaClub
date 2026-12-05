@@ -1,13 +1,37 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "../../lib/auth-client.ts";
 import type { ClubSummary } from "../../lib/clubs.ts";
 import { minimumPasswordLength } from "../../lib/password.ts";
 import { profileNameLimit } from "../../lib/profile.ts";
+
+function SignupPasswordField({ confirmation = false }: { confirmation?: boolean }) {
+  const [visible, setVisible] = useState(false);
+  const id = useId();
+  const label = confirmation ? "Confirmer le mot de passe" : "Mot de passe";
+  const target = confirmation ? "la confirmation du mot de passe" : "le mot de passe";
+
+  return <div className="password-field">
+    <label htmlFor={id}>{label}</label>
+    <div className="password-input">
+      <input id={id} name={confirmation ? "passwordConfirmation" : "password"} type={visible ? "text" : "password"}
+        autoComplete="new-password" autoCapitalize="none" spellCheck={false}
+        minLength={minimumPasswordLength} maxLength={128} required />
+      <button type="button" className="password-toggle" aria-controls={id}
+        aria-label={`${visible ? "Masquer" : "Afficher"} ${target}`} onClick={() => setVisible((previous) => !previous)}>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+          <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z" />
+          <circle cx="12" cy="12" r="2.5" />
+          {visible && <path d="m4 4 16 16" />}
+        </svg>
+      </button>
+    </div>
+  </div>;
+}
 
 export function AccountForm() {
   const [signup, setSignup] = useState(true);
@@ -23,6 +47,10 @@ export function AccountForm() {
     const name = String(form.get("name") ?? "").trim();
     if (signup && !name) {
       setError("Saisis ton prénom ou ton pseudo.");
+      return;
+    }
+    if (signup && form.get("passwordConfirmation") !== password) {
+      setError("Les mots de passe ne correspondent pas.");
       return;
     }
 
@@ -54,9 +82,11 @@ export function AccountForm() {
     <form onSubmit={submit}>
       {signup && <label>Prénom ou pseudo<input name="name" autoComplete="nickname" maxLength={profileNameLimit} required /></label>}
       <label>Adresse e-mail<input name="email" type="email" autoComplete="email" maxLength={254} required /></label>
-      <label>Mot de passe<input name="password" type="password" autoComplete={signup ? "new-password" : "current-password"}
-        minLength={signup ? minimumPasswordLength : undefined} maxLength={128} required /></label>
-      {signup && <small>{minimumPasswordLength} caractères minimum.</small>}
+      {signup ? <>
+        <SignupPasswordField />
+        <small>{minimumPasswordLength} caractères minimum.</small>
+        <SignupPasswordField confirmation />
+      </> : <label>Mot de passe<input name="password" type="password" autoComplete="current-password" maxLength={128} required /></label>}
       {error && <p className="error" role="alert">{error}</p>}
       <button className="button primary" disabled={pending}>{signup ? "Créer mon compte" : "Me connecter"}</button>
     </form>

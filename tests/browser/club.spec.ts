@@ -8,7 +8,8 @@ const password = "Sasa1234";
 async function signup(page: Page, name: string, suffix: string) {
   await page.getByLabel("Prénom ou pseudo").fill(name);
   await page.getByLabel("Adresse e-mail").fill(`${name.toLowerCase()}-${suffix}@example.test`);
-  await page.getByLabel("Mot de passe").fill(password);
+  await page.getByLabel("Mot de passe", { exact: true }).fill(password);
+  await page.getByLabel("Confirmer le mot de passe").fill(password);
   await page.getByRole("button", { name: "Créer mon compte" }).click();
 }
 
@@ -280,7 +281,7 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await outsider.close();
 });
 
-test("the public page leads to real account creation on mobile", async ({ page }, testInfo) => {
+test("the public signup form confirms and reveals passwords on mobile", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await expect(page).toHaveTitle("Sasaoupa");
@@ -290,9 +291,27 @@ test("the public page leads to real account creation on mobile", async ({ page }
   await expect(page.getByRole("heading", { name: "Classement" })).toHaveCount(0);
   await page.getByRole("link", { name: "Rejoindre le club" }).click();
   await expect(page).toHaveURL(/#compte$/);
-  const passwordInput = page.getByLabel("Mot de passe");
+  const passwordInput = page.getByLabel("Mot de passe", { exact: true });
   await passwordInput.pressSequentially("1234567");
   expect(await passwordInput.evaluate((input: HTMLInputElement) => input.validity.tooShort)).toBe(true);
   await expect(page.getByRole("button", { name: "Créer mon compte" })).toBeVisible();
+  const confirmation = page.getByLabel("Confirmer le mot de passe");
+  await expect(passwordInput).toHaveAttribute("type", "password");
+  await expect(confirmation).toHaveAttribute("type", "password");
+  await page.getByRole("button", { name: "Afficher le mot de passe", exact: true }).click();
+  await expect(passwordInput).toHaveAttribute("type", "text");
+  await expect(confirmation).toHaveAttribute("type", "password");
+  await page.getByRole("button", { name: "Masquer le mot de passe", exact: true }).click();
+  await expect(passwordInput).toHaveAttribute("type", "password");
+  await page.getByLabel("Prénom ou pseudo").fill("Lou");
+  await page.getByLabel("Adresse e-mail").fill(`lou-${randomUUID()}@example.test`);
+  await passwordInput.fill(password);
+  await confirmation.fill("AutreMdp123");
+  await page.getByRole("button", { name: "Afficher la confirmation du mot de passe" }).click();
+  await expect(confirmation).toHaveAttribute("type", "text");
+  await page.getByRole("button", { name: "Masquer la confirmation du mot de passe" }).click();
+  await page.getByRole("button", { name: "Créer mon compte" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Les mots de passe ne correspondent pas." })).toBeVisible();
+  await expect(confirmation).toHaveAttribute("type", "password");
   await testInfo.attach("accueil mobile", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
 });

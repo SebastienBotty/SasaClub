@@ -36,7 +36,7 @@ npm run dev
 - Le propriétaire génère des liens valables sept jours et utilisables une fois. Le calendrier, les muscles et les raisons sont visibles par les membres du groupe. Les adresses e-mail restent privées.
 - Clique sur un membre dans le calendrier ou le classement pour ouvrir son profil dans le groupe. Il affiche son historique annuel, ses séances faites et manquées, ses jours de repos, son activité sur 30 jours et le nombre de séances pour chaque muscle. La série actuelle compte les séances faites depuis le dernier dodge. Les absences excusées et les repos préservent la série.
 - Le menu « Mon profil » permet de consulter tes statistiques par groupe et de modifier ton pseudo ou ta photo. La photo est recadrée en miniature JPEG et affichée aux membres de tes groupes.
-- L’inscription utilise l’e-mail et un mot de passe de 8 caractères minimum. Cette version ne configure aucun envoi d’e-mails, y compris pour la vérification d’adresse et le rétablissement de compte.
+- L’inscription utilise l’e-mail et un mot de passe de 8 caractères minimum à confirmer. Un bouton œil permet d’afficher ou de masquer chaque saisie. Cette version ne configure aucun envoi d’e-mails, y compris pour la vérification d’adresse et le rétablissement de compte.
 
 Les muscles sont stockés sous forme d’identifiants stables dans `checkins.muscles`. Pour compter les séances par muscle, déroule le tableau avec `unnest(muscles)` et filtre par groupe, membre et période.
 

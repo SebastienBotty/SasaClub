@@ -54,7 +54,8 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await guest.getByRole("radio", { name: "Non, séance manquée" }).check();
   const reasonSelect = guest.getByRole("combobox", { name: "Pourquoi la séance a-t-elle été manquée ?" });
   await expect(reasonSelect.getByRole("option")).toHaveText([
-    "Choisir une raison", "Manque de temps", "Fatigue", "Imprévu", "Aucune des raisons citées",
+    "Choisir une raison", "Manque de temps", "Fatigue", "Imprévu",
+    "Lendemain de soirée", "Déplacement", "Aucune des raisons citées",
   ]);
   await reasonSelect.selectOption("autre");
   await guest.getByLabel("Précision (facultative)").fill("Déplacement");
@@ -62,6 +63,7 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await expect(guest.getByRole("button", { name: /Rayan.*Séance manquée.*Déplacement/ })).toHaveCount(1);
   await guest.reload();
   await expect(guest.getByRole("radio", { name: "Non, séance manquée" })).toBeChecked();
+  await expect(reasonSelect).toHaveValue("autre");
   await expect(guest.getByLabel("Précision (facultative)")).toHaveValue("Déplacement");
   await guest.getByRole("button", { name: /Rayan.*Séance manquée.*Déplacement/ }).click();
   await expect(guest.locator(".calendar-detail")).toContainText("Déplacement");
@@ -70,6 +72,15 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await expect(guest.locator(".sasa")).toContainText("-1 pt");
   await guest.getByRole("button", { name: "Mois", exact: true }).click();
   await expect(guest.locator(".sasa")).toContainText("-1 pt");
+
+  await reasonSelect.selectOption("deplacement");
+  await guest.getByRole("button", { name: "Mettre à jour" }).click();
+  const excusedDay = guest.getByRole("button", { name: /Rayan.*Séance manquée sans pénalité.*Déplacement/ });
+  await expect(excusedDay).toHaveClass("day excused");
+  await expect(guest.locator(".sasa")).toContainText("0 pt");
+  await excusedDay.click();
+  await expect(guest.locator(".calendar-detail")).toContainText("Déplacement");
+  await testInfo.attach("absence sans pénalité", { body: await guest.screenshot({ fullPage: true }), contentType: "image/png" });
 
   await guest.getByRole("radio", { name: "Oui, repos" }).check();
   await guest.getByRole("button", { name: "Mettre à jour" }).click();

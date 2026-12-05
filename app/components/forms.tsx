@@ -68,7 +68,7 @@ export function InviteForm({ clubId }: { clubId: string }) {
 export function CheckinForm({ clubId, entry }: { clubId: string; entry?: Checkin }) {
   const [answer, setAnswer] = useState(entry ? entry.status === "done" ? "yes" : "no" : "");
   const [rest, setRest] = useState(entry?.status === "rest" ? "yes" : entry?.status === "missed" ? "no" : "");
-  const previousReason = Object.entries(reasons).find(([, option]) => option.label === entry?.reason)?.[0];
+  const previousReason = Object.entries(reasons).find(([, option]) => option.label === entry?.reason && option.points === entry.points)?.[0];
   const [reason, setReason] = useState(previousReason ?? (entry?.reason ? "autre" : ""));
   const [selected, setSelected] = useState(entry?.muscles ?? []);
   const [detail, setDetail] = useState(previousReason ? "" : entry?.reason ?? "");

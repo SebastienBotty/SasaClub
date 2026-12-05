@@ -29,10 +29,23 @@ CREATE TABLE IF NOT EXISTS checkins (
   reason text,
   points integer NOT NULL,
   PRIMARY KEY (club_id, user_id, day),
-  FOREIGN KEY (club_id, user_id) REFERENCES club_members(club_id, user_id) ON DELETE CASCADE,
-  CHECK (
-    (status = 'done' AND cardinality(muscles) > 0 AND reason IS NULL AND points = 1) OR
-    (status = 'rest' AND cardinality(muscles) = 0 AND reason IS NULL AND points = 0) OR
-    (status = 'missed' AND cardinality(muscles) = 0 AND reason IS NOT NULL AND points < 0)
-  )
+  FOREIGN KEY (club_id, user_id) REFERENCES club_members(club_id, user_id) ON DELETE CASCADE
 );
+
+DO $$
+BEGIN
+  LOCK TABLE checkins IN ACCESS EXCLUSIVE MODE;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'checkins'::regclass AND conname = 'checkins_status_points_check'
+  ) THEN
+    ALTER TABLE checkins
+      DROP CONSTRAINT IF EXISTS checkins_check,
+      ADD CONSTRAINT checkins_status_points_check CHECK (
+        (status = 'done' AND cardinality(muscles) > 0 AND reason IS NULL AND points = 1) OR
+        (status = 'rest' AND cardinality(muscles) = 0 AND reason IS NULL AND points = 0) OR
+        (status = 'missed' AND cardinality(muscles) = 0 AND reason IS NOT NULL AND points <= 0)
+      );
+  END IF;
+END
+$$;

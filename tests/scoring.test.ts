@@ -17,6 +17,12 @@ test("validates activity and assigns scores on the server", () => {
   assert.equal(checkin("rest")?.points, 0);
   assert.equal(checkin("missed", { reason: "autre" })?.points, -1);
   assert.equal(checkin("missed", { reason: "autre", detail: "  Déplacement  " })?.reason, "Déplacement");
+  assert.deepEqual(checkin("missed", { reason: "lendemain_soiree" }), {
+    status: "missed", muscles: [], reason: "Lendemain de soirée", points: 0,
+  });
+  assert.deepEqual(checkin("missed", { reason: "deplacement" }), {
+    status: "missed", muscles: [], reason: "Déplacement", points: 0,
+  });
   assert.equal(checkin("missed", { reason: "invalid" }), null);
   assert.equal(checkin("done", { muscle: "invalid" }), null);
   assert.equal(checkin("done"), null);

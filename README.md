@@ -25,12 +25,12 @@ npm run dev
 1. Importe le dépôt dans Vercel comme projet Next.js.
 2. Configure PostgreSQL pour la production. Neon peut fournir `DATABASE_URL` depuis [l’intégration Vercel](https://vercel.com/marketplace/neon).
 3. Ajoute `BETTER_AUTH_SECRET` et `BETTER_AUTH_URL` aux variables d’environnement de production. Utilise un secret propre à la production et l’URL HTTPS publique exacte du projet.
-4. Initialise le schéma une fois avec `npm run db:setup` dans un environnement contenant ces trois variables de production, puis déploie. Pour tester une Preview, donne-lui sa propre base, son secret et son URL.
+4. Initialise ou mets à jour le schéma avec `npm run db:setup` dans un environnement contenant ces trois variables de production, puis déploie. Pour tester une Preview, donne-lui sa propre base, son secret et son URL.
 
 ## Règles
 
 - Chaque membre peut déclarer une fois par jour dans chaque groupe et mettre sa déclaration à jour le même jour. Les jours suivent le fuseau de Bruxelles.
-- Une séance vaut +1 point et demande au moins un muscle. Un jour de repos vaut 0. Une séance manquée demande une raison et vaut provisoirement −1. Les raisons et le barème se règlent dans `lib/scoring.mjs`. Une modification du barème s’applique aux nouvelles déclarations et aux mises à jour.
+- Une séance vaut +1 point et demande au moins un muscle. Un jour de repos vaut 0. Une séance manquée demande une raison et vaut −1, sauf « Lendemain de soirée » et « Déplacement », qui valent 0 et s’affichent en jaune. Les raisons et le barème se règlent dans `lib/scoring.ts`. Une modification du barème s’applique aux nouvelles déclarations et aux mises à jour.
 - La semaine commence le lundi. Le classement mensuel suit le mois civil. Les membres à égalité au score le plus bas figurent ensemble. Le top 3 départage les égalités par nom.
 - Le propriétaire génère des liens valables sept jours et utilisables une fois. Le calendrier, les muscles et les raisons sont visibles par les membres du groupe. Les adresses e-mail restent privées.
 - L’inscription utilise l’e-mail et un mot de passe de 8 caractères minimum. Cette version ne configure aucun envoi d’e-mails, y compris pour la vérification d’adresse et le rétablissement de compte.

@@ -9,6 +9,8 @@ export const reasons = {
   temps: { label: "Manque de temps", points: -1 },
   fatigue: { label: "Fatigue", points: -1 },
   imprevu: { label: "Imprévu", points: -1 },
+  lendemain_soiree: { label: "Lendemain de soirée", points: 0 },
+  deplacement: { label: "Déplacement", points: 0 },
   autre: { label: "Aucune des raisons citées", points: -1 },
 };
 

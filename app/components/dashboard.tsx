@@ -10,7 +10,7 @@ const months = Array.from({ length: 12 }, (_, index) =>
   new Intl.DateTimeFormat("fr-BE", { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2024, index, 1))),
 );
 const fullDate = new Intl.DateTimeFormat("fr-BE", { dateStyle: "long", timeZone: "UTC" });
-const labels = { done: "Séance faite", missed: "Séance manquée", rest: "Jour de repos" };
+const labels = { done: "Séance faite", missed: "Séance manquée", excused: "Séance manquée sans pénalité", rest: "Jour de repos" };
 const pointUnit = (points: number) => Math.abs(points) <= 1 ? "pt" : "pts";
 
 export function Avatar({ name, index = 0 }: { name: string; index?: number }) {
@@ -94,8 +94,9 @@ export function Activity({ members, entries, today, firstYear }: DashboardProps 
                 const entry = byDay.get(id + day);
                 if (!entry) return <span className={`day ${day > today ? "future" : ""}`} key={day} aria-hidden="true" />;
                 const reason = entry.status === "done" ? entry.muscles.map((key) => isMuscleId(key) ? muscles[key] : key).join(", ") : entry.reason;
-                const description = [name, fullDate.format(new Date(day)), labels[entry.status], reason].filter(Boolean).join(" · ");
-                return <button type="button" className={`day ${entry.status}`} key={day} aria-label={description}
+                const calendarStatus = entry.status === "missed" && entry.points === 0 ? "excused" : entry.status;
+                const description = [name, fullDate.format(new Date(day)), labels[calendarStatus], reason].filter(Boolean).join(" · ");
+                return <button type="button" className={`day ${calendarStatus}`} key={day} aria-label={description}
                   onFocus={() => setDetail(description)} onMouseEnter={() => setDetail(description)}
                   onClick={() => setDetail(description)} />;
               })}

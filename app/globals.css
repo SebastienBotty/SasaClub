@@ -184,6 +184,7 @@ legend { padding: 0; margin-bottom: 7px; font-size: .85rem; font-weight: 750; }
 .day { display: inline-block; flex: none; width: 21px; height: 21px; padding: 0; border: 1px solid transparent; background: var(--empty); }
 .day.done { background: var(--mint); border-top-color: #bef5d9; border-bottom-color: #398d72; }
 .day.missed { background: var(--red); border-top-color: #ffb9ab; border-bottom-color: #bd4e4b; }
+.day.excused { background: #f5ce61; border-top-color: #ffe8a3; border-bottom-color: #ae812d; }
 .day.rest { background: var(--gray); border-top-color: #c9d4db; border-bottom-color: #657587; }
 .day.future { background: transparent; border: 1px dashed #455367; }
 button.day:hover { border: 2px solid #172035; }

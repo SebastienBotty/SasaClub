@@ -1,6 +1,6 @@
-# SasaClub
+# Sasaoupa
 
-SasaClub est un journal de muscu entre amis. Crée un groupe, invite tes amis et déclare ta journée. Le calendrier du groupe couvre toute l’année, avec un détail par case au survol, au clavier ou au toucher.
+Sasaoupa est un journal de muscu entre amis. Crée un groupe, invite tes amis et déclare ta journée. Le calendrier du groupe couvre toute l’année, avec un détail par case au survol, au clavier ou au toucher.
 
 ## Démarrer en local
 
@@ -13,7 +13,7 @@ Prérequis : Node.js 24 et une base PostgreSQL. Une base Neon convient aussi a
 
 Si l’accueil affiche « Configuration des comptes requise », complète les variables indiquées puis redémarre Next.js. Pour PostgreSQL avec authentification par mot de passe, `DATABASE_URL` doit contenir l’utilisateur et son mot de passe PostgreSQL. Dans cette URL, encode les caractères réservés du mot de passe, par exemple `@` en `%40`.
 
-Si une instance dédiée SasaClub a été initialisée dans ton profil Windows, tu peux la relancer après un redémarrage avec PowerShell :
+Si une instance locale dédiée a été initialisée dans ton profil Windows, tu peux la relancer après un redémarrage avec PowerShell :
 
 ```powershell
 pg_ctl -D "$env:LOCALAPPDATA/SasaClub/postgres" -l "$env:LOCALAPPDATA/SasaClub/postgres.log" -w start

@@ -200,6 +200,8 @@ test("declarations, invitations and standings update across accounts", async ({ 
 test("the public page leads to real account creation on mobile", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
+  await expect(page).toHaveTitle("Sasaoupa");
+  await expect(page.getByRole("link", { name: "Sasaoupa", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Qui est la plus grosse Sasa ?" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   await expect(page.getByRole("heading", { name: "Classement" })).toHaveCount(0);

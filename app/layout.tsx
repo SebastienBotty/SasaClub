@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
-  title: "SasaClub",
+  title: "Sasaoupa",
   description: "Le journal de muscu entre amis.",
   referrer: "no-referrer",
 };

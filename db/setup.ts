@@ -10,7 +10,7 @@ try {
   const migrations = await getMigrations(auth.options);
   await migrations.runMigrations();
   await database.query(await readFile(new URL("./schema.sql", import.meta.url), "utf8"));
-  console.log("Schéma SasaClub initialisé.");
+  console.log("Schéma Sasaoupa initialisé.");
 } finally {
   await database.end();
 }

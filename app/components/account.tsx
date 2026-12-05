@@ -6,6 +6,7 @@ import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createAuthClient } from "better-auth/react";
 import type { ClubSummary } from "../../lib/clubs.ts";
+import { minimumPasswordLength } from "../../lib/password.ts";
 
 const auth = createAuthClient();
 
@@ -55,8 +56,8 @@ export function AccountForm() {
       {signup && <label>Prénom ou pseudo<input name="name" autoComplete="nickname" maxLength={40} required /></label>}
       <label>Adresse e-mail<input name="email" type="email" autoComplete="email" maxLength={254} required /></label>
       <label>Mot de passe<input name="password" type="password" autoComplete={signup ? "new-password" : "current-password"}
-        minLength={signup ? 15 : undefined} maxLength={128} required /></label>
-      {signup && <small>15 caractères minimum.</small>}
+        minLength={signup ? minimumPasswordLength : undefined} maxLength={128} required /></label>
+      {signup && <small>{minimumPasswordLength} caractères minimum.</small>}
       {error && <p className="error" role="alert">{error}</p>}
       <button className="button primary" disabled={pending}>{signup ? "Créer mon compte" : "Me connecter"}</button>
     </form>

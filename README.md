@@ -33,7 +33,7 @@ npm run dev
 - Une séance vaut +1 point et demande au moins un muscle. Un jour de repos vaut 0. Une séance manquée demande une raison et vaut provisoirement −1. Les raisons et le barème se règlent dans `lib/scoring.mjs`. Une modification du barème s’applique aux nouvelles déclarations et aux mises à jour.
 - La semaine commence le lundi. Le classement mensuel suit le mois civil. Les membres à égalité au score le plus bas figurent ensemble. Le top 3 départage les égalités par nom.
 - Le propriétaire génère des liens valables sept jours et utilisables une fois. Le calendrier, les muscles et les raisons sont visibles par les membres du groupe. Les adresses e-mail restent privées.
-- L’inscription utilise l’e-mail et un mot de passe. Cette version ne configure aucun envoi d’e-mails, y compris pour la vérification d’adresse et le rétablissement de compte.
+- L’inscription utilise l’e-mail et un mot de passe de 8 caractères minimum. Cette version ne configure aucun envoi d’e-mails, y compris pour la vérification d’adresse et le rétablissement de compte.
 
 Les muscles sont stockés sous forme d’identifiants stables dans `checkins.muscles`. Pour compter les séances par muscle, déroule le tableau avec `unnest(muscles)` et filtre par groupe, membre et période.
 

@@ -3,10 +3,12 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { dayKey } from "../../lib/scoring.ts";
 
+const password = "Sasa1234";
+
 async function signup(page: Page, name: string, suffix: string) {
   await page.getByLabel("Prénom ou pseudo").fill(name);
   await page.getByLabel("Adresse e-mail").fill(`${name.toLowerCase()}-${suffix}@example.test`);
-  await page.getByLabel("Mot de passe").fill("Mot de passe pour les tests 123");
+  await page.getByLabel("Mot de passe").fill(password);
   await page.getByRole("button", { name: "Créer mon compte" }).click();
 }
 
@@ -87,7 +89,7 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await expect(guest.getByRole("button", { name: "Se connecter", exact: true })).toBeVisible();
   await guest.getByRole("button", { name: "Se connecter", exact: true }).click();
   await guest.getByLabel("Adresse e-mail").fill(`rayan-${suffix}@example.test`);
-  await guest.getByLabel("Mot de passe").fill("Mot de passe pour les tests 123");
+  await guest.getByLabel("Mot de passe").fill(password);
   await guest.getByRole("button", { name: "Me connecter" }).click();
   await expect(guest.getByRole("link", { name: "Club du jeudi" })).toBeVisible();
   await guest.close();
@@ -102,6 +104,9 @@ test("the public page leads to real account creation on mobile", async ({ page }
   await expect(page.getByRole("heading", { name: "Classement" })).toHaveCount(0);
   await page.getByRole("link", { name: "Rejoindre le club" }).click();
   await expect(page).toHaveURL(/#compte$/);
+  const passwordInput = page.getByLabel("Mot de passe");
+  await passwordInput.pressSequentially("1234567");
+  expect(await passwordInput.evaluate((input: HTMLInputElement) => input.validity.tooShort)).toBe(true);
   await expect(page.getByRole("button", { name: "Créer mon compte" })).toBeVisible();
   await testInfo.attach("accueil mobile", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
 });

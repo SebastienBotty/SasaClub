@@ -100,7 +100,7 @@ h3 { font: 700 .73rem var(--mono); letter-spacing: .075em; text-transform: upper
 }
 .account[id] p { line-height: 1.5; margin-top: 10px; }
 .account[id] code { overflow-wrap: anywhere; }
-.checkin-preview { margin-top: 8px; color: var(--tone); font-size: .82rem; }
+.shell > .account { width: min(100%, 540px); }
 .panel > form { margin-top: 17px; }
 .section-header, .section-title { display: flex; align-items: center; gap: 9px; }
 .section-header { justify-content: space-between; flex-wrap: wrap; margin-bottom: 17px; }
@@ -159,7 +159,6 @@ legend { padding: 0; margin-bottom: 7px; font-size: .85rem; font-weight: 750; }
 .club-list a { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--edge); padding-block: 9px; font-weight: 700; text-decoration: none; }
 .club-list a:hover { color: var(--orange); }
 .invitation-page > .panel { width: min(100%, 540px); }
-.demo-label { color: var(--muted); font: .7rem var(--mono); letter-spacing: .06em; text-transform: uppercase; margin-bottom: -11px; }
 
 .calendar-controls { display: flex; gap: 6px; font: .78rem var(--mono); }
 .calendar-controls select { width: auto; text-transform: capitalize; }

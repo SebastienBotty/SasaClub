@@ -43,12 +43,22 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await expect(guest.getByRole("heading", { name: "Club du jeudi" })).toBeVisible();
   await expect(guest.getByText("2 membres")).toBeVisible();
   await expect(guest.getByText("Inviter", { exact: false })).toHaveCount(0);
+  await guest.setViewportSize({ width: 390, height: 844 });
+  await guest.getByRole("link", { name: "Déclarer ma journée" }).click();
+  await expect(guest).toHaveURL(/#declaration$/);
+  expect(await guest.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   await guest.getByRole("radio", { name: "Non", exact: true }).check();
   await guest.getByRole("radio", { name: "Non, séance manquée" }).check();
   await guest.getByRole("combobox", { name: "Pourquoi la séance a-t-elle été manquée ?" }).selectOption("autre");
   await guest.getByLabel("Précision (facultative)").fill("Déplacement");
   await guest.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await expect(guest.getByRole("button", { name: /Rayan.*Séance manquée.*Déplacement/ })).toHaveCount(1);
+  await guest.reload();
+  await expect(guest.getByRole("radio", { name: "Non, séance manquée" })).toBeChecked();
+  await expect(guest.getByLabel("Précision (facultative)")).toHaveValue("Déplacement");
+  await guest.getByRole("button", { name: /Rayan.*Séance manquée.*Déplacement/ }).click();
+  await expect(guest.locator(".calendar-detail")).toContainText("Déplacement");
+  await testInfo.attach("groupe mobile", { body: await guest.screenshot({ fullPage: true }), contentType: "image/png" });
   await expect(guest.locator(".sasa")).toContainText("Rayan");
   await expect(guest.locator(".sasa")).toContainText("-1 pt");
   await guest.getByRole("button", { name: "Mois", exact: true }).click();
@@ -83,31 +93,14 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await outsider.close();
 });
 
-test("the public page previews check-in questions and activity on mobile", async ({ page }, testInfo) => {
+test("the public page leads to real account creation on mobile", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Qui est la plus grosse Sasa ?" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
-  await page.getByRole("link", { name: "Essayer la déclaration" }).click();
-  await expect(page).toHaveURL(/#declaration$/);
-  await expect(page.getByRole("group", { name: "Séance faite aujourd’hui ?" })).toBeVisible();
-  await page.getByRole("radio", { name: "Oui", exact: true }).check();
-  await page.getByRole("checkbox", { name: "Dos", exact: true }).check();
-  await page.getByRole("button", { name: "Voir le résultat" }).click();
-  await expect(page.locator("#declaration").getByRole("status")).toContainText("+1 pt");
-
-  await page.getByRole("radio", { name: "Non", exact: true }).check();
-  await page.getByRole("radio", { name: "Oui, repos" }).check();
-  await page.getByRole("button", { name: "Voir le résultat" }).click();
-  await expect(page.locator("#declaration").getByRole("status")).toContainText("0 pt");
-
-  await page.getByRole("radio", { name: "Non, séance manquée" }).check();
-  await page.getByRole("combobox", { name: "Pourquoi la séance a-t-elle été manquée ?" }).selectOption("fatigue");
-  await page.getByRole("button", { name: "Voir le résultat" }).click();
-  await expect(page.locator("#declaration").getByRole("status")).toContainText("-1 pt");
-  await expect(page.getByRole("radio", { name: "Non, séance manquée" })).toBeChecked();
-  await expect(page.getByRole("combobox", { name: "Pourquoi la séance a-t-elle été manquée ?" })).toHaveValue("fatigue");
-  await page.getByRole("button", { name: /Camille.*Séance faite/ }).last().click();
-  await expect(page.locator(".calendar-detail")).toContainText("Dos, Biceps");
-  await testInfo.attach("mobile", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
+  await expect(page.getByRole("heading", { name: "Classement" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Rejoindre le club" }).click();
+  await expect(page).toHaveURL(/#compte$/);
+  await expect(page.getByRole("button", { name: "Créer mon compte" })).toBeVisible();
+  await testInfo.attach("accueil mobile", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
 });

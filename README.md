@@ -13,6 +13,13 @@ Prérequis : Node.js 24 et une base PostgreSQL. Une base Neon convient aussi a
 
 Si l’accueil affiche « Configuration des comptes requise », complète les variables indiquées puis redémarre Next.js. Pour PostgreSQL avec authentification par mot de passe, `DATABASE_URL` doit contenir l’utilisateur et son mot de passe PostgreSQL. Dans cette URL, encode les caractères réservés du mot de passe, par exemple `@` en `%40`.
 
+Si une instance dédiée SasaClub a été initialisée dans ton profil Windows, tu peux la relancer après un redémarrage avec PowerShell :
+
+```powershell
+pg_ctl -D "$env:LOCALAPPDATA/SasaClub/postgres" -l "$env:LOCALAPPDATA/SasaClub/postgres.log" -w start
+npm run dev
+```
+
 ## Déployer sur Vercel
 
 1. Importe le dépôt dans Vercel comme projet Next.js.

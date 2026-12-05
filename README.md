@@ -11,6 +11,8 @@ Prérequis : Node.js 24 et une base PostgreSQL. Une base Neon convient aussi a
 3. Génère une valeur pour `BETTER_AUTH_SECRET` avec `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`.
 4. Exécute `npm run db:setup`, puis `npm run dev`. Ouvre [localhost:3000](http://localhost:3000).
 
+Si l’accueil affiche « Configuration des comptes requise », complète les variables indiquées puis redémarre Next.js. Pour PostgreSQL avec authentification par mot de passe, `DATABASE_URL` doit contenir l’utilisateur et son mot de passe PostgreSQL. Dans cette URL, encode les caractères réservés du mot de passe, par exemple `@` en `%40`.
+
 ## Déployer sur Vercel
 
 1. Importe le dépôt dans Vercel comme projet Next.js.

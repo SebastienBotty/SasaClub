@@ -4,6 +4,7 @@ import { auth } from "../lib/auth.mjs";
 import { listClubs } from "../lib/clubs.mjs";
 import { dayKey } from "../lib/scoring.mjs";
 import { AccountForm, Header } from "./components/account";
+import { AccountSetup } from "./components/account-setup";
 import { Ranking, Activity } from "./components/dashboard";
 import { ClubForm, JoinForm } from "./components/forms";
 import { Hero } from "./components/hero";
@@ -27,7 +28,8 @@ function demo(today) {
 }
 
 export default async function Home() {
-  const session = await auth.api.getSession({ headers: await headers() });
+  const requestHeaders = await headers();
+  const session = await auth?.api.getSession({ headers: requestHeaders });
   if (session) {
     const clubs = await listClubs(session.user.id);
     return <>
@@ -57,7 +59,7 @@ export default async function Home() {
       <div className="demo-label">Aperçu avec un groupe fictif</div>
       <div className="dashboard-grid">
         <Ranking {...sample} today={today} />
-        <AccountForm />
+        {auth ? <AccountForm /> : <AccountSetup />}
       </div>
       <Activity {...sample} today={today} />
     </main>

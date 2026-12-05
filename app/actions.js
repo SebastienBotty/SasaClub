@@ -8,7 +8,7 @@ import { createClub, createInvite, isClubId, isInvite, joinClub, saveCheckin } f
 import { dayKey, parseCheckin } from "../lib/scoring.mjs";
 
 async function userId() {
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await auth?.api.getSession({ headers: await headers() });
   return session?.user.id;
 }
 

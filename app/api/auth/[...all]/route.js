@@ -1,4 +1,5 @@
 import { toNextJsHandler } from "better-auth/next-js";
 import { auth } from "../../../../lib/auth.mjs";
 
-export const { GET, POST } = toNextJsHandler(auth);
+const unavailable = () => Response.json({ message: "Authentification indisponible." }, { status: 503 });
+export const { GET, POST } = auth ? toNextJsHandler(auth) : { GET: unavailable, POST: unavailable };

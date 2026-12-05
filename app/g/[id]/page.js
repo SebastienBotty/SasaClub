@@ -11,7 +11,7 @@ import { Hero } from "../../components/hero";
 export default async function Group({ params }) {
   const { id } = await params;
   if (!isClubId(id)) notFound();
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await auth?.api.getSession({ headers: await headers() });
   if (!session) redirect("/");
   const [club, clubs] = await Promise.all([readClub(session.user.id, id), listClubs(session.user.id)]);
   if (!club) notFound();

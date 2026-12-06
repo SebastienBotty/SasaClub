@@ -2,6 +2,8 @@
 
 Sasaoupa est un journal de muscu entre amis. Crée un groupe, invite tes amis et déclare ta journée. Le calendrier du groupe couvre toute l’année, avec un détail par case au survol, au clavier ou au toucher. Le filtre par muscle encadre chaque séance avec les couleurs des muscles sélectionnés qu’elle comprend.
 
+Sur mobile, utilise le bouton « Agrandir le calendrier » pour consulter le calendrier en plein écran, en portrait ou en paysage. Les filtres et la position dans le calendrier sont conservés à la fermeture.
+
 ## Démarrer en local
 
 Prérequis : Node.js 24 et une base PostgreSQL. Une base Neon convient aussi au développement.

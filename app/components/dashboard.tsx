@@ -93,18 +93,41 @@ export function Activity({ clubId, members, entries, today, firstYear, title = "
   const [month, setMonth] = useState(currentMonth);
   const [detail, setDetail] = useState<string | null>(null);
   const [selectedMuscles, setSelectedMuscles] = useState<(keyof typeof muscles)[]>([]);
+  const [expanded, setExpanded] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
   const scroll = useRef<HTMLDivElement>(null);
+  const scrollPosition = useRef<number | null>(null);
+  const fullscreen = useRef<HTMLDialogElement>(null);
+  const expandButton = useRef<HTMLButtonElement>(null);
   const byDay = new Map(entries.map((entry) => [entry.user_id + entry.day, entry]));
 
   useEffect(() => {
+    const dialog = fullscreen.current;
+    if (expanded && dialog && !dialog.open) dialog.showModal();
     const container = scroll.current;
     const monthStart = container?.querySelector<HTMLElement>(`[data-month="${month}"]`);
-    if (container && monthStart) container.scrollLeft = monthStart.offsetLeft;
-  }, [year, month]);
+    const position = scrollPosition.current;
+    scrollPosition.current = null;
+    if (container) container.scrollLeft = position ?? monthStart?.offsetLeft ?? 0;
+    if (!expanded && position !== null) expandButton.current?.focus({ preventScroll: true });
+  }, [year, month, expanded]);
 
-  return <section className="panel activity">
-    <div className="section-header">
+  function closeFullscreen() {
+    scrollPosition.current = scroll.current?.scrollLeft ?? null;
+    fullscreen.current?.close();
+    setExpanded(false);
+  }
+
+  const content = <>
+    <div className="section-header activity-header">
       <div className="section-title"><span className="section-icon" aria-hidden="true">▦</span><h2>{title}</h2></div>
+      {expanded ? <button type="button" className="button secondary calendar-view-toggle" onClick={closeFullscreen}>
+        <span aria-hidden="true">×</span> Fermer
+      </button> : <button type="button" className="button secondary calendar-view-toggle calendar-expand" ref={expandButton}
+        aria-label="Agrandir le calendrier" title="Agrandir le calendrier" aria-haspopup="dialog" onClick={() => {
+          scrollPosition.current = scroll.current?.scrollLeft ?? null;
+          setExpanded(true);
+        }}><span aria-hidden="true">⛶</span></button>}
       <div className="calendar-controls">
         <select aria-label="Année de l’activité" value={year} onChange={(event) => {
           setYear(Number(event.target.value)); setDetail(null);
@@ -119,7 +142,7 @@ export function Activity({ clubId, members, entries, today, firstYear, title = "
         </select>
       </div>
     </div>
-    <details className="calendar-filter">
+    <details className="calendar-filter" open={filterOpen} onToggle={(event) => setFilterOpen(event.currentTarget.open)}>
       <summary>Filtrer par muscle{selectedMuscles.length > 0 && ` (${selectedMuscles.length})`}</summary>
       <fieldset aria-label="Muscles à mettre en évidence">
         <div className="choices">
@@ -176,5 +199,12 @@ export function Activity({ clubId, members, entries, today, firstYear, title = "
       {Object.entries(labels).map(([id, label]) => <li key={id}><span className={`day ${id}`} />{label}</li>)}
       <li><span className="day" />Sans déclaration</li>
     </ul>
+  </>;
+
+  return <section className="panel activity">
+    {expanded ? <dialog className="panel calendar-fullscreen" ref={fullscreen} aria-label={title} onCancel={(event) => {
+      event.preventDefault();
+      closeFullscreen();
+    }}>{content}</dialog> : content}
   </section>;
 }

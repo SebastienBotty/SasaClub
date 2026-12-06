@@ -190,6 +190,23 @@ legend { padding: 0; margin-bottom: 7px; font-size: .85rem; font-weight: 750; }
 
 .calendar-controls { display: flex; gap: 6px; font: .78rem var(--mono); }
 .calendar-controls select { width: auto; text-transform: capitalize; }
+.calendar-expand { display: none; }
+.calendar-view-toggle { min-height: 44px; }
+.calendar-view-toggle span { font: 700 1.25rem/1 system-ui; }
+.panel.calendar-fullscreen {
+  margin: 0; width: 100%; max-width: none; height: 100vh; height: 100dvh; max-height: none;
+  padding: 0 max(12px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  border: 0; color: var(--cream); overflow: auto; overscroll-behavior: contain;
+}
+body:has(.calendar-fullscreen[open]) { overflow: hidden; }
+.calendar-fullscreen .activity-header {
+  position: sticky; z-index: 1; top: 0; padding-block: max(10px, env(safe-area-inset-top)) 10px;
+  background: var(--panel); border-bottom: 1px solid var(--edge);
+}
+@media (min-width: 681px) {
+  .calendar-fullscreen .calendar-controls { margin-inline-start: auto; }
+  .calendar-fullscreen .calendar-view-toggle { order: 1; }
+}
 .calendar-filter { margin-bottom: 12px; }
 .calendar-filter summary { width: fit-content; color: var(--cream); font-size: .85rem; font-weight: 700; }
 .calendar-filter fieldset { margin-top: 8px; }
@@ -308,6 +325,9 @@ button.day:focus-visible { outline-offset: 1px; }
   .hero-showcase .hero-art, .hero-art-group { display: block; min-height: 0; height: min(62vw, 245px); border-left: 0; border-top: 4px solid #090e16; background-size: min(100%, 350px) auto; }
   .hero-showcase h1 { font-size: clamp(2.75rem, 12.5vw, 5rem); }
   .panel { padding: 14px; }
+  .activity-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; }
+  .activity-header .calendar-controls { grid-column: 1 / -1; }
+  .calendar-expand { display: inline-flex; width: 44px; padding: 0; color: var(--orange); }
   .calendar-members { width: 90px; }
   .calendar-members .avatar { width: 19px; height: 19px; font-size: .52rem; }
   .muscle-stats { grid-template-columns: minmax(0, 1fr); }

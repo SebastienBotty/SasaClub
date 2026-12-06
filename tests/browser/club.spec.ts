@@ -42,6 +42,7 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await page.getByLabel("Nom du groupe").fill("Club du jeudi");
   await page.getByRole("button", { name: "Créer le groupe" }).click();
   await expect(page.getByRole("heading", { name: "Club du jeudi" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Agrandir le calendrier" })).toHaveCount(0);
   const clubUrl = page.url();
   const directProfile = await page.context().newPage();
   await directProfile.goto(new URL("/profil", clubUrl).href);
@@ -160,6 +161,34 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await expect(guestMissed).toHaveCSS("border-image-source", "none");
   expect(await guest.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   await testInfo.attach("filtre par muscle mobile", { body: await guest.screenshot({ fullPage: true }), contentType: "image/png" });
+
+  const expandCalendar = guest.getByRole("button", { name: "Agrandir le calendrier" });
+  const fullscreenCalendar = guest.getByRole("dialog", { name: "Activité du groupe" });
+  const calendarScroll = guest.getByLabel("Calendrier annuel défilant");
+  const scrollPosition = await calendarScroll.evaluate((element) => {
+    element.scrollLeft += 31;
+    return element.scrollLeft;
+  });
+  await expandCalendar.click();
+  await expect(fullscreenCalendar).toBeVisible();
+  expect(await fullscreenCalendar.boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 844 });
+  await expect(calendarScroll).toHaveJSProperty("scrollLeft", scrollPosition);
+  await expect(dosFilter).toBeChecked();
+  await expect(guestDone).toHaveAccessibleName(/Correspond au filtre/);
+  await testInfo.attach("calendrier plein écran", { body: await guest.screenshot(), contentType: "image/png" });
+  await guest.setViewportSize({ width: 844, height: 390 });
+  expect(await fullscreenCalendar.boundingBox()).toEqual({ x: 0, y: 0, width: 844, height: 390 });
+  await testInfo.attach("calendrier plein écran paysage", { body: await guest.screenshot(), contentType: "image/png" });
+  await guest.setViewportSize({ width: 390, height: 844 });
+  await fullscreenCalendar.getByRole("button", { name: "Fermer" }).click();
+  await expect(fullscreenCalendar).toHaveCount(0);
+  await expect(expandCalendar).toBeFocused();
+  await expect(calendarScroll).toHaveJSProperty("scrollLeft", scrollPosition);
+  await expect(dosFilter).toBeChecked();
+  await expandCalendar.click();
+  await expect(fullscreenCalendar).toBeVisible();
+  await guest.keyboard.press("Escape");
+  await expect(fullscreenCalendar).toHaveCount(0);
   await dosFilter.uncheck();
   await mobileBicepsFilter.uncheck();
   await pectorauxFilter.uncheck();

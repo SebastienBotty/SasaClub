@@ -86,6 +86,8 @@ function MissedDialog({ notice, dismiss }: {
     ref={dialog} onClose={dismiss} role={excused ? "dialog" : "alertdialog"}
     aria-labelledby="checkin-dialog-title" aria-describedby={rankDrop ? "checkin-dialog-message checkin-rank-drop" : "checkin-dialog-message"}>
     <h2 id="checkin-dialog-title">{excused ? "Séance manquée excusée" : "TU ES UNE SASA"}</h2>
+    {!excused && <img className="checkin-alert-art" src="/arcade-sasa-point.webp" width={640} height={448}
+      alt="Le personnage SASA pointe du doigt vers toi." />}
     <p id="checkin-dialog-message">{notice.message}</p>
     {rankDrop && <p id="checkin-rank-drop">Tu passes de la {place(rankDrop.previousPlace)} à la {place(rankDrop.place)} place du mois, derrière <strong>{rankDrop.behind}</strong>.</p>}
     <button className="button secondary" onClick={() => dialog.current?.close()}>Fermer</button>

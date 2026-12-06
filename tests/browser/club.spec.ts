@@ -107,8 +107,12 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await guest.getByRole("button", { name: "Enregistrer", exact: true }).click();
   const alert = guest.getByRole("alertdialog", { name: "TU ES UNE SASA" });
   await expect(alert).toBeVisible();
+  const alertArt = alert.getByRole("img", { name: "Le personnage SASA pointe du doigt vers toi." });
+  await expect(alertArt).toBeVisible();
+  await expect(alertArt).toHaveJSProperty("naturalWidth", 640);
   await expect(alert).toContainText("Not my business, t'es une sasa");
   await expect.poll(() => guest.evaluate(() => Reflect.get(window, "checkinAudioDurations"))).toEqual([10]);
+  await testInfo.attach("alerte SASA mobile", { body: await guest.screenshot(), contentType: "image/png" });
   await alert.getByRole("button", { name: "Fermer" }).click();
   await expect(alert).toHaveCount(0);
   await expect(guest.getByRole("button", { name: /Rayan.*Séance manquée.*Déplacement/ })).toHaveCount(1);
@@ -165,6 +169,7 @@ test("declarations, invitations and standings update across accounts", async ({ 
     await reasonSelect.selectOption(reason);
     await guest.getByRole("button", { name: "Mettre à jour" }).click();
     await expect(excusedDialog).toContainText(message);
+    await expect(excusedDialog.getByRole("img")).toHaveCount(0);
     await expect(alert).toHaveCount(0);
     expect(await excusedDialog.evaluate((element) => getComputedStyle(element, "::backdrop").animationName)).toBe("none");
     await testInfo.attach(`modale excusée ${reason}`, { body: await guest.screenshot(), contentType: "image/png" });

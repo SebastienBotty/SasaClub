@@ -9,6 +9,15 @@ import { Avatar } from "./avatar";
 
 const photoFormats = ["image/jpeg", "image/png", "image/webp"];
 
+export function ProfileBackButton({ fallbackHref }: { fallbackHref: string }) {
+  const router = useRouter();
+  return <button type="button" className="button secondary" onClick={() => {
+    const canGoBack = window.navigation?.canGoBack ?? window.history.length > 1;
+    if (canGoBack) router.back();
+    else router.replace(fallbackHref);
+  }}><span aria-hidden="true">‹</span> Retour</button>;
+}
+
 async function preparePhoto(file: File) {
   const image = await createImageBitmap(file);
   try {

@@ -6,7 +6,7 @@ import { listClubs, readClub } from "../../lib/clubs.ts";
 import { Header } from "../components/account";
 import { Hero } from "../components/hero";
 import { MemberActivity } from "../components/member-activity";
-import { ProfileForm } from "../components/profile-form";
+import { ProfileBackButton, ProfileForm } from "../components/profile-form";
 
 export default async function MyProfile({ searchParams }: { searchParams: Promise<{ groupe?: string | string[] }> }) {
   const session = await auth?.api.getSession({ headers: await headers() });
@@ -21,7 +21,10 @@ export default async function MyProfile({ searchParams }: { searchParams: Promis
   return <>
     <Header user={session.user} clubs={clubs} current={club?.id} />
     <main className="shell">
-      <Hero title="Mon profil">{session.user.name}</Hero>
+      <div className="group-toolbar">
+        <ProfileBackButton fallbackHref={club ? `/g/${club.id}` : "/"} />
+      </div>
+      <Hero title="Mon profil" portrait={session.user}>{session.user.name}</Hero>
       <ProfileForm name={session.user.name} image={session.user.image} />
       {club && member ? <>
         <div className="group-toolbar profile-club">

@@ -36,11 +36,18 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await page.getByRole("link", { name: "Mon profil" }).click();
   await expect(page.getByRole("heading", { name: "Modifier mon profil" })).toBeVisible();
   await expect(page.getByText("Crée ou rejoins un groupe", { exact: false })).toBeVisible();
-  await page.getByRole("link", { name: "Mes groupes" }).click();
+  await expect(page.getByRole("img", { name: "Avatar de Camille" })).toHaveText("C");
+  await page.getByRole("button", { name: "Retour", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Mes groupes" })).toBeVisible();
   await page.getByLabel("Nom du groupe").fill("Club du jeudi");
   await page.getByRole("button", { name: "Créer le groupe" }).click();
   await expect(page.getByRole("heading", { name: "Club du jeudi" })).toBeVisible();
   const clubUrl = page.url();
+  const directProfile = await page.context().newPage();
+  await directProfile.goto(new URL("/profil", clubUrl).href);
+  await directProfile.getByRole("button", { name: "Retour", exact: true }).click();
+  await expect(directProfile).toHaveURL(clubUrl);
+  await directProfile.close();
   const ownerArt = page.locator(".hero-art");
   await expect(ownerArt).toHaveCSS("background-image", /arcade-press\.png/);
 
@@ -273,11 +280,20 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await expect(photo).toHaveAttribute("src", /^data:image\/jpeg;base64,/);
   await guest.getByRole("button", { name: "Enregistrer le profil" }).click();
   await expect(guest.getByRole("status").filter({ hasText: "Profil mis à jour" })).toBeVisible();
+  const profilePortrait = guest.getByRole("img", { name: "Avatar de Rayan XL" });
+  await expect(profilePortrait.locator("img")).toHaveJSProperty("naturalWidth", 160);
+  const portraitBounds = await profilePortrait.boundingBox();
+  const profileHeading = guest.getByRole("heading", { name: "Mon profil", exact: true });
+  const headingBounds = await profileHeading.boundingBox();
+  expect(portraitBounds!.x).toBeGreaterThan(headingBounds!.x + headingBounds!.width);
   await guest.reload();
   await expect(guest.getByLabel("Pseudo", { exact: true })).toHaveValue("Rayan XL");
   await expect(photo).toHaveJSProperty("naturalWidth", 160);
   expect(await guest.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   await testInfo.attach("mon profil", { body: await guest.screenshot({ fullPage: true }), contentType: "image/png" });
+  await guest.setViewportSize({ width: 1280, height: 720 });
+  await testInfo.attach("mon profil bureau", { body: await guest.screenshot({ fullPage: true }), contentType: "image/png" });
+  await guest.setViewportSize({ width: 390, height: 844 });
 
   await page.goto(clubUrl);
   const renamedMember = page.locator(".calendar-members").getByRole("link", { name: "Rayan XL", exact: true });
@@ -301,6 +317,7 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await expect(guest.getByRole("status").filter({ hasText: "Profil mis à jour" })).toBeVisible();
   await guest.reload();
   await expect(photo).toHaveCount(0);
+  await expect(profilePortrait).toHaveText("RX");
 
   await guest.goto(new URL("/", guest.url()).href);
   await guest.getByLabel("Nom du groupe").fill("Autre groupe");
@@ -308,6 +325,9 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await expect(guest.getByRole("heading", { name: "Autre groupe", exact: true })).toBeVisible();
   await guest.getByRole("link", { name: "Mon profil" }).click();
   await expect(restDays).toHaveText("0");
+  await guest.getByRole("button", { name: "Retour", exact: true }).click();
+  await expect(guest.getByRole("heading", { name: "Autre groupe", exact: true })).toBeVisible();
+  await guest.getByRole("link", { name: "Mon profil" }).click();
   await guest.getByRole("navigation", { name: "Groupe des statistiques" }).getByRole("link", { name: "Club du jeudi" }).click();
   await expect(restDays).toHaveText("1");
   await guest.close();

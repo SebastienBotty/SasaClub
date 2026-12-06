@@ -67,6 +67,14 @@ h3 { font: 700 .73rem var(--mono); letter-spacing: .075em; text-transform: upper
   image-rendering: pixelated; border-left: 4px solid #090e16; box-shadow: inset 3px 0 0 #ffc282;
 }
 .hero-art-sasa { background-image: url("/arcade-sasa.webp"); }
+.hero-portrait {
+  display: grid; align-self: stretch; place-items: center; padding: 8px;
+  background: var(--panel); border-left: 4px solid #090e16;
+}
+.hero-portrait .avatar {
+  width: min(100%, 152px); height: auto; aspect-ratio: 1;
+  border: 2px solid var(--orange); font: 800 clamp(1.7rem, 5vw, 3rem) var(--display);
+}
 .hero-showcase { grid-template-columns: minmax(0, 1fr) min(44%, 470px); }
 .hero-showcase .hero-content { padding: 35px 36px 39px; }
 .hero-showcase h1 { font-size: clamp(3.2rem, 7.3vw, 6.15rem); }
@@ -283,6 +291,7 @@ button.day:focus-visible { outline-offset: 1px; }
   .shell, .dashboard-grid { gap: 17px; }
   .dashboard-grid { grid-template-columns: minmax(0, 1fr); }
   .hero { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .hero-profile { grid-template-columns: minmax(0, 1fr) clamp(88px, 30vw, 140px); }
   .hero-content, .hero-showcase .hero-content { padding: 23px 18px 26px; }
   .hero-art { display: none; }
   .hero-showcase .hero-art, .hero-art-group { display: block; min-height: 0; height: min(62vw, 245px); border-left: 0; border-top: 4px solid #090e16; background-size: min(100%, 350px) auto; }

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { dayKey, daysInMonth, standings } from "../lib/activity.ts";
-import type { Checkin } from "../lib/activity.ts";
+import { dayKey, daysInMonth, qualifiesForSasaBanner, standings } from "../lib/activity.ts";
+import type { Attendance, Checkin } from "../lib/activity.ts";
 import { parseCheckin } from "../lib/scoring.ts";
 
 test("validates activity and keeps deductions on the server", () => {
@@ -47,4 +47,16 @@ test("counts workouts and unexcused missed days separately within the Brussels c
   ] satisfies Pick<Checkin, "day" | "user_id" | "status" | "excused">[];
   assert.deepEqual(standings(members, entries, "2026-03-03").map(({ id, missedDays, sessions }) => [id, missedDays, sessions]),
     [["2", 0, 2], ["1", 1, 0], ["3", 2, 0]]);
+});
+
+test("the SASA banner requires a lower-half rank and two dodges in the last 14 calendar days", () => {
+  const today = "2026-03-05";
+  const ranking = [{ id: "1", name: "Alix" }, { id: "2", name: "Charlie" }, { id: "3", name: "Dominique" }];
+  const dodge = (day: string, user_id = "3", excused = false): Attendance => ({ user_id, day, status: "missed", excused });
+  const todayDodge = dodge(today);
+  const firstDayDodge = dodge("2026-02-20");
+  assert.equal(qualifiesForSasaBanner(ranking, [todayDodge, firstDayDodge], "3", today), true);
+  assert.equal(qualifiesForSasaBanner(ranking, [dodge(today, "2"), dodge("2026-02-20", "2")], "2", today), false);
+  assert.equal(qualifiesForSasaBanner(ranking, [todayDodge, dodge("2026-02-19"), dodge("2026-03-06"),
+    dodge("2026-02-21", "3", true), dodge("2026-02-22", "1")], "3", today), false);
 });

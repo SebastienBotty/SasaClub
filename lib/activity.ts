@@ -55,6 +55,17 @@ export function standings(members: Member[], entries: Attendance[], today: strin
   return ranking.sort((a, b) => a.missedDays - b.missedDays || compareNames(a, b));
 }
 
+export function qualifiesForSasaBanner(ranking: Member[], entries: Attendance[], userId: string, today: string) {
+  const rankIndex = ranking.findIndex(({ id }) => id === userId);
+  if (rankIndex < Math.ceil(ranking.length / 2)) return false;
+
+  const start = new Date(today + "T00:00:00Z");
+  start.setUTCDate(start.getUTCDate() - 13);
+  const firstDay = start.toISOString().slice(0, 10);
+  return entries.filter(({ user_id, status, excused, day }) =>
+    user_id === userId && status === "missed" && !excused && day >= firstDay && day <= today).length >= 2;
+}
+
 export function currentStreak(entries: Attendance[], today: string) {
   let latestDodge = "";
   for (const entry of entries) {

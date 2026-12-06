@@ -91,7 +91,7 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await guest.setViewportSize({ width: 390, height: 844 });
   const guestArt = guest.locator(".hero-art");
   await expect(guestArt).toBeVisible();
-  await expect(guestArt).toHaveCSS("background-image", /arcade-sasa\.webp/);
+  await expect(guestArt).toHaveCSS("background-image", /arcade-press\.png/);
   await guest.getByRole("link", { name: "Déclarer ma journée" }).click();
   await expect(guest).toHaveURL(/#declaration$/);
   expect(await guest.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
@@ -265,8 +265,7 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await expect(rankAlert).toContainText("Tu passes de la 1ʳᵉ à la 3ᵉ place du mois, derrière Rayan XL.");
   await testInfo.attach("alerte de classement", { body: await page.screenshot(), contentType: "image/png" });
   await rankAlert.getByRole("button", { name: "Fermer" }).click();
-  await expect(ownerArt).toHaveCSS("background-image", /arcade-sasa\.webp/);
-  expect((await page.request.get("/arcade-sasa.webp")).ok()).toBe(true);
+  await expect(ownerArt).toHaveCSS("background-image", /arcade-press\.png/);
   await expect(sasa.getByRole("link", { name: "Camille" })).toBeVisible();
   await expect(streakPlaces.filter({ hasText: "Camille" }).locator(".ranking-counts")).toHaveText("0 séance");
   await testInfo.attach("plus grosse Sasa", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });

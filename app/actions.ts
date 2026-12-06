@@ -5,12 +5,14 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { auth } from "../lib/auth.ts";
 import { createClub, createInvite, isClubId, isInvite, joinClub, saveCheckin } from "../lib/clubs.ts";
-import { dayKey, memberProfilePath } from "../lib/activity.ts";
+import { dayKey, memberProfilePath, reasons } from "../lib/activity.ts";
 import type { RankDrop } from "../lib/rank-change.ts";
 import { parseCheckin } from "../lib/scoring.ts";
 
 export type ActionState = { error?: string; saved?: boolean } | null;
-export type CheckinNotice = { kind: "done" } | { kind: "missed"; rankDrop: RankDrop | null };
+export type CheckinNotice = { kind: "done" }
+  | { kind: "excused"; message: string }
+  | { kind: "missed"; message: string; rankDrop: RankDrop | null };
 export type CheckinState = (NonNullable<ActionState> & { notice?: CheckinNotice }) | null;
 type InviteResult = { error: string } | { token: string };
 
@@ -59,6 +61,9 @@ export async function checkinAction(clubId: unknown, _state: CheckinState, form:
   revalidatePath("/g/" + clubId);
   revalidatePath(memberProfilePath(clubId, user));
   if (entry.status === "done") return { saved: true, notice: { kind: "done" } };
-  if (entry.status === "missed") return { saved: true, notice: { kind: "missed", rankDrop: saved.rankDrop } };
+  if (entry.status === "missed") {
+    const { message, excused } = reasons[entry.reasonId];
+    return { saved: true, notice: excused ? { kind: "excused", message } : { kind: "missed", message, rankDrop: saved.rankDrop } };
+  }
   return { saved: true };
 }

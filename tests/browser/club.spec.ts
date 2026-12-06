@@ -107,6 +107,7 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await guest.getByRole("button", { name: "Enregistrer", exact: true }).click();
   const alert = guest.getByRole("alertdialog", { name: "TU ES UNE SASA" });
   await expect(alert).toBeVisible();
+  await expect(alert).toContainText("Not my business, t'es une sasa");
   await expect.poll(() => guest.evaluate(() => Reflect.get(window, "checkinAudioDurations"))).toEqual([10]);
   await alert.getByRole("button", { name: "Fermer" }).click();
   await expect(alert).toHaveCount(0);
@@ -144,14 +145,33 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await expect(guestSasa.getByRole("link", { name: "Rayan" })).toBeVisible();
   await expect(guestSasa.locator(".ranking-counts")).toHaveText("1 dodge - 0 séance");
 
-  await reasonSelect.selectOption("deplacement");
   await guest.emulateMedia({ reducedMotion: "reduce" });
-  await guest.getByRole("button", { name: "Mettre à jour" }).click();
-  await expect(alert).toBeVisible();
-  expect(await alert.evaluate((element) => getComputedStyle(element, "::backdrop").animationName)).toBe("none");
-  await guest.keyboard.press("Escape");
-  await expect(alert).toHaveCount(0);
+  for (const [reason, message] of [["temps", "On a toujours le temps. Excuse bidon"], ["imprevu", "Bah trouve un autre moment pour le faire?"]]) {
+    await reasonSelect.selectOption(reason);
+    await guest.getByRole("button", { name: "Mettre à jour" }).click();
+    await expect(alert).toContainText(message);
+    expect(await alert.evaluate((element) => getComputedStyle(element, "::backdrop").animationName)).toBe("none");
+    await guest.keyboard.press("Escape");
+    await expect(alert).toHaveCount(0);
+  }
   await guest.emulateMedia({ reducedMotion: "no-preference" });
+  const excusedDialog = guest.getByRole("dialog", { name: "Séance manquée excusée" });
+  let excusedSirenRequests = 0;
+  guest.on("request", (request) => {
+    if (request.url().endsWith("/audios/sasa-alert.wav")) excusedSirenRequests += 1;
+  });
+  for (const [reason, message] of [["lendemain_soiree", "Les lendemain c'est compliqué tqt on t'en veut pas"],
+    ["deplacement", "On peut pas t'en vouloir si t'es pas chez toi"]]) {
+    await reasonSelect.selectOption(reason);
+    await guest.getByRole("button", { name: "Mettre à jour" }).click();
+    await expect(excusedDialog).toContainText(message);
+    await expect(alert).toHaveCount(0);
+    expect(await excusedDialog.evaluate((element) => getComputedStyle(element, "::backdrop").animationName)).toBe("none");
+    await testInfo.attach(`modale excusée ${reason}`, { body: await guest.screenshot(), contentType: "image/png" });
+    await excusedDialog.getByRole("button", { name: "Fermer" }).click();
+    await expect(excusedDialog).toHaveCount(0);
+  }
+  expect(excusedSirenRequests).toBe(0);
   const excusedDay = guest.getByRole("button", { name: /Rayan.*Séance manquée excusée.*Déplacement/ });
   await expect(excusedDay).toHaveClass("day excused");
   await expect(guestSasa).toContainText("Aucun dodge ce mois-ci.");
@@ -262,6 +282,7 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await page.getByLabel("Pourquoi la séance a-t-elle été manquée ?").selectOption("fatigue");
   await page.getByRole("button", { name: "Mettre à jour" }).click();
   const rankAlert = page.getByRole("alertdialog", { name: "TU ES UNE SASA" });
+  await expect(rankAlert).toContainText("Ouin ouin petite sasa excuse bidon");
   await expect(rankAlert).toContainText("Tu passes de la 1ʳᵉ à la 3ᵉ place du mois, derrière Rayan XL.");
   await testInfo.attach("alerte de classement", { body: await page.screenshot(), contentType: "image/png" });
   await rankAlert.getByRole("button", { name: "Fermer" }).click();

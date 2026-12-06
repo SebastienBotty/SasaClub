@@ -5,13 +5,17 @@ export const muscles = {
 };
 
 export const reasons = {
-  temps: { label: "Manque de temps", excused: false },
-  fatigue: { label: "Fatigue", excused: false },
-  imprevu: { label: "Imprévu", excused: false },
-  lendemain_soiree: { label: "Lendemain de soirée", excused: true },
-  deplacement: { label: "Déplacement", excused: true },
-  autre: { label: "Aucune des raisons citées", excused: false },
+  temps: { label: "Manque de temps", excused: false, message: "On a toujours le temps. Excuse bidon" },
+  fatigue: { label: "Fatigue", excused: false, message: "Ouin ouin petite sasa excuse bidon" },
+  imprevu: { label: "Imprévu", excused: false, message: "Bah trouve un autre moment pour le faire?" },
+  lendemain_soiree: { label: "Lendemain de soirée", excused: true, message: "Les lendemain c'est compliqué tqt on t'en veut pas" },
+  deplacement: { label: "Déplacement", excused: true, message: "On peut pas t'en vouloir si t'es pas chez toi" },
+  autre: { label: "Aucune des raisons citées", excused: false, message: "Not my business, t'es une sasa" },
 };
+
+export function isReasonId(value: unknown): value is keyof typeof reasons {
+  return typeof value === "string" && Object.hasOwn(reasons, value);
+}
 
 export type Member = { id: string; name: string; image?: string | null };
 export type CheckinStatus = "done" | "rest" | "missed";

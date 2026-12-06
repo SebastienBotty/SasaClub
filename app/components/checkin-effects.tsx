@@ -5,11 +5,12 @@ import type { CSSProperties } from "react";
 import type { CheckinNotice } from "../actions";
 
 const checkinSounds = { missed: "/audios/sasa-alert.wav", done: "/audios/updatepelgo-success-221935.mp3" };
+type SoundKind = keyof typeof checkinSounds;
 const confettiColors = ["#ff8248", "#78e1b4", "#f5ce61", "#f3ead4"];
 
 export type PreparedCheckinSound = { context: AudioContext; buffer: Promise<AudioBuffer | null> };
 
-export function prepareCheckinSound(kind: CheckinNotice["kind"]): PreparedCheckinSound | null {
+export function prepareCheckinSound(kind: SoundKind): PreparedCheckinSound | null {
   if (typeof AudioContext === "undefined") return null;
   try {
     const context = new AudioContext();
@@ -31,7 +32,7 @@ export function stopCheckinSound(sound: PreparedCheckinSound | null) {
   if (sound && sound.context.state !== "closed") void sound.context.close().catch(() => {});
 }
 
-export async function playCheckinSound(sound: PreparedCheckinSound | null, kind: CheckinNotice["kind"]) {
+export async function playCheckinSound(sound: PreparedCheckinSound | null, kind: SoundKind) {
   if (!sound) return;
   try {
     const buffer = await sound.buffer;
@@ -69,7 +70,7 @@ export function CheckinEffects({ notice, dismiss }: {
 }
 
 function MissedDialog({ notice, dismiss }: {
-  notice: Extract<CheckinNotice, { kind: "missed" }>;
+  notice: Exclude<CheckinNotice, { kind: "done" }>;
   dismiss: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -78,14 +79,15 @@ function MissedDialog({ notice, dismiss }: {
     if (element && !element.open) element.showModal();
   }, []);
 
-  const { rankDrop } = notice;
+  const excused = notice.kind === "excused";
+  const rankDrop = notice.kind === "missed" ? notice.rankDrop : null;
   const place = (rank: number) => rank === 1 ? "1ʳᵉ" : `${rank}ᵉ`;
-  return <dialog className="panel checkin-alert" ref={dialog} onClose={dismiss} role="alertdialog"
-    aria-labelledby="checkin-alert-title" aria-describedby="checkin-alert-description">
-    <h2 id="checkin-alert-title">TU ES UNE SASA</h2>
-    <p id="checkin-alert-description">{rankDrop
-      ? <>Tu passes de la {place(rankDrop.previousPlace)} à la {place(rankDrop.place)} place du mois, derrière <strong>{rankDrop.behind}</strong>.</>
-      : "Séance manquée enregistrée."}</p>
+  return <dialog className={excused ? "panel checkin-dialog" : "panel checkin-dialog checkin-alert"}
+    ref={dialog} onClose={dismiss} role={excused ? "dialog" : "alertdialog"}
+    aria-labelledby="checkin-dialog-title" aria-describedby={rankDrop ? "checkin-dialog-message checkin-rank-drop" : "checkin-dialog-message"}>
+    <h2 id="checkin-dialog-title">{excused ? "Séance manquée excusée" : "TU ES UNE SASA"}</h2>
+    <p id="checkin-dialog-message">{notice.message}</p>
+    {rankDrop && <p id="checkin-rank-drop">Tu passes de la {place(rankDrop.previousPlace)} à la {place(rankDrop.place)} place du mois, derrière <strong>{rankDrop.behind}</strong>.</p>}
     <button className="button secondary" onClick={() => dialog.current?.close()}>Fermer</button>
   </dialog>;
 }

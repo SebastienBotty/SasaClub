@@ -3,7 +3,7 @@
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { checkinAction, createClubAction, inviteAction, joinAction } from "../actions";
 import type { ActionState, CheckinNotice, CheckinState } from "../actions";
-import { muscles, reasons } from "../../lib/activity.ts";
+import { isReasonId, muscles, reasons } from "../../lib/activity.ts";
 import type { Checkin } from "../../lib/activity.ts";
 import { CheckinEffects, playCheckinSound, prepareCheckinSound, stopCheckinSound } from "./checkin-effects";
 import type { PreparedCheckinSound } from "./checkin-effects";
@@ -84,7 +84,7 @@ export function CheckinForm({ clubId, entry }: { clubId: string; entry?: Checkin
       if (result?.notice) {
         confirmed = true;
         setNotice(result.notice);
-        void playCheckinSound(preparedSound, result.notice.kind);
+        if (result.notice.kind !== "excused") void playCheckinSound(preparedSound, result.notice.kind);
       }
       return result;
     } finally {
@@ -107,7 +107,8 @@ export function CheckinForm({ clubId, entry }: { clubId: string; entry?: Checkin
       if (pending) return;
       setNotice(null);
       stopCheckinSound(sound.current);
-      sound.current = status === "done" || status === "missed" ? prepareCheckinSound(status) : null;
+      const playsSound = status === "done" || (status === "missed" && isReasonId(reason) && !reasons[reason].excused);
+      sound.current = playsSound ? prepareCheckinSound(status) : null;
       const data = new FormData(event.currentTarget);
       startTransition(() => action(data));
     }}>

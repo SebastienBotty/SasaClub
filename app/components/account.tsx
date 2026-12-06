@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "../../lib/auth-client.ts";
@@ -102,6 +102,9 @@ type HeaderProps = {
 export function Header({ user, clubs = [], current }: HeaderProps) {
   const router = useRouter();
   const [error, setError] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const menuId = useId();
 
   async function signOut() {
     try {
@@ -119,16 +122,31 @@ export function Header({ user, clubs = [], current }: HeaderProps) {
 
   return <header className="topbar"><nav className="header-inner" aria-label="Navigation principale">
     <Link href="/" className="brand"><span className="brand-mark" aria-hidden="true" /><span>Sasa<span>oupa</span></span></Link>
-    {user ? <div className="header-tools">
+    {user ? <div className="header-tools" onBlur={(event) => {
+      if (!event.currentTarget.contains(event.relatedTarget)) setMenuOpen(false);
+    }} onKeyDown={(event) => {
+      if (event.key === "Escape" && menuOpen) {
+        setMenuOpen(false);
+        menuButton.current?.focus();
+      }
+    }}>
       {!!clubs.length && <select aria-label="Changer de groupe" value={current ?? ""} onChange={(event) => {
+        setMenuOpen(false);
         router.push(event.target.value ? "/g/" + event.target.value : "/");
       }}>
         <option value="">Mes groupes</option>
         {clubs.map((club) => <option value={club.id} key={club.id}>{club.name}</option>)}
       </select>}
-      <Link className="button secondary" href={current ? `/profil?groupe=${current}` : "/profil"}>Mon profil</Link>
-      <button type="button" className="button secondary" onClick={signOut}>Déconnexion</button>
-      {error && <span className="error" role="alert">Réessaie la déconnexion.</span>}
+      <button type="button" className="button secondary header-menu-toggle" aria-label="Menu du compte"
+        aria-expanded={menuOpen} aria-controls={menuId} ref={menuButton} onClick={() => setMenuOpen(!menuOpen)}>
+        <span aria-hidden="true">{menuOpen ? "×" : "☰"}</span>
+      </button>
+      <div className="header-account-actions" id={menuId} data-open={menuOpen}>
+        <Link className="button secondary" href={current ? `/profil?groupe=${current}` : "/profil"}
+          onClick={() => setMenuOpen(false)}>Mon profil</Link>
+        <button type="button" className="button secondary" onClick={signOut}>Déconnexion</button>
+        {error && <span className="error" role="alert">Réessaie la déconnexion.</span>}
+      </div>
     </div> : <Link className="button secondary" href="/#compte">Mon compte <span aria-hidden="true">↗</span></Link>}
   </nav></header>;
 }

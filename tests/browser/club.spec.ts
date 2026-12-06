@@ -95,6 +95,19 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await expect(guest.getByRole("heading", { name: "Club du jeudi" })).toBeVisible();
   await expect(guest.getByText("2 membres")).toBeVisible();
   await expect(guest.getByText("Inviter", { exact: false })).toHaveCount(0);
+  await guest.setViewportSize({ width: 320, height: 720 });
+  const accountMenu = guest.getByRole("button", { name: "Menu du compte" });
+  const mobileHeader = guest.getByRole("navigation", { name: "Navigation principale" });
+  await expect(mobileHeader.getByRole("combobox", { name: "Changer de groupe" })).toBeVisible();
+  await expect(mobileHeader.getByRole("link", { name: "Mon profil" })).toHaveCount(0);
+  expect((await mobileHeader.boundingBox())!.height).toBeLessThan(72);
+  expect(await guest.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await accountMenu.click();
+  await expect(mobileHeader.getByRole("link", { name: "Mon profil" })).toBeVisible();
+  await expect(mobileHeader.getByRole("button", { name: "Déconnexion" })).toBeVisible();
+  await testInfo.attach("menu mobile 320 px", { body: await guest.screenshot(), contentType: "image/png" });
+  await guest.keyboard.press("Escape");
+  await expect(accountMenu).toHaveAttribute("aria-expanded", "false");
   await guest.setViewportSize({ width: 390, height: 844 });
   const guestArt = guest.locator(".hero-art");
   await expect(guestArt).toBeVisible();
@@ -257,6 +270,7 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await expect(page.getByRole("heading", { name: "Statistiques" })).toBeVisible();
   await testInfo.attach("profil bureau", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
 
+  await accountMenu.click();
   await guest.getByRole("button", { name: "Déconnexion" }).click();
   await expect(guest.getByRole("button", { name: "Se connecter", exact: true })).toBeVisible();
   await guest.getByRole("button", { name: "Se connecter", exact: true }).click();
@@ -264,6 +278,7 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await guest.getByLabel("Mot de passe").fill(password);
   await guest.getByRole("button", { name: "Me connecter" }).click();
   await expect(guest.getByRole("link", { name: "Club du jeudi" })).toBeVisible();
+  await accountMenu.click();
   await guest.getByRole("link", { name: "Mon profil" }).click();
   await expect(guest.getByRole("heading", { name: "Mon profil", exact: true })).toBeVisible();
   const restDays = guest.locator(".profile-totals > div").filter({ hasText: "Jours de repos" }).locator("dd");
@@ -323,10 +338,12 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await guest.getByLabel("Nom du groupe").fill("Autre groupe");
   await guest.getByRole("button", { name: "Créer le groupe" }).click();
   await expect(guest.getByRole("heading", { name: "Autre groupe", exact: true })).toBeVisible();
+  await accountMenu.click();
   await guest.getByRole("link", { name: "Mon profil" }).click();
   await expect(restDays).toHaveText("0");
   await guest.getByRole("button", { name: "Retour", exact: true }).click();
   await expect(guest.getByRole("heading", { name: "Autre groupe", exact: true })).toBeVisible();
+  await accountMenu.click();
   await guest.getByRole("link", { name: "Mon profil" }).click();
   await guest.getByRole("navigation", { name: "Groupe des statistiques" }).getByRole("link", { name: "Club du jeudi" }).click();
   await expect(restDays).toHaveText("1");

@@ -263,11 +263,13 @@ button.day:focus-visible { outline-offset: 1px; }
 .profile-club { flex-wrap: wrap; }
 .profile-club-links { display: flex; flex-wrap: wrap; gap: 6px; }
 .profile-empty > p { margin-block: 10px 12px; }
-.checkin-dialog {
+.checkin-dialog, .release-dialog {
   width: min(660px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: clamp(24px, 6vw, 52px);
   color: var(--cream); text-align: center;
 }
-.checkin-dialog::backdrop { background: #101722bf; }
+.checkin-dialog::backdrop, .release-dialog::backdrop { background: #101722bf; }
+.release-dialog { width: min(460px, calc(100% - 32px)); border-top: 3px solid var(--orange); }
+.release-dialog strong { color: var(--orange); }
 .checkin-alert { background: #251724; border: 3px solid var(--red); box-shadow: 0 0 0 5px #3e222c, 7px 8px 0 #090e16; }
 .checkin-alert::backdrop {
   background: #0e0b15d9; box-shadow: inset 0 0 0 7px #a3344599;
@@ -281,7 +283,7 @@ button.day:focus-visible { outline-offset: 1px; }
   border: 2px solid var(--mint); image-rendering: pixelated;
 }
 .checkin-alert .checkin-dialog-art { border-color: var(--red); }
-.checkin-dialog p { margin: 18px 0 22px; line-height: 1.5; overflow-wrap: anywhere; }
+.checkin-dialog p, .release-dialog p { margin: 18px 0 22px; line-height: 1.5; overflow-wrap: anywhere; }
 .checkin-dialog .button { min-width: 110px; }
 .checkin-confetti { position: fixed; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; }
 .checkin-confetti span {

@@ -5,6 +5,11 @@ import pg from "pg";
 import { dayKey, offsetDay } from "../../lib/activity.ts";
 
 const password = "Sasa1234";
+const editAnnouncementKey = "sasaoupa:checkin-edit-announcement";
+
+async function skipEditAnnouncement(page: Page) {
+  await page.addInitScript((key) => localStorage.setItem(key, "seen"), editAnnouncementKey);
+}
 
 async function signup(page: Page, name: string, suffix: string) {
   await page.getByRole("complementary", { name: "Cookies" }).getByRole("button", { name: "Compris" }).click();
@@ -32,6 +37,7 @@ test("declarations, invitations and standings update across accounts", async ({
   page,
 }, testInfo) => {
   const suffix = randomUUID();
+  await skipEditAnnouncement(page);
   await trackCheckinAudio(page);
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Qui est la plus grosse Sasa ?" })).toBeVisible();
@@ -122,6 +128,7 @@ test("declarations, invitations and standings update across accounts", async ({
   const inviteUrl = await page.getByLabel("Lien d’invitation").inputValue();
 
   const guest = await browser.newPage();
+  await skipEditAnnouncement(guest);
   await trackCheckinAudio(guest);
   await guest.goto(inviteUrl);
   await signup(guest, "Rayan", suffix);
@@ -394,6 +401,7 @@ test("declarations, invitations and standings update across accounts", async ({
   await expect(guest.getByRole("heading", { name: "Club du jeudi" })).toBeVisible();
 
   const outsider = await browser.newPage();
+  await skipEditAnnouncement(outsider);
   await outsider.goto(inviteUrl);
   await signup(outsider, "Morgan", suffix);
   await expect(outsider.getByRole("button", { name: "Rejoindre le groupe" })).toBeVisible();
@@ -611,6 +619,7 @@ test("the public signup form confirms and reveals passwords on mobile", async ({
   page,
 }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await skipEditAnnouncement(page);
   await page.goto("/");
   await page.getByRole("complementary", { name: "Cookies" }).getByRole("button", { name: "Compris" }).click();
   await expect(page).toHaveTitle("Sasaoupa");
@@ -653,6 +662,7 @@ test("the public signup form confirms and reveals passwords on mobile", async ({
 });
 
 test("the cookie banner fits on mobile and remembers dismissal", async ({ page }, testInfo) => {
+  await skipEditAnnouncement(page);
   await page.goto("/");
   const banner = page.getByRole("complementary", { name: "Cookies" });
   await expect(banner).toContainText("Sasaoupa utilise des cookies pour te garder connecté.");
@@ -667,4 +677,39 @@ test("the cookie banner fits on mobile and remembers dismissal", async ({ page }
   expect(await page.evaluate(() => localStorage.getItem("sasaoupa:cookie-notice"))).toBe("seen");
   await page.reload();
   await expect(banner).toBeHidden();
+});
+
+test("the edit announcement lasts 48 hours and remembers dismissal", async ({ page }, testInfo) => {
+  const announcement = page.getByRole("dialog", { name: "Modifie tes entrées" });
+  const cookies = page.getByRole("complementary", { name: "Cookies" });
+  await page.clock.setFixedTime(new Date("2026-12-10T15:06:59+01:00"));
+  await page.goto("/");
+  await expect(cookies.getByRole("button", { name: "Compris" })).toBeVisible();
+  await expect(announcement).toBeHidden();
+
+  await page.clock.setFixedTime(new Date("2026-12-10T15:07:00+01:00"));
+  await page.reload();
+  await expect(announcement).toContainText("7 jours précédents");
+  await page.screenshot({ path: testInfo.outputPath("announcement-desktop.png") });
+  await page.setViewportSize({ width: 320, height: 720 });
+  await expect(announcement).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: testInfo.outputPath("announcement-mobile.png") });
+  await announcement.getByRole("button", { name: "Compris" }).click();
+  await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), editAnnouncementKey)).toBe("seen");
+  await page.reload();
+  await expect(cookies.getByRole("button", { name: "Compris" })).toBeVisible();
+  await expect(announcement).toBeHidden();
+
+  await page.evaluate((key) => localStorage.removeItem(key), editAnnouncementKey);
+  await page.clock.setFixedTime(new Date("2026-12-12T15:06:59+01:00"));
+  await page.reload();
+  await expect(announcement).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), editAnnouncementKey)).toBe("seen");
+
+  await page.evaluate((key) => localStorage.removeItem(key), editAnnouncementKey);
+  await page.clock.setFixedTime(new Date("2026-12-12T15:07:00+01:00"));
+  await page.reload();
+  await expect(cookies.getByRole("button", { name: "Compris" })).toBeVisible();
+  await expect(announcement).toBeHidden();
 });

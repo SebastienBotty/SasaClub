@@ -9,6 +9,7 @@ import type { ClubSummary } from "../../lib/clubs.ts";
 import { minimumPasswordLength } from "../../lib/password.ts";
 import { profileNameLimit } from "../../lib/profile.ts";
 import { CheckinEditAnnouncement } from "./checkin-edit-announcement";
+import { disableDevicePush } from "./notifications";
 
 function SignupPasswordField({ confirmation = false }: { confirmation?: boolean }) {
   const [visible, setVisible] = useState(false);
@@ -109,6 +110,7 @@ export function Header({ user, clubs = [], current }: HeaderProps) {
 
   async function signOut() {
     try {
+      await disableDevicePush().catch(() => {});
       const result = await authClient.signOut();
       if (result.error) {
         setError(true);

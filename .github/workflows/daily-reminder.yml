@@ -1,0 +1,30 @@
+name: Rappel Sasaoupa
+
+on:
+  schedule:
+    - cron: "0 20 * * *"
+      timezone: Europe/Brussels
+    - cron: "10 20 * * *"
+      timezone: Europe/Brussels
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency: daily-reminder
+
+jobs:
+  send:
+    if: ${{ vars.SASAOUPA_URL != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SASAOUPA_URL: ${{ vars.SASAOUPA_URL }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+    steps:
+      - name: Déclencher le rappel
+        run: |
+          test -n "$CRON_SECRET"
+          curl --request POST --fail-with-body --silent --show-error \
+            --max-time 65 --retry 2 --retry-delay 15 \
+            --header "Authorization: Bearer $CRON_SECRET" \
+            "${SASAOUPA_URL%/}/api/cron/reminders"

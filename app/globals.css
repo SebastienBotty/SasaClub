@@ -145,6 +145,7 @@ h3 { font: 700 .73rem var(--mono); letter-spacing: .075em; text-transform: upper
 .ranking-place { width: 1.5rem; color: var(--orange); font: 800 1.4rem/1 var(--display); text-align: center; }
 .ranking-list strong { min-width: 0; font-size: .9rem; overflow-wrap: anywhere; }
 .empty-ranking { color: var(--muted); font-size: .9rem; }
+.notification-copy { margin-block: 10px 12px; color: var(--muted); line-height: 1.45; }
 .member-profile-link { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; text-underline-offset: 3px; }
 .member-profile-link:hover { color: var(--orange); }
 .sasa-spotlight {

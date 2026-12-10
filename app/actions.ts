@@ -8,6 +8,8 @@ import { createClub, createInvite, isClubId, isInvite, joinClub, removeClubMembe
 import { canEditDay, dayKey, reasons } from "../lib/activity.ts";
 import type { RankDrop } from "../lib/rank-change.ts";
 import { parseCheckin } from "../lib/scoring.ts";
+import { deletePushDevice, notifyClub, pushPublicKey, savePushDevice } from "../lib/push.ts";
+import { parsePushSubscription, pushEndpoint } from "../lib/push-subscription.ts";
 
 export type ActionState = { error?: string; saved?: boolean } | null;
 export type CheckinNotice = { kind: "done" }
@@ -84,4 +86,31 @@ export async function checkinAction(clubId: unknown, day: unknown, _state: Check
   if (entry.status !== "missed") return { saved: true, notice: { kind: entry.status } };
   const { message, excused } = reasons[entry.reasonId];
   return { saved: true, notice: excused ? { kind: "excused", message } : { kind: "missed", message, rankDrop: saved.rankDrop } };
+}
+
+export async function registerPushAction(value: unknown) {
+  const user = await userId();
+  const device = parsePushSubscription(value);
+  if (!user || !device || !pushPublicKey()) return false;
+  await savePushDevice(user, device);
+  return true;
+}
+
+export async function unregisterPushAction(value: unknown) {
+  const user = await userId();
+  const endpoint = pushEndpoint(value);
+  if (!user || !endpoint) return false;
+  await deletePushDevice(user, endpoint);
+  return true;
+}
+
+type PushResult = Awaited<ReturnType<typeof notifyClub>> | null;
+
+export async function notifyClubAction(clubId: unknown, _state: PushResult, form: FormData): Promise<PushResult> {
+  const user = await userId();
+  const body = form.get("message");
+  if (!user || !isClubId(clubId) || typeof body !== "string" || !body.trim() || body.trim().length > 160) {
+    return { error: "Saisis un message de 1 à 160 caractères." };
+  }
+  return notifyClub(user, clubId, body.trim());
 }

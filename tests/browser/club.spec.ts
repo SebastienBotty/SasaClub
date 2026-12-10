@@ -570,6 +570,16 @@ test("declarations, invitations and standings update across accounts", async ({
   await expect(guest.getByRole("heading", { name: "Page introuvable" })).toBeVisible();
   await page.getByRole("link", { name: "Gérer le groupe" }).click();
   await expect(page.getByRole("heading", { name: "Gérer le groupe" })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("gestion-bureau.png"), fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  await page.screenshot({ path: testInfo.outputPath("gestion-mobile.png"), fullPage: true });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  if (process.env.VAPID_PUBLIC_KEY) {
+    await page.getByLabel("Message", { exact: true }).fill("Point sur le groupe");
+    await page.getByRole("button", { name: "Envoyer au groupe" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Aucun appareil joignable" })).toBeVisible();
+  }
   await page.getByLabel("Nouveau nom du groupe").fill("Club renommé");
   await page.getByRole("button", { name: "Renommer le groupe" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Groupe renommé." })).toBeVisible();
@@ -714,6 +724,20 @@ test("the cookie banner fits on mobile and remembers dismissal", async ({ page }
   expect(await page.evaluate(() => localStorage.getItem("sasaoupa:cookie-notice"))).toBe("seen");
   await page.reload();
   await expect(banner).toBeHidden();
+});
+
+test("the app exposes its PWA manifest and starts a service worker", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("link[rel=manifest]")).toHaveAttribute("href", "/manifest.webmanifest");
+  const response = await page.request.get("/manifest.webmanifest");
+  expect(response.ok()).toBe(true);
+  const manifest = await response.json();
+  expect(manifest.display).toBe("standalone");
+  for (const icon of manifest.icons) expect((await page.request.get(icon.src)).ok()).toBe(true);
+  await expect.poll(() => page.evaluate(async () =>
+    (await navigator.serviceWorker.getRegistration())?.active?.scriptURL,
+  )).toMatch(/\/sw\.js$/);
+  expect((await page.request.post("/api/cron/reminders")).status()).toBe(401);
 });
 
 test("the edit announcement only opens for signed-in users during the 48-hour window", async ({ page }, testInfo) => {

@@ -117,3 +117,14 @@ BEGIN
   END IF;
 END
 $$;
+ALTER TABLE clubs ADD COLUMN IF NOT EXISTS last_notification_at timestamptz;
+
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+  endpoint text PRIMARY KEY,
+  user_id text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+  p256dh text NOT NULL,
+  auth text NOT NULL,
+  last_reminder date
+);
+CREATE INDEX IF NOT EXISTS push_subscriptions_user ON push_subscriptions (user_id);
+ALTER TABLE push_subscriptions ADD COLUMN IF NOT EXISTS reminder_claimed_at timestamptz;

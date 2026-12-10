@@ -29,6 +29,20 @@ npm run dev
 3. Ajoute `BETTER_AUTH_SECRET` et `BETTER_AUTH_URL` aux variables d’environnement de production. Utilise un secret propre à la production et l’URL HTTPS publique exacte du projet.
 4. Initialise ou mets à jour le schéma avec `npm run db:setup` dans un environnement contenant ces trois variables de production, puis déploie. Pour tester une Preview, donne-lui sa propre base, son secret et son URL.
 
+## PWA et notifications
+
+- Sur iPhone, ouvre Sasaoupa dans Safari, touche **Partager**, puis **Sur l’écran d’accueil**. Ouvre l’app depuis son icône. Sur Android, utilise **Installer l’application** dans le menu du navigateur.
+- Dans **Mon profil**, active les notifications sur chaque appareil souhaité. La déconnexion retire l’abonnement de cet appareil. Sur la page **Gérer le groupe**, le propriétaire peut envoyer un message aux membres abonnés.
+- Le rappel est programmé à 20 h, heure de Bruxelles, été comme hiver. Il concerne les personnes qui ont activé les notifications et dont la journée reste à déclarer. GitHub Actions et le téléphone peuvent retarder la réception.
+
+Pour activer l’envoi en production, lance `npm run db:setup` sur Neon et ajoute ces variables dans Vercel :
+
+- `VAPID_PUBLIC_KEY` et `VAPID_PRIVATE_KEY`, générées ensemble une seule fois avec `npx web-push generate-vapid-keys`. Garde la même paire lors des déploiements suivants.
+- `VAPID_SUBJECT`, un contact au format `mailto:adresse@example.com`.
+- `CRON_SECRET`, une valeur aléatoire générée comme `BETTER_AUTH_SECRET`.
+
+Dans les réglages GitHub Actions du dépôt, ajoute `SASAOUPA_URL` comme variable avec l’URL publique HTTPS de production, et le même `CRON_SECRET` comme secret. Le workflow **Rappel Sasaoupa** s’exécute depuis la branche par défaut, sans dépendre de l’offre Cron Vercel. Un passage de secours à 20 h 10 reprend les envois en attente. Il peut aussi être déclenché manuellement après 20 h pour vérifier l’envoi du jour.
+
 ## Règles
 
 - Chaque compte a une déclaration par jour, visible dans ses groupes. Pour corriger les sept jours précédents, clique sur ta case dans le calendrier. Les jours suivent le fuseau de Bruxelles.

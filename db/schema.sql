@@ -54,3 +54,66 @@ BEGIN
   END IF;
 END
 $$;
+
+ALTER TABLE club_members ADD COLUMN IF NOT EXISTS joined_on date;
+UPDATE club_members AS member
+SET joined_on = CASE WHEN club.owner_id = member.user_id THEN (club.created_at AT TIME ZONE 'Europe/Brussels')::date
+  ELSE COALESCE((SELECT min(day) FROM checkins WHERE club_id = member.club_id AND user_id = member.user_id),
+    (now() AT TIME ZONE 'Europe/Brussels')::date) END
+FROM clubs AS club
+WHERE club.id = member.club_id AND member.joined_on IS NULL;
+ALTER TABLE club_members ALTER COLUMN joined_on SET DEFAULT ((now() AT TIME ZONE 'Europe/Brussels')::date);
+ALTER TABLE club_members ALTER COLUMN joined_on SET NOT NULL;
+
+CREATE TABLE IF NOT EXISTS club_exclusions (
+  club_id uuid NOT NULL REFERENCES clubs(id) ON DELETE CASCADE,
+  user_id text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+  excluded_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (club_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS user_checkins (
+  user_id text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+  day date NOT NULL,
+  status text NOT NULL,
+  muscles text[] NOT NULL,
+  reason text,
+  points integer NOT NULL,
+  comment text CHECK (char_length(comment) <= 500),
+  PRIMARY KEY (user_id, day),
+  CHECK (
+    (status = 'done' AND cardinality(muscles) > 0 AND reason IS NULL AND points = 0) OR
+    (status = 'rest' AND cardinality(muscles) = 0 AND reason IS NULL AND points = 0) OR
+    (status = 'missed' AND cardinality(muscles) = 0 AND reason IS NOT NULL AND points <= 0)
+  )
+);
+
+INSERT INTO user_checkins (user_id, day, status, muscles, reason, points)
+SELECT DISTINCT ON (user_id, day) user_id, day, status, muscles, reason, points
+FROM checkins
+ORDER BY user_id, day, CASE WHEN status = 'done' THEN 0 WHEN status = 'rest' THEN 1 WHEN points = 0 THEN 2 ELSE 3 END, club_id
+ON CONFLICT DO NOTHING;
+
+-- Keep declarations from the previous app release during rollout.
+CREATE OR REPLACE FUNCTION sync_legacy_checkin() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  INSERT INTO user_checkins (user_id, day, status, muscles, reason, points)
+  VALUES (NEW.user_id, NEW.day, NEW.status, NEW.muscles, NEW.reason, NEW.points)
+  ON CONFLICT (user_id, day) DO UPDATE SET status = EXCLUDED.status, muscles = EXCLUDED.muscles,
+    reason = EXCLUDED.reason, points = EXCLUDED.points;
+  RETURN NEW;
+END
+$$;
+CREATE OR REPLACE TRIGGER sync_legacy_checkin AFTER INSERT OR UPDATE ON checkins
+FOR EACH ROW EXECUTE FUNCTION sync_legacy_checkin();
+
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'checkins'::regclass
+      AND conname = 'checkins_club_id_user_id_fkey') THEN
+    ALTER TABLE checkins DROP CONSTRAINT checkins_club_id_user_id_fkey,
+      ADD FOREIGN KEY (club_id) REFERENCES clubs(id) ON DELETE CASCADE,
+      ADD FOREIGN KEY (user_id) REFERENCES "user"(id) ON DELETE CASCADE;
+  END IF;
+END
+$$;

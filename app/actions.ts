@@ -11,6 +11,7 @@ import { parseCheckin } from "../lib/scoring.ts";
 
 export type ActionState = { error?: string; saved?: boolean } | null;
 export type CheckinNotice = { kind: "done" }
+  | { kind: "rest" }
   | { kind: "excused"; message: string }
   | { kind: "missed"; message: string; rankDrop: RankDrop | null };
 export type CheckinState = (NonNullable<ActionState> & { notice?: CheckinNotice }) | null;
@@ -60,10 +61,7 @@ export async function checkinAction(clubId: unknown, _state: CheckinState, form:
   if (!saved) return { error: "Tu dois faire partie du groupe pour déclarer ta journée." };
   revalidatePath("/g/" + clubId);
   revalidatePath(memberProfilePath(clubId, user));
-  if (entry.status === "done") return { saved: true, notice: { kind: "done" } };
-  if (entry.status === "missed") {
-    const { message, excused } = reasons[entry.reasonId];
-    return { saved: true, notice: excused ? { kind: "excused", message } : { kind: "missed", message, rankDrop: saved.rankDrop } };
-  }
-  return { saved: true };
+  if (entry.status !== "missed") return { saved: true, notice: { kind: entry.status } };
+  const { message, excused } = reasons[entry.reasonId];
+  return { saved: true, notice: excused ? { kind: "excused", message } : { kind: "missed", message, rankDrop: saved.rankDrop } };
 }

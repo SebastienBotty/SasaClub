@@ -56,39 +56,36 @@ export function CheckinEffects({ notice, dismiss }: {
   notice: CheckinNotice;
   dismiss: () => void;
 }) {
-  if (notice.kind === "done") {
-    return <div className="checkin-confetti" aria-hidden="true">
-      {Array.from({ length: 28 }, (_, index) => <span key={index} style={{
-        left: `${(index * 37 + 3) % 100}%`,
-        backgroundColor: confettiColors[index % confettiColors.length],
-        animationDelay: `${index % 7 * 78}ms`,
-        "--drift": `${(index % 2 ? 1 : -1) * (18 + index * 3)}px`,
-      } as CSSProperties} />)}
-    </div>;
-  }
-  return <MissedDialog notice={notice} dismiss={dismiss} />;
-}
-
-function MissedDialog({ notice, dismiss }: {
-  notice: Exclude<CheckinNotice, { kind: "done" }>;
-  dismiss: () => void;
-}) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const element = dialog.current;
     if (element && !element.open) element.showModal();
   }, []);
 
-  const excused = notice.kind === "excused";
+  const alert = notice.kind === "missed";
+  const congratulates = notice.kind === "done" || notice.kind === "rest";
+  const variant = alert ? " checkin-alert" : congratulates ? " checkin-celebration" : "";
+  const title = { done: "Séance terminée !", rest: "Repos bien mérité !", excused: "Séance manquée excusée", missed: "TU ES UNE SASA" }[notice.kind];
+  const message = notice.kind === "done" ? "Bien joué, ta séance est enregistrée."
+    : notice.kind === "rest" ? "Bien joué, le repos fait partie de l’entraînement." : notice.message;
   const rankDrop = notice.kind === "missed" ? notice.rankDrop : null;
   const place = (rank: number) => rank === 1 ? "1ʳᵉ" : `${rank}ᵉ`;
-  return <dialog className={excused ? "panel checkin-dialog" : "panel checkin-dialog checkin-alert"}
-    ref={dialog} onClose={dismiss} role={excused ? "dialog" : "alertdialog"}
+  return <dialog className={`panel checkin-dialog${variant}`} ref={dialog} onClose={dismiss} role={alert ? "alertdialog" : "dialog"}
     aria-labelledby="checkin-dialog-title" aria-describedby={rankDrop ? "checkin-dialog-message checkin-rank-drop" : "checkin-dialog-message"}>
-    <h2 id="checkin-dialog-title">{excused ? "Séance manquée excusée" : "TU ES UNE SASA"}</h2>
-    {!excused && <img className="checkin-alert-art" src="/arcade-sasa-point.webp" width={640} height={448}
+    {notice.kind === "done" && <div className="checkin-confetti" aria-hidden="true">
+      {Array.from({ length: 28 }, (_, index) => <span key={index} style={{
+        left: `${(index * 37 + 3) % 100}%`,
+        backgroundColor: confettiColors[index % confettiColors.length],
+        animationDelay: `${index % 7 * 78}ms`,
+        "--drift": `${(index % 2 ? 1 : -1) * (18 + index * 3)}px`,
+      } as CSSProperties} />)}
+    </div>}
+    <h2 id="checkin-dialog-title">{title}</h2>
+    {alert && <img className="checkin-dialog-art" src="/arcade-sasa-point.webp" width={640} height={448}
       alt="Le personnage SASA pointe du doigt vers toi." />}
-    <p id="checkin-dialog-message">{notice.message}</p>
+    {congratulates && <img className="checkin-dialog-art" src="/arcade-boss.webp" width={640} height={448}
+      alt="Tié le boss ! Le personnage sourit et lève le pouce." />}
+    <p id="checkin-dialog-message">{message}</p>
     {rankDrop && <p id="checkin-rank-drop">Tu passes de la {place(rankDrop.previousPlace)} à la {place(rankDrop.place)} place du mois, derrière <strong>{rankDrop.behind}</strong>.</p>}
     <button className="button secondary" onClick={() => dialog.current?.close()}>Fermer</button>
   </dialog>;

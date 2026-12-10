@@ -84,7 +84,9 @@ export function CheckinForm({ clubId, entry }: { clubId: string; entry?: Checkin
       if (result?.notice) {
         confirmed = true;
         setNotice(result.notice);
-        if (result.notice.kind !== "excused") void playCheckinSound(preparedSound, result.notice.kind);
+        if (result.notice.kind === "done" || result.notice.kind === "missed") {
+          void playCheckinSound(preparedSound, result.notice.kind);
+        }
       }
       return result;
     } finally {
@@ -94,11 +96,6 @@ export function CheckinForm({ clubId, entry }: { clubId: string; entry?: Checkin
   const status = answer === "yes" ? "done" : answer === "no" && rest ? rest === "yes" ? "rest" : "missed" : "";
 
   useEffect(() => () => stopCheckinSound(sound.current), []);
-  useEffect(() => {
-    if (notice?.kind !== "done") return;
-    const timer = window.setTimeout(() => setNotice(null), 2900);
-    return () => window.clearTimeout(timer);
-  }, [notice]);
 
   return <section className="panel checkin" id="declaration" tabIndex={-1}>
     <div className="section-title"><span className="section-icon" aria-hidden="true">✓</span><h2>Ma journée</h2></div>

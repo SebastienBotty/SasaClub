@@ -266,10 +266,13 @@ button.day:focus-visible { outline-offset: 1px; }
   animation: alert-pulse 1.4s ease-in-out 7;
 }
 .checkin-alert h2 { color: #ff9a94; font-size: clamp(3rem, 9vw, 6rem); line-height: .87; }
-.checkin-alert-art {
+.checkin-celebration { border-color: var(--mint); }
+.checkin-celebration h2 { color: var(--mint); font-size: clamp(2.2rem, 7vw, 4.2rem); }
+.checkin-dialog-art {
   display: block; width: min(100%, 300px, 42dvh); height: auto; margin: 16px auto 0;
-  border: 2px solid var(--red); image-rendering: pixelated;
+  border: 2px solid var(--mint); image-rendering: pixelated;
 }
+.checkin-alert .checkin-dialog-art { border-color: var(--red); }
 .checkin-dialog p { margin: 18px 0 22px; line-height: 1.5; overflow-wrap: anywhere; }
 .checkin-dialog .button { min-width: 110px; }
 .checkin-confetti { position: fixed; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; }

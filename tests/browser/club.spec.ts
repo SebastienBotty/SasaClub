@@ -25,12 +25,18 @@ async function trackCheckinAudio(page: Page) {
   });
 }
 
-test("declarations, invitations and standings update across accounts", async ({ browser, page }, testInfo) => {
+test("declarations, invitations and standings update across accounts", async ({
+  browser,
+  page,
+}, testInfo) => {
   const suffix = randomUUID();
   await trackCheckinAudio(page);
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Qui est la plus grosse Sasa ?" })).toBeVisible();
-  await testInfo.attach("accueil bureau", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
+  await testInfo.attach("accueil bureau", {
+    body: await page.screenshot({ fullPage: true }),
+    contentType: "image/png",
+  });
   await signup(page, "Camille", suffix);
   await expect(page.getByRole("heading", { name: "Mes groupes" })).toBeVisible();
   await page.getByRole("link", { name: "Mon profil" }).click();
@@ -56,30 +62,55 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await page.getByRole("checkbox", { name: "Dos", exact: true }).check();
   await page.getByRole("checkbox", { name: "Biceps", exact: true }).check();
   const [successAudio] = await Promise.all([
-    page.waitForResponse((response) => response.url().endsWith("/audios/updatepelgo-success-221935.mp3")),
+    page.waitForResponse((response) =>
+      response.url().endsWith("/audios/updatepelgo-success-221935.mp3"),
+    ),
     page.getByRole("button", { name: "Enregistrer", exact: true }).click(),
   ]);
   expect(successAudio.ok()).toBe(true);
+  const workoutDialog = page.getByRole("dialog", { name: "Séance terminée !" });
+  await expect(workoutDialog).toContainText("Bien joué, ta séance est enregistrée.");
+  await expect(workoutDialog.getByRole("img", { name: /Tié le boss/ })).toHaveJSProperty(
+    "naturalWidth",
+    640,
+  );
+  await expect(workoutDialog.locator(".checkin-confetti")).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => Reflect.get(window, "checkinAudioDurations")))
+    .toHaveLength(1);
+  expect(await page.evaluate(() => Reflect.get(window, "checkinAudioDurations")[0])).toBeCloseTo(
+    2.1,
+    1,
+  );
+  await testInfo.attach("séance terminée", {
+    body: await page.screenshot(),
+    contentType: "image/png",
+  });
+  await workoutDialog.getByRole("button", { name: "Fermer" }).click();
   await expect(page.getByText("Journée enregistrée.")).toBeVisible();
-  await expect(page.locator(".checkin-confetti")).toBeVisible();
-  await expect.poll(() => page.evaluate(() => Reflect.get(window, "checkinAudioDurations"))).toHaveLength(1);
-  expect(await page.evaluate(() => Reflect.get(window, "checkinAudioDurations")[0])).toBeCloseTo(2.1, 1);
   const chadList = page.getByRole("list", { name: "Classement mensuel" });
   const rankings = page.getByRole("region", { name: "Classement mensuel" });
   const sasa = page.getByRole("region", { name: "Plus grosse Sasa" });
   const streaks = page.getByRole("list", { name: "Séances consécutives" });
-  await expect(chadList.getByRole("listitem").filter({ hasText: "Camille" }).locator(".ranking-counts")).toHaveText("0 dodge - 1 séance");
+  await expect(
+    chadList.getByRole("listitem").filter({ hasText: "Camille" }).locator(".ranking-counts"),
+  ).toHaveText("0 dodge - 1 séance");
   await expect(rankings).not.toContainText(/\b(?:points?|pts?)\b/i);
   await expect(rankings.getByRole("button", { name: /Semaine|Mois/ })).toHaveCount(0);
   const done = page.getByRole("button", { name: /Camille.*Séance faite.*Dos, Biceps/ });
   await done.hover();
   await expect(page.locator(".calendar-detail")).toContainText("Dos, Biceps");
   await page.getByText("Filtrer par muscle", { exact: true }).click();
-  const bicepsFilter = page.getByRole("group", { name: "Muscles à mettre en évidence" }).getByRole("checkbox", { name: "Biceps", exact: true });
+  const bicepsFilter = page
+    .getByRole("group", { name: "Muscles à mettre en évidence" })
+    .getByRole("checkbox", { name: "Biceps", exact: true });
   await bicepsFilter.check();
   await expect(done).toHaveAccessibleName(/Correspond au filtre/);
   await expect(done).toHaveCSS("border-image-source", /rgb\(232, 133, 255\)/);
-  await testInfo.attach("filtre par muscle bureau", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
+  await testInfo.attach("filtre par muscle bureau", {
+    body: await page.screenshot({ fullPage: true }),
+    contentType: "image/png",
+  });
   await bicepsFilter.uncheck();
   await page.getByText("Filtrer par muscle", { exact: true }).click();
 
@@ -106,7 +137,10 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await accountMenu.click();
   await expect(mobileHeader.getByRole("link", { name: "Mon profil" })).toBeVisible();
   await expect(mobileHeader.getByRole("button", { name: "Déconnexion" })).toBeVisible();
-  await testInfo.attach("menu mobile 320 px", { body: await guest.screenshot(), contentType: "image/png" });
+  await testInfo.attach("menu mobile 320 px", {
+    body: await guest.screenshot(),
+    contentType: "image/png",
+  });
   await guest.keyboard.press("Escape");
   await expect(accountMenu).toHaveAttribute("aria-expanded", "false");
   await guest.setViewportSize({ width: 390, height: 844 });
@@ -118,10 +152,17 @@ test("declarations, invitations and standings update across accounts", async ({ 
   expect(await guest.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   await guest.getByRole("radio", { name: "Non", exact: true }).check();
   await guest.getByRole("radio", { name: "Non, séance manquée" }).check();
-  const reasonSelect = guest.getByRole("combobox", { name: "Pourquoi la séance a-t-elle été manquée ?" });
+  const reasonSelect = guest.getByRole("combobox", {
+    name: "Pourquoi la séance a-t-elle été manquée ?",
+  });
   await expect(reasonSelect.getByRole("option")).toHaveText([
-    "Choisir une raison", "Manque de temps", "Fatigue", "Imprévu",
-    "Lendemain de soirée", "Déplacement", "Aucune des raisons citées",
+    "Choisir une raison",
+    "Manque de temps",
+    "Fatigue",
+    "Imprévu",
+    "Lendemain de soirée",
+    "Déplacement",
+    "Aucune des raisons citées",
   ]);
   await reasonSelect.selectOption("autre");
   await guest.getByLabel("Précision (facultative)").fill("Déplacement");
@@ -132,18 +173,28 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await expect(alertArt).toBeVisible();
   await expect(alertArt).toHaveJSProperty("naturalWidth", 640);
   await expect(alert).toContainText("Not my business, t'es une sasa");
-  await expect.poll(() => guest.evaluate(() => Reflect.get(window, "checkinAudioDurations"))).toEqual([10]);
-  await testInfo.attach("alerte SASA mobile", { body: await guest.screenshot(), contentType: "image/png" });
+  await expect
+    .poll(() => guest.evaluate(() => Reflect.get(window, "checkinAudioDurations")))
+    .toEqual([10]);
+  await testInfo.attach("alerte SASA mobile", {
+    body: await guest.screenshot(),
+    contentType: "image/png",
+  });
   await alert.getByRole("button", { name: "Fermer" }).click();
   await expect(alert).toHaveCount(0);
-  await expect(guest.getByRole("button", { name: /Rayan.*Séance manquée.*Déplacement/ })).toHaveCount(1);
+  await expect(
+    guest.getByRole("button", { name: /Rayan.*Séance manquée.*Déplacement/ }),
+  ).toHaveCount(1);
   await guest.reload();
   await expect(guest.getByRole("radio", { name: "Non, séance manquée" })).toBeChecked();
   await expect(reasonSelect).toHaveValue("autre");
   await expect(guest.getByLabel("Précision (facultative)")).toHaveValue("Déplacement");
   await guest.getByRole("button", { name: /Rayan.*Séance manquée.*Déplacement/ }).click();
   await expect(guest.locator(".calendar-detail")).toContainText("Déplacement");
-  await testInfo.attach("groupe mobile", { body: await guest.screenshot({ fullPage: true }), contentType: "image/png" });
+  await testInfo.attach("groupe mobile", {
+    body: await guest.screenshot({ fullPage: true }),
+    contentType: "image/png",
+  });
   await guest.getByText("Filtrer par muscle", { exact: true }).click();
   const muscleFilter = guest.getByRole("group", { name: "Muscles à mettre en évidence" });
   const guestDone = guest.getByRole("button", { name: /Camille.*Séance faite.*Dos, Biceps/ });
@@ -156,11 +207,17 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await expect(guestDone).toHaveAccessibleName(/Correspond au filtre/);
   const mobileBicepsFilter = muscleFilter.getByRole("checkbox", { name: "Biceps", exact: true });
   await mobileBicepsFilter.check();
-  await expect(guestDone).toHaveCSS("border-image-source", /rgb\(87, 199, 255\).*rgb\(232, 133, 255\)/);
+  await expect(guestDone).toHaveCSS(
+    "border-image-source",
+    /rgb\(87, 199, 255\).*rgb\(232, 133, 255\)/,
+  );
   await expect(guestMissed).toHaveCSS("opacity", "0.35");
   await expect(guestMissed).toHaveCSS("border-image-source", "none");
   expect(await guest.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
-  await testInfo.attach("filtre par muscle mobile", { body: await guest.screenshot({ fullPage: true }), contentType: "image/png" });
+  await testInfo.attach("filtre par muscle mobile", {
+    body: await guest.screenshot({ fullPage: true }),
+    contentType: "image/png",
+  });
 
   const expandCalendar = guest.getByRole("button", { name: "Agrandir le calendrier" });
   const fullscreenCalendar = guest.getByRole("dialog", { name: "Activité du groupe" });
@@ -175,10 +232,16 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await expect(calendarScroll).toHaveJSProperty("scrollLeft", scrollPosition);
   await expect(dosFilter).toBeChecked();
   await expect(guestDone).toHaveAccessibleName(/Correspond au filtre/);
-  await testInfo.attach("calendrier plein écran", { body: await guest.screenshot(), contentType: "image/png" });
+  await testInfo.attach("calendrier plein écran", {
+    body: await guest.screenshot(),
+    contentType: "image/png",
+  });
   await guest.setViewportSize({ width: 844, height: 390 });
   expect(await fullscreenCalendar.boundingBox()).toEqual({ x: 0, y: 0, width: 844, height: 390 });
-  await testInfo.attach("calendrier plein écran paysage", { body: await guest.screenshot(), contentType: "image/png" });
+  await testInfo.attach("calendrier plein écran paysage", {
+    body: await guest.screenshot(),
+    contentType: "image/png",
+  });
   await guest.setViewportSize({ width: 390, height: 844 });
   await fullscreenCalendar.getByRole("button", { name: "Fermer" }).click();
   await expect(fullscreenCalendar).toHaveCount(0);
@@ -199,11 +262,16 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await expect(guestSasa.locator(".ranking-counts")).toHaveText("1 dodge - 0 séance");
 
   await guest.emulateMedia({ reducedMotion: "reduce" });
-  for (const [reason, message] of [["temps", "On a toujours le temps. Excuse bidon"], ["imprevu", "Bah trouve un autre moment pour le faire?"]]) {
+  for (const [reason, message] of [
+    ["temps", "On a toujours le temps. Excuse bidon"],
+    ["imprevu", "Bah trouve un autre moment pour le faire?"],
+  ]) {
     await reasonSelect.selectOption(reason);
     await guest.getByRole("button", { name: "Mettre à jour" }).click();
     await expect(alert).toContainText(message);
-    expect(await alert.evaluate((element) => getComputedStyle(element, "::backdrop").animationName)).toBe("none");
+    expect(
+      await alert.evaluate((element) => getComputedStyle(element, "::backdrop").animationName),
+    ).toBe("none");
     await guest.keyboard.press("Escape");
     await expect(alert).toHaveCount(0);
   }
@@ -213,49 +281,111 @@ test("declarations, invitations and standings update across accounts", async ({ 
   guest.on("request", (request) => {
     if (request.url().endsWith("/audios/sasa-alert.wav")) excusedSirenRequests += 1;
   });
-  for (const [reason, message] of [["lendemain_soiree", "Les lendemain c'est compliqué tqt on t'en veut pas"],
-    ["deplacement", "On peut pas t'en vouloir si t'es pas chez toi"]]) {
+  for (const [reason, message] of [
+    ["lendemain_soiree", "Les lendemains c'est compliqué tqt on t'en veut pas"],
+    ["deplacement", "On peut pas t'en vouloir si t'es pas chez toi"],
+  ]) {
     await reasonSelect.selectOption(reason);
     await guest.getByRole("button", { name: "Mettre à jour" }).click();
     await expect(excusedDialog).toContainText(message);
     await expect(excusedDialog.getByRole("img")).toHaveCount(0);
     await expect(alert).toHaveCount(0);
-    expect(await excusedDialog.evaluate((element) => getComputedStyle(element, "::backdrop").animationName)).toBe("none");
-    await testInfo.attach(`modale excusée ${reason}`, { body: await guest.screenshot(), contentType: "image/png" });
+    expect(
+      await excusedDialog.evaluate(
+        (element) => getComputedStyle(element, "::backdrop").animationName,
+      ),
+    ).toBe("none");
+    await testInfo.attach(`modale excusée ${reason}`, {
+      body: await guest.screenshot(),
+      contentType: "image/png",
+    });
     await excusedDialog.getByRole("button", { name: "Fermer" }).click();
     await expect(excusedDialog).toHaveCount(0);
   }
   expect(excusedSirenRequests).toBe(0);
-  const excusedDay = guest.getByRole("button", { name: /Rayan.*Séance manquée excusée.*Déplacement/ });
+  const excusedDay = guest.getByRole("button", {
+    name: /Rayan.*Séance manquée excusée.*Déplacement/,
+  });
   await expect(excusedDay).toHaveClass("day excused");
   await expect(guestSasa).toContainText("Aucun dodge ce mois-ci.");
   await excusedDay.click();
   await expect(guest.locator(".calendar-detail")).toContainText("Déplacement");
-  await testInfo.attach("séance manquée excusée", { body: await guest.screenshot({ fullPage: true }), contentType: "image/png" });
+  await testInfo.attach("séance manquée excusée", {
+    body: await guest.screenshot({ fullPage: true }),
+    contentType: "image/png",
+  });
 
+  const restAudioRequests: string[] = [];
+  guest.on("request", (request) => {
+    if (new URL(request.url()).pathname.startsWith("/audios/"))
+      restAudioRequests.push(request.url());
+  });
   await guest.getByRole("radio", { name: "Oui, repos" }).check();
   await guest.getByRole("button", { name: "Mettre à jour" }).click();
+  const restDialog = guest.getByRole("dialog", { name: "Repos bien mérité !" });
+  await expect(restDialog).toContainText("Bien joué, le repos fait partie de l’entraînement.");
+  await expect(restDialog.getByRole("img", { name: /Tié le boss/ })).toHaveJSProperty(
+    "naturalWidth",
+    640,
+  );
+  expect(restAudioRequests).toEqual([]);
+  await testInfo.attach("repos bien mérité", {
+    body: await guest.screenshot(),
+    contentType: "image/png",
+  });
+  await guest.keyboard.press("Escape");
+  await expect(restDialog).toHaveCount(0);
   await expect(guest.getByRole("button", { name: /Rayan.*Jour de repos/ })).toHaveCount(1);
   await expect(alert).toHaveCount(0);
   await expect(guest.getByRole("button", { name: /Rayan.*Séance manquée/ })).toHaveCount(0);
-  await expect(guest.getByRole("list", { name: "Classement mensuel" }).getByRole("listitem")
-    .filter({ hasText: "Rayan" }).locator(".ranking-counts")).toHaveText("0 dodge - 0 séance");
+  await expect(
+    guest
+      .getByRole("list", { name: "Classement mensuel" })
+      .getByRole("listitem")
+      .filter({ hasText: "Rayan" })
+      .locator(".ranking-counts"),
+  ).toHaveText("0 dodge - 0 séance");
 
-  await guest.locator(".calendar-members").getByRole("link", { name: "Camille", exact: true }).click();
+  await guest
+    .locator(".calendar-members")
+    .getByRole("link", { name: "Camille", exact: true })
+    .click();
   await expect(guest.getByRole("heading", { name: "Camille" })).toBeVisible();
   const memberProfileUrl = guest.url();
   await expect(guest.getByRole("heading", { name: "Calendrier des séances" })).toBeVisible();
-  await expect(guest.locator(".profile-totals > div").filter({ hasText: "Séances effectuées" }).locator("dd")).toHaveText("1");
-  await expect(guest.locator(".profile-totals > div").filter({ hasText: "Séances consécutives" }).locator("dd")).toContainText("1");
-  await expect(guest.locator(".profile-totals > div").filter({ hasText: "Séances manquées" }).locator("dd")).toContainText("0 dodge");
+  await expect(
+    guest.locator(".profile-totals > div").filter({ hasText: "Séances effectuées" }).locator("dd"),
+  ).toHaveText("1");
+  await expect(
+    guest
+      .locator(".profile-totals > div")
+      .filter({ hasText: "Séances consécutives" })
+      .locator("dd"),
+  ).toContainText("1");
+  await expect(
+    guest.locator(".profile-totals > div").filter({ hasText: "Séances manquées" }).locator("dd"),
+  ).toContainText("0 dodge");
   const muscleStats = guest.getByRole("list", { name: "Séances par muscle" });
-  await expect(muscleStats.getByRole("listitem").filter({ has: guest.getByText("Dos", { exact: true }) }).locator("strong")).toHaveText("1");
-  await expect(muscleStats.getByRole("listitem").filter({ has: guest.getByText("Pectoraux", { exact: true }) }).locator("strong")).toHaveText("0");
+  await expect(
+    muscleStats
+      .getByRole("listitem")
+      .filter({ has: guest.getByText("Dos", { exact: true }) })
+      .locator("strong"),
+  ).toHaveText("1");
+  await expect(
+    muscleStats
+      .getByRole("listitem")
+      .filter({ has: guest.getByText("Pectoraux", { exact: true }) })
+      .locator("strong"),
+  ).toHaveText("0");
   await guest.getByRole("button", { name: /Camille.*Séance faite.*Dos, Biceps/ }).click();
   await expect(guest.locator(".calendar-detail")).toContainText("Dos, Biceps");
   await expect(guest.getByRole("button", { name: /Rayan.*Jour de repos/ })).toHaveCount(0);
   expect(await guest.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
-  await testInfo.attach("profil mobile", { body: await guest.screenshot({ fullPage: true }), contentType: "image/png" });
+  await testInfo.attach("profil mobile", {
+    body: await guest.screenshot({ fullPage: true }),
+    contentType: "image/png",
+  });
   await guest.getByRole("link", { name: "Retour au groupe" }).click();
   await expect(guest.getByRole("heading", { name: "Club du jeudi" })).toBeVisible();
 
@@ -284,7 +414,9 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await expect(streakPlaces).toContainText(["Camille", "Morgan", "Rayan"]);
   await expect(streakPlaces.first().locator(".ranking-counts")).toHaveText("1 séance");
   const [checkinBounds, rankingBounds, sasaBounds, streakBounds] = await Promise.all([
-    page.locator("#declaration").boundingBox(), rankings.boundingBox(), sasa.boundingBox(),
+    page.locator("#declaration").boundingBox(),
+    rankings.boundingBox(),
+    sasa.boundingBox(),
     page.getByRole("region", { name: "Séances consécutives" }).boundingBox(),
   ]);
   expect(rankingBounds?.y).toBe(checkinBounds?.y);
@@ -293,11 +425,17 @@ test("declarations, invitations and standings update across accounts", async ({ 
   expect(streakBounds?.y).toBe(sasaBounds?.y);
   expect(streakBounds!.x).toBeGreaterThan(sasaBounds!.x);
   await expect(page.getByLabel("Année de l’activité")).toHaveValue(dayKey().slice(0, 4));
-  await testInfo.attach("groupe bureau", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
+  await testInfo.attach("groupe bureau", {
+    body: await page.screenshot({ fullPage: true }),
+    contentType: "image/png",
+  });
   await places.getByRole("link", { name: "Camille", exact: true }).click();
   await expect(page).toHaveURL(memberProfileUrl);
   await expect(page.getByRole("heading", { name: "Statistiques" })).toBeVisible();
-  await testInfo.attach("profil bureau", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
+  await testInfo.attach("profil bureau", {
+    body: await page.screenshot({ fullPage: true }),
+    contentType: "image/png",
+  });
 
   await accountMenu.click();
   await guest.getByRole("button", { name: "Déconnexion" }).click();
@@ -310,16 +448,24 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await accountMenu.click();
   await guest.getByRole("link", { name: "Mon profil" }).click();
   await expect(guest.getByRole("heading", { name: "Mon profil", exact: true })).toBeVisible();
-  const restDays = guest.locator(".profile-totals > div").filter({ hasText: "Jours de repos" }).locator("dd");
+  const restDays = guest
+    .locator(".profile-totals > div")
+    .filter({ hasText: "Jours de repos" })
+    .locator("dd");
   await expect(restDays).toHaveText("1");
-  const externalPhoto = await guest.request.post(new URL("/api/auth/update-user", guest.url()).href, {
-    headers: { origin: new URL(guest.url()).origin },
-    data: { image: "https://example.test/portrait.jpg" },
-  });
+  const externalPhoto = await guest.request.post(
+    new URL("/api/auth/update-user", guest.url()).href,
+    {
+      headers: { origin: new URL(guest.url()).origin },
+      data: { image: "https://example.test/portrait.jpg" },
+    },
+  );
   expect(externalPhoto.status()).toBe(400);
 
   await guest.getByLabel("Pseudo", { exact: true }).fill("Rayan XL");
-  await guest.getByLabel("Photo de profil", { exact: true }).setInputFiles("public/arcade-press.png");
+  await guest
+    .getByLabel("Photo de profil", { exact: true })
+    .setInputFiles("public/arcade-press.png");
   const photo = guest.getByRole("img", { name: "Aperçu de la photo de profil" }).locator("img");
   await expect(photo).toHaveAttribute("src", /^data:image\/jpeg;base64,/);
   await guest.getByRole("button", { name: "Enregistrer le profil" }).click();
@@ -334,13 +480,21 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await expect(guest.getByLabel("Pseudo", { exact: true })).toHaveValue("Rayan XL");
   await expect(photo).toHaveJSProperty("naturalWidth", 160);
   expect(await guest.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
-  await testInfo.attach("mon profil", { body: await guest.screenshot({ fullPage: true }), contentType: "image/png" });
+  await testInfo.attach("mon profil", {
+    body: await guest.screenshot({ fullPage: true }),
+    contentType: "image/png",
+  });
   await guest.setViewportSize({ width: 1280, height: 720 });
-  await testInfo.attach("mon profil bureau", { body: await guest.screenshot({ fullPage: true }), contentType: "image/png" });
+  await testInfo.attach("mon profil bureau", {
+    body: await guest.screenshot({ fullPage: true }),
+    contentType: "image/png",
+  });
   await guest.setViewportSize({ width: 390, height: 844 });
 
   await page.goto(clubUrl);
-  const renamedMember = page.locator(".calendar-members").getByRole("link", { name: "Rayan XL", exact: true });
+  const renamedMember = page
+    .locator(".calendar-members")
+    .getByRole("link", { name: "Rayan XL", exact: true });
   await expect(renamedMember.locator("img")).toHaveJSProperty("naturalWidth", 160);
   await page.getByRole("radio", { name: "Non", exact: true }).check();
   await page.getByRole("radio", { name: "Non, séance manquée" }).check();
@@ -348,13 +502,23 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await page.getByRole("button", { name: "Mettre à jour" }).click();
   const rankAlert = page.getByRole("alertdialog", { name: "TU ES UNE SASA" });
   await expect(rankAlert).toContainText("Ouin ouin petite sasa excuse bidon");
-  await expect(rankAlert).toContainText("Tu passes de la 1ʳᵉ à la 3ᵉ place du mois, derrière Rayan XL.");
-  await testInfo.attach("alerte de classement", { body: await page.screenshot(), contentType: "image/png" });
+  await expect(rankAlert).toContainText(
+    "Tu passes de la 1ʳᵉ à la 3ᵉ place du mois, derrière Rayan XL.",
+  );
+  await testInfo.attach("alerte de classement", {
+    body: await page.screenshot(),
+    contentType: "image/png",
+  });
   await rankAlert.getByRole("button", { name: "Fermer" }).click();
   await expect(ownerArt).toHaveCSS("background-image", /arcade-press\.png/);
   await expect(sasa.getByRole("link", { name: "Camille" })).toBeVisible();
-  await expect(streakPlaces.filter({ hasText: "Camille" }).locator(".ranking-counts")).toHaveText("0 séance");
-  await testInfo.attach("plus grosse Sasa", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
+  await expect(streakPlaces.filter({ hasText: "Camille" }).locator(".ranking-counts")).toHaveText(
+    "0 séance",
+  );
+  await testInfo.attach("plus grosse Sasa", {
+    body: await page.screenshot({ fullPage: true }),
+    contentType: "image/png",
+  });
 
   await guest.getByRole("button", { name: "Retirer la photo" }).click();
   await guest.getByRole("button", { name: "Enregistrer le profil" }).click();
@@ -374,13 +538,18 @@ test("declarations, invitations and standings update across accounts", async ({ 
   await expect(guest.getByRole("heading", { name: "Autre groupe", exact: true })).toBeVisible();
   await accountMenu.click();
   await guest.getByRole("link", { name: "Mon profil" }).click();
-  await guest.getByRole("navigation", { name: "Groupe des statistiques" }).getByRole("link", { name: "Club du jeudi" }).click();
+  await guest
+    .getByRole("navigation", { name: "Groupe des statistiques" })
+    .getByRole("link", { name: "Club du jeudi" })
+    .click();
   await expect(restDays).toHaveText("1");
   await guest.close();
   await outsider.close();
 });
 
-test("the public signup form confirms and reveals passwords on mobile", async ({ page }, testInfo) => {
+test("the public signup form confirms and reveals passwords on mobile", async ({
+  page,
+}, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await expect(page).toHaveTitle("Sasaoupa");
@@ -392,7 +561,9 @@ test("the public signup form confirms and reveals passwords on mobile", async ({
   await expect(page).toHaveURL(/#compte$/);
   const passwordInput = page.getByLabel("Mot de passe", { exact: true });
   await passwordInput.pressSequentially("1234567");
-  expect(await passwordInput.evaluate((input: HTMLInputElement) => input.validity.tooShort)).toBe(true);
+  expect(await passwordInput.evaluate((input: HTMLInputElement) => input.validity.tooShort)).toBe(
+    true,
+  );
   await expect(page.getByRole("button", { name: "Créer mon compte" })).toBeVisible();
   const confirmation = page.getByLabel("Confirmer le mot de passe");
   await expect(passwordInput).toHaveAttribute("type", "password");
@@ -410,7 +581,12 @@ test("the public signup form confirms and reveals passwords on mobile", async ({
   await expect(confirmation).toHaveAttribute("type", "text");
   await page.getByRole("button", { name: "Masquer la confirmation du mot de passe" }).click();
   await page.getByRole("button", { name: "Créer mon compte" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "Les mots de passe ne correspondent pas." })).toBeVisible();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Les mots de passe ne correspondent pas." }),
+  ).toBeVisible();
   await expect(confirmation).toHaveAttribute("type", "password");
-  await testInfo.attach("accueil mobile", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
+  await testInfo.attach("accueil mobile", {
+    body: await page.screenshot({ fullPage: true }),
+    contentType: "image/png",
+  });
 });

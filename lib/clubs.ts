@@ -143,6 +143,15 @@ export async function readClub(userId: string, clubId: string) {
   return { ...club, members: members.rows, entries: entries.rows };
 }
 
+export async function readOwnedClub(owner: string, clubId: string) {
+  const { rows } = await database.query<ClubSummary>(
+    "SELECT id, name FROM clubs WHERE id = $1 AND owner_id = $2", [clubId, owner],
+  );
+  if (!rows[0]) return null;
+  const members = await database.query<ClubMember>(clubMembers + ' ORDER BY "user".name, "user".id', [clubId]);
+  return { ...rows[0], members: members.rows };
+}
+
 export async function readProfile(viewer: string, memberId: string) {
   const { rows } = await database.query<Member & { accountSince: string }>(
     `SELECT id, name, image, to_char(${accountDay}, 'YYYY-MM-DD') AS "accountSince"

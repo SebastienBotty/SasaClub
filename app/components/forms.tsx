@@ -70,15 +70,18 @@ export function InviteForm({ clubId }: { clubId: string }) {
 export function ManageClubForm({ clubId, name, members }: { clubId: string; name: string; members: Member[] }) {
   const [rename, renameAction, renaming] = useActionState(renameClubAction.bind(null, clubId), null);
   const [remove, removeAction, removing] = useActionState(removeClubMemberAction.bind(null, clubId), null);
-  return <details className="invite">
-    <summary className="button secondary">Gérer le groupe</summary>
-    <div className="panel invite-popover">
+  return <div className="dashboard-grid">
+    <section className="panel">
+      <h2>Nom du groupe</h2>
       <form action={renameAction}>
         <label>Nouveau nom du groupe<input name="name" defaultValue={name} maxLength={48} required /></label>
         <button className="button secondary" disabled={renaming}>Renommer le groupe</button>
         {rename?.error && <p className="error" role="alert">{rename.error}</p>}
         {rename?.saved && <p className="success" role="status">Groupe renommé.</p>}
       </form>
+    </section>
+    <section className="panel">
+      <h2>Exclusion</h2>
       {members.length > 0 && <form action={removeAction}>
         <label>Membre à exclure<select name="member" defaultValue="" required>
           <option value="">Choisir un membre</option>
@@ -86,10 +89,11 @@ export function ManageClubForm({ clubId, name, members }: { clubId: string; name
         </select></label>
         <button className="button secondary" disabled={removing}>Exclure du groupe</button>
       </form>}
+      {members.length === 0 && <p className="ranking-metric">Aucun autre membre dans ce groupe.</p>}
       {remove?.error && <p className="error" role="alert">{remove.error}</p>}
       {remove?.saved && <p className="success" role="status">Membre exclu.</p>}
-    </div>
-  </details>;
+    </section>
+  </div>;
 }
 
 export function CheckinForm({ clubId, day, entry, onDismiss }: {

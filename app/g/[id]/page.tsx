@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "../../../lib/auth.ts";
@@ -5,7 +6,7 @@ import { isClubId, listClubs, readClub } from "../../../lib/clubs.ts";
 import { dayKey, monthStart, qualifiesForSasaBanner, standings, streakStandings, withAutomaticDodges } from "../../../lib/activity.ts";
 import { Header } from "../../components/account";
 import { Activity, MonthlyRanking, SasaSpotlight, StreakRanking } from "../../components/dashboard";
-import { CheckinForm, InviteForm, ManageClubForm } from "../../components/forms";
+import { CheckinForm, InviteForm } from "../../components/forms";
 import { Hero } from "../../components/hero";
 
 export default async function Group({ params }: { params: Promise<{ id: string }> }) {
@@ -37,8 +38,7 @@ export default async function Group({ params }: { params: Promise<{ id: string }
         <span>{club.members.length} {club.members.length === 1 ? "membre" : "membres"}</span>
         <div className="group-tools">
           <InviteForm clubId={club.id} />
-          {club.owner_id === session.user.id && <ManageClubForm clubId={club.id} name={club.name}
-            members={club.members.filter(({ id }) => id !== club.owner_id)} />}
+          {club.owner_id === session.user.id && <Link className="button secondary" href={`/g/${club.id}/gestion`}>Gérer le groupe</Link>}
         </div>
       </div>
       <Hero title={club.name} groupArt={showSasaBanner ? "sasa" : "press"} href="#declaration"

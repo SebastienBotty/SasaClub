@@ -1,17 +1,26 @@
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+﻿import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { database } from "./auth.ts";
-import { monthStart } from "./activity.ts";
-import type { Attendance, Checkin, Member } from "./activity.ts";
+import { dayKey, withAutomaticDodges } from "./activity.ts";
+import type { Checkin, Member } from "./activity.ts";
 import { rankAfterDodge } from "./rank-change.ts";
 import type { CheckinInput } from "./scoring.ts";
 
 export type ClubSummary = { id: string; name: string };
 type ClubRow = ClubSummary & { owner_id: string; created_at: Date };
 type ClubMembershipRow = { club_id: string };
+type ClubMember = Member & { joinedOn: string; accountSince: string };
 
 export const isClubId = (id: unknown): id is string => typeof id === "string" && /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(id);
 export const isInvite = (token: unknown): token is string => typeof token === "string" && /^[a-zA-Z0-9_-]{32}$/.test(token);
 const digest = (token: string) => createHash("sha256").update(token).digest("hex");
+const checkinColumns = `user_id, to_char(day, 'YYYY-MM-DD') AS day, status, muscles, reason, comment,
+  (status = 'missed' AND points = 0) AS excused`;
+const accountDay = `("createdAt" AT TIME ZONE 'Europe/Brussels')::date`;
+const clubMembers = `SELECT "user".id, "user".name, "user".image, to_char(joined_on, 'YYYY-MM-DD') AS "joinedOn",
+  to_char(${accountDay}, 'YYYY-MM-DD') AS "accountSince"
+  FROM club_members JOIN "user" ON "user".id = club_members.user_id WHERE club_id = $1`;
+const clubCheckins = `SELECT ${checkinColumns} FROM user_checkins
+  WHERE user_id IN (SELECT user_id FROM club_members WHERE club_id = $1)`;
 
 export async function listClubs(userId: string) {
   const { rows } = await database.query<ClubSummary>(
@@ -36,42 +45,57 @@ export async function createInvite(userId: string, clubId: string) {
   const token = randomBytes(24).toString("base64url");
   const result = await database.query(
     `INSERT INTO club_invites (token_hash, club_id, expires_at)
-     SELECT $1, id, now() + interval '7 days' FROM clubs WHERE id = $2 AND owner_id = $3`,
+     SELECT $1, club_id, now() + interval '7 days' FROM club_members WHERE club_id = $2 AND user_id = $3`,
     [digest(token), clubId, userId],
   );
   return result.rowCount ? token : null;
 }
 
 export async function joinClub(userId: string, token: string) {
-  const tokenHash = digest(token);
-  const { rows } = await database.query<ClubMembershipRow>(
-    `WITH invitation AS (
-       UPDATE club_invites SET used_at = now()
-       WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now()
-         AND NOT EXISTS (SELECT 1 FROM club_members WHERE club_id = club_invites.club_id AND user_id = $2)
-       RETURNING club_id
-     )
-     INSERT INTO club_members (club_id, user_id) SELECT club_id, $2 FROM invitation
-     ON CONFLICT DO NOTHING RETURNING club_id`,
-    [tokenHash, userId],
-  );
-  if (rows.length) return rows[0].club_id;
-  const membership = await database.query<ClubMembershipRow>(
-    `SELECT club_members.club_id FROM club_members JOIN club_invites USING (club_id)
-     WHERE token_hash = $1 AND user_id = $2`,
-    [tokenHash, userId],
-  );
-  return membership.rows[0]?.club_id;
-}
-
-export async function saveCheckin(userId: string, clubId: string, day: string, entry: CheckinInput) {
   const client = await database.connect();
   try {
     await client.query("BEGIN");
-    const membership = await client.query(
-      `SELECT clubs.id FROM clubs JOIN club_members ON club_members.club_id = clubs.id
-       WHERE clubs.id = $1 AND club_members.user_id = $2 FOR NO KEY UPDATE OF clubs`,
-      [clubId, userId],
+    const tokenHash = digest(token);
+    // Serialize redemptions with exclusion before reading the exclusion date.
+    await client.query(
+      `SELECT clubs.id FROM club_invites JOIN clubs ON clubs.id = club_id
+       WHERE token_hash = $1 FOR NO KEY UPDATE OF clubs`, [tokenHash],
+    );
+    const { rows } = await client.query<ClubMembershipRow>(
+      `WITH invitation AS (
+         SELECT club_id FROM club_invites WHERE token_hash = $1 AND expires_at > now()
+         AND NOT EXISTS (SELECT 1 FROM club_exclusions WHERE club_id = club_invites.club_id AND user_id = $2
+           AND excluded_at >= club_invites.expires_at - interval '7 days')
+       ), joined AS (
+         INSERT INTO club_members (club_id, user_id) SELECT club_id, $2 FROM invitation
+         ON CONFLICT DO NOTHING RETURNING club_id
+       )
+       SELECT club_id FROM joined UNION
+       SELECT club_members.club_id FROM club_members JOIN invitation USING (club_id) WHERE user_id = $2`,
+      [tokenHash, userId],
+    );
+    await client.query("COMMIT");
+    return rows[0]?.club_id;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+export async function saveCheckin(userId: string, clubId: string | null, day: string, entry: CheckinInput) {
+  const client = await database.connect();
+  try {
+    await client.query("BEGIN");
+    const membership = clubId ? await client.query(
+      `SELECT clubs.id FROM clubs JOIN club_members ON clubs.id = club_members.club_id
+       JOIN "user" ON "user".id = club_members.user_id
+       WHERE clubs.id = $1 AND club_members.user_id = $2 AND ${accountDay} <= $3
+       FOR NO KEY UPDATE OF clubs, "user", club_members`,
+      [clubId, userId, day],
+    ) : await client.query(
+      `SELECT id FROM "user" WHERE id = $1 AND ${accountDay} <= $2 FOR NO KEY UPDATE`, [userId, day],
     );
     if (!membership.rowCount) {
       await client.query("ROLLBACK");
@@ -79,26 +103,20 @@ export async function saveCheckin(userId: string, clubId: string, day: string, e
     }
 
     let rankDrop = null;
-    if (entry.status === "missed" && entry.points < 0) {
-      const members = await client.query<Member>(
-        `SELECT "user".id, "user".name FROM club_members JOIN "user" ON "user".id = club_members.user_id WHERE club_id = $1`,
-        [clubId],
-      );
-      const entries = await client.query<Attendance>(
-        `SELECT user_id, to_char(day, 'YYYY-MM-DD') AS day, status,
-           (status = 'missed' AND points = 0) AS excused
-         FROM checkins WHERE club_id = $1 AND day BETWEEN $2 AND $3`,
-        [clubId, monthStart(day), day],
-      );
-      rankDrop = rankAfterDodge(userId, members.rows, entries.rows, day);
+    if (clubId && entry.status === "missed" && entry.points < 0) {
+      const members = await client.query<ClubMember>(clubMembers, [clubId]);
+      const entries = await client.query<Checkin>(clubCheckins, [clubId]);
+      const today = dayKey();
+      rankDrop = rankAfterDodge(userId, members.rows, withAutomaticDodges(members.rows, entries.rows, today), today, day);
     }
 
     await client.query(
-      `INSERT INTO checkins (club_id, user_id, day, status, muscles, reason, points)
+      `INSERT INTO user_checkins (user_id, day, status, muscles, reason, points, comment)
        VALUES ($1, $2, $3, $4, $5, $6, $7)
-       ON CONFLICT (club_id, user_id, day) DO UPDATE SET
-         status = EXCLUDED.status, muscles = EXCLUDED.muscles, reason = EXCLUDED.reason, points = EXCLUDED.points`,
-      [clubId, userId, day, entry.status, entry.muscles, entry.reason, entry.points],
+       ON CONFLICT (user_id, day) DO UPDATE SET
+         status = EXCLUDED.status, muscles = EXCLUDED.muscles,
+         reason = EXCLUDED.reason, points = EXCLUDED.points, comment = EXCLUDED.comment`,
+      [userId, day, entry.status, entry.muscles, entry.reason, entry.points, entry.comment ?? null],
     );
     await client.query("COMMIT");
     return { rankDrop };
@@ -110,7 +128,7 @@ export async function saveCheckin(userId: string, clubId: string, day: string, e
   }
 }
 
-export async function readClub(userId: string, clubId: string, memberId: string | null = null) {
+export async function readClub(userId: string, clubId: string) {
   const result = await database.query<ClubRow>(
     `SELECT clubs.id, name, owner_id, created_at FROM clubs JOIN club_members ON id = club_id
      WHERE id = $1 AND user_id = $2`,
@@ -118,19 +136,51 @@ export async function readClub(userId: string, clubId: string, memberId: string 
   );
   const club = result.rows[0];
   if (!club) return null;
-
   const [members, entries] = await Promise.all([
-    database.query<Member>(
-      `SELECT "user".id, "user".name, "user".image FROM club_members JOIN "user" ON "user".id = club_members.user_id
-       WHERE club_id = $1 AND ($2::text IS NULL OR "user".id = $2) ORDER BY "user".name, "user".id`,
-      [clubId, memberId],
-    ),
-    database.query<Checkin>(
-      `SELECT user_id, to_char(day, 'YYYY-MM-DD') AS day, status, muscles, reason,
-         (status = 'missed' AND points = 0) AS excused
-       FROM checkins WHERE club_id = $1 AND ($2::text IS NULL OR user_id = $2)`,
-      [clubId, memberId],
-    ),
+    database.query<ClubMember>(clubMembers + ' ORDER BY "user".name, "user".id', [clubId]),
+    database.query<Checkin>(clubCheckins, [clubId]),
   ]);
   return { ...club, members: members.rows, entries: entries.rows };
+}
+
+export async function readProfile(viewer: string, memberId: string) {
+  const { rows } = await database.query<Member & { accountSince: string }>(
+    `SELECT id, name, image, to_char(${accountDay}, 'YYYY-MM-DD') AS "accountSince"
+     FROM "user" WHERE id = $2 AND ($1 = $2 OR EXISTS (
+       SELECT 1 FROM club_members AS theirs JOIN club_members AS mine USING (club_id)
+       WHERE theirs.user_id = $2 AND mine.user_id = $1
+     ))`, [viewer, memberId],
+  );
+  const member = rows[0];
+  if (!member) return null;
+  const [clubs, entries] = await Promise.all([
+    database.query<ClubSummary & { joinedOn: string }>(
+      `SELECT clubs.id, clubs.name, to_char(theirs.joined_on, 'YYYY-MM-DD') AS "joinedOn"
+       FROM club_members AS theirs JOIN club_members AS mine USING (club_id) JOIN clubs ON clubs.id = theirs.club_id
+       WHERE mine.user_id = $1 AND theirs.user_id = $2 ORDER BY clubs.created_at, clubs.id`, [viewer, memberId],
+    ),
+    database.query<Checkin>(`SELECT ${checkinColumns} FROM user_checkins WHERE user_id = $1`, [memberId]),
+  ]);
+  return { member, clubs: clubs.rows, entries: entries.rows };
+}
+
+export async function renameClub(owner: string, clubId: string, name: string) {
+  const result = await database.query("UPDATE clubs SET name = $3 WHERE id = $1 AND owner_id = $2", [clubId, owner, name]);
+  return Boolean(result.rowCount);
+}
+
+export async function removeClubMember(owner: string, clubId: string, memberId: string) {
+  const result = await database.query(
+    `WITH owned AS (
+       SELECT id FROM clubs WHERE id = $1 AND owner_id = $2 FOR NO KEY UPDATE
+     ), removed AS (
+       DELETE FROM club_members USING owned
+       WHERE club_id = owned.id AND user_id = $3 AND user_id <> $2
+       RETURNING club_id, user_id
+     )
+     INSERT INTO club_exclusions (club_id, user_id) SELECT club_id, user_id FROM removed
+     ON CONFLICT (club_id, user_id) DO UPDATE SET excluded_at = now()`,
+    [clubId, owner, memberId],
+  );
+  return Boolean(result.rowCount);
 }

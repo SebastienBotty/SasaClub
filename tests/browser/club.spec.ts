@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import { dayKey } from "../../lib/activity.ts";
+import pg from "pg";
+import { dayKey, offsetDay } from "../../lib/activity.ts";
 
 const password = "Sasa1234";
 
@@ -41,7 +42,7 @@ test("declarations, invitations and standings update across accounts", async ({
   await expect(page.getByRole("heading", { name: "Mes groupes" })).toBeVisible();
   await page.getByRole("link", { name: "Mon profil" }).click();
   await expect(page.getByRole("heading", { name: "Modifier mon profil" })).toBeVisible();
-  await expect(page.getByText("Crée ou rejoins un groupe", { exact: false })).toBeVisible();
+  await expect(page.getByText("Depuis l’inscription")).toBeVisible();
   await expect(page.getByRole("img", { name: "Avatar de Camille" })).toHaveText("C");
   await page.getByRole("button", { name: "Retour", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Mes groupes" })).toBeVisible();
@@ -126,7 +127,8 @@ test("declarations, invitations and standings update across accounts", async ({
   await guest.getByRole("button", { name: "Rejoindre le groupe" }).click();
   await expect(guest.getByRole("heading", { name: "Club du jeudi" })).toBeVisible();
   await expect(guest.getByText("2 membres")).toBeVisible();
-  await expect(guest.getByText("Inviter", { exact: false })).toHaveCount(0);
+  await expect(guest.locator("summary").filter({ hasText: "Inviter" })).toBeVisible();
+  await expect(guest.getByText("Gérer le groupe", { exact: true })).toHaveCount(0);
   await guest.setViewportSize({ width: 320, height: 720 });
   const accountMenu = guest.getByRole("button", { name: "Menu du compte" });
   const mobileHeader = guest.getByRole("navigation", { name: "Navigation principale" });
@@ -162,6 +164,7 @@ test("declarations, invitations and standings update across accounts", async ({
     "Imprévu",
     "Lendemain de soirée",
     "Déplacement",
+    "Blessure/douleur",
     "Aucune des raisons citées",
   ]);
   await reasonSelect.selectOption("autre");
@@ -306,7 +309,7 @@ test("declarations, invitations and standings update across accounts", async ({
   const excusedDay = guest.getByRole("button", {
     name: /Rayan.*Séance manquée excusée.*Déplacement/,
   });
-  await expect(excusedDay).toHaveClass("day excused");
+  await expect(excusedDay).toHaveClass(/\bexcused\b/);
   await expect(guestSasa).toContainText("Aucun dodge ce mois-ci.");
   await excusedDay.click();
   await expect(guest.locator(".calendar-detail")).toContainText("Déplacement");
@@ -392,22 +395,23 @@ test("declarations, invitations and standings update across accounts", async ({
   const outsider = await browser.newPage();
   await outsider.goto(inviteUrl);
   await signup(outsider, "Morgan", suffix);
-  await outsider.getByRole("button", { name: "Rejoindre le groupe" }).click();
-  await expect(outsider.getByRole("alert").filter({ hasText: "déjà été utilisée" })).toBeVisible();
+  await expect(outsider.getByRole("button", { name: "Rejoindre le groupe" })).toBeVisible();
   await outsider.goto(clubUrl);
   await expect(outsider.getByRole("heading", { name: "Page introuvable" })).toBeVisible();
   await outsider.goto(memberProfileUrl);
   await expect(outsider.getByRole("heading", { name: "Page introuvable" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Générer un lien" }).click();
-  await expect(page.getByLabel("Lien d’invitation")).not.toHaveValue(inviteUrl);
-  await outsider.goto(await page.getByLabel("Lien d’invitation").inputValue());
+  await guest.locator("summary").filter({ hasText: "Inviter" }).click();
+  await guest.getByRole("button", { name: "Générer un lien" }).click();
+  await expect(guest.getByLabel("Lien d’invitation")).toHaveValue(/\/invitation\//);
+  await outsider.goto(inviteUrl);
   await outsider.getByRole("button", { name: "Rejoindre le groupe" }).click();
   await expect(outsider.getByText("3 membres")).toBeVisible();
   await expect(outsider.locator(".hero-art")).toHaveCSS("background-image", /arcade-press\.png/);
 
   await page.reload();
   await expect(page.getByRole("button", { name: /Rayan.*Jour de repos/ })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /Rayan.*Jour de repos.*Arrivée dans le groupe/ })).toHaveCSS("outline-color", "rgb(255, 255, 255)");
   const places = chadList.getByRole("listitem");
   await expect(places).toContainText(["Camille", "Morgan", "Rayan"]);
   const streakPlaces = streaks.getByRole("listitem");
@@ -533,7 +537,7 @@ test("declarations, invitations and standings update across accounts", async ({
   await expect(guest.getByRole("heading", { name: "Autre groupe", exact: true })).toBeVisible();
   await accountMenu.click();
   await guest.getByRole("link", { name: "Mon profil" }).click();
-  await expect(restDays).toHaveText("0");
+  await expect(restDays).toHaveText("1");
   await guest.getByRole("button", { name: "Retour", exact: true }).click();
   await expect(guest.getByRole("heading", { name: "Autre groupe", exact: true })).toBeVisible();
   await accountMenu.click();
@@ -543,6 +547,53 @@ test("declarations, invitations and standings update across accounts", async ({
     .getByRole("link", { name: "Club du jeudi" })
     .click();
   await expect(restDays).toHaveText("1");
+  await page.getByText("Gérer le groupe", { exact: true }).click();
+  await page.getByLabel("Nouveau nom du groupe").fill("Club renommé");
+  await page.getByRole("button", { name: "Renommer le groupe" }).click();
+  await expect(page.getByRole("heading", { name: "Club renommé", exact: true })).toBeVisible();
+  await page.getByLabel("Membre à exclure").selectOption({ label: "Morgan" });
+  await page.getByRole("button", { name: "Exclure du groupe" }).click();
+  await expect(page.getByText("2 membres")).toBeVisible();
+  await outsider.goto(clubUrl);
+  await expect(outsider.getByRole("heading", { name: "Page introuvable" })).toBeVisible();
+  await outsider.goto(memberProfileUrl);
+  await expect(outsider.getByRole("heading", { name: "Page introuvable" })).toBeVisible();
+
+  const today = dayKey();
+  await outsider.goto(inviteUrl);
+  await outsider.getByRole("button", { name: "Rejoindre le groupe" }).click();
+  await expect(outsider.getByRole("alert").filter({ hasText: "Cette invitation a expiré ou est invalide." })).toBeVisible();
+  const database = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+  try {
+    const changed = await database.query('UPDATE "user" SET "createdAt" = $1::date WHERE email = $2',
+      [offsetDay(today, -8), `rayan-${suffix}@example.test`]);
+    expect(changed.rowCount).toBe(1);
+  } finally {
+    await database.end();
+  }
+  await guest.goto("/profil");
+  const profileCalendar = guest.locator(".activity");
+  const missed = guest.locator(".profile-totals > div").filter({ hasText: "Séances manquées" }).locator("dd");
+  await expect(missed).toContainText("8 dodges");
+  await expect(profileCalendar.getByRole("button", { name: /Modifier la journée/ })).toHaveCount(7);
+  await profileCalendar.getByRole("button", { name: /Journée non déclarée.*Modifier la journée/ }).first().click();
+  const editor = guest.getByRole("dialog", { name: /Modifier le/ });
+  await editor.getByRole("radio", { name: "Oui", exact: true }).check();
+  await editor.getByRole("checkbox", { name: "Dos", exact: true }).check();
+  await editor.getByLabel("Commentaire (facultatif)").fill("Séance ajoutée après coup");
+  await testInfo.attach("correction rétroactive mobile", { body: await guest.screenshot(), contentType: "image/png" });
+  await editor.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await guest.getByRole("dialog", { name: "Séance terminée !" }).getByRole("button", { name: "Fermer" }).click();
+  await expect(editor).toHaveCount(0);
+  await expect(missed).toContainText("7 dodges");
+  await guest.goto(clubUrl);
+  await expect(guest.getByRole("button", { name: /Rayan XL.*Séance faite.*Dos.*Séance ajoutée après coup/ })).toHaveCount(1);
+  await expect(guest.getByRole("button", { name: /Rayan XL.*Journée non déclarée/ })).toHaveCount(0);
+  await guest.locator(".calendar-members").getByRole("link", { name: "Rayan XL", exact: true }).click();
+  await expect(guest.locator(".profile-totals").getByText("7 dodges", { exact: false })).toBeVisible();
+  await guest.getByRole("navigation", { name: "Groupe des statistiques" }).getByRole("link", { name: "Club renommé" }).click();
+  await expect(guest.locator(".profile-totals").getByText("0 dodge", { exact: false })).toBeVisible();
+
   await guest.close();
   await outsider.close();
 });

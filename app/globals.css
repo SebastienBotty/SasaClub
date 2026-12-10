@@ -156,10 +156,15 @@ h3 { font: 700 .73rem var(--mono); letter-spacing: .075em; text-transform: upper
 form, .invite-output { display: grid; gap: 11px; }
 form > .button, .invite-output > .button { justify-self: start; }
 label { display: grid; gap: 5px; font-size: .85rem; font-weight: 700; }
-input:not([type=hidden], [type=radio], [type=checkbox]), select {
+input:not([type=hidden], [type=radio], [type=checkbox]), select, textarea {
   min-width: 0; width: 100%; padding: 8px 10px; border: 1px solid var(--line, var(--edge)); border-radius: 0;
   color: inherit; background: var(--field, var(--screen));
 }
+textarea { font: inherit; resize: vertical; }
+.group-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.group-tools form + form { margin-top: 12px; }
+.checkin-editor { width: min(540px, calc(100% - 24px)); max-height: 92dvh; color: var(--cream); }
+.checkin-editor::backdrop { background: #101722bf; }
 .header-tools select { width: auto; max-width: 13rem; }
 .password-field { display: grid; gap: 5px; }
 .password-input { display: grid; grid-template-columns: minmax(0, 1fr) 40px; }
@@ -227,6 +232,9 @@ body:has(.calendar-fullscreen[open]) { overflow: hidden; }
 .day.excused { background: #f5ce61; border-top-color: #ffe8a3; border-bottom-color: #ae812d; }
 .day.rest { background: var(--gray); border-top-color: #c9d4db; border-bottom-color: #657587; }
 .day.future { background: transparent; border: 1px dashed #455367; }
+.day.inactive { background: transparent; }
+.day.joined { outline: 1px solid #fff; outline-offset: -1px; }
+.day.joined:focus-visible { outline: 2px solid var(--orange); outline-offset: 1px; }
 button.day:hover { border-width: 2px; border-color: #172035; }
 button.day:focus-visible { outline-offset: 1px; }
 .calendar-filtered button.day:not(.muscle-match, :hover, :focus-visible) { opacity: .35; }

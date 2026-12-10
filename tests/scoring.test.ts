@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { dayKey, daysInMonth, qualifiesForSasaBanner, standings } from "../lib/activity.ts";
+import { canEditDay, dayKey, daysInMonth, qualifiesForSasaBanner, standings, withAutomaticDodges } from "../lib/activity.ts";
 import type { Attendance, Checkin } from "../lib/activity.ts";
 import { parseCheckin } from "../lib/scoring.ts";
 
@@ -28,6 +28,29 @@ test("validates activity and keeps deductions on the server", () => {
   assert.equal(checkin("missed", { reason: "invalid" }), null);
   assert.equal(checkin("done", { muscle: "invalid" }), null);
   assert.equal(checkin("done"), null);
+  assert.equal(checkin("missed", { reason: "blessure" })?.points, 0);
+  assert.equal(checkin("rest", { comment: "  Récupération  " })?.comment, "Récupération");
+  assert.equal(checkin("done", { muscle: "dos", comment: "x".repeat(501) }), null);
+});
+
+test("calendar fills elapsed days since joining and accepts edits for the previous seven days", () => {
+  const today = "2026-03-05";
+  const members = [{ id: "1", name: "Alix", joinedOn: "2026-03-03" }, { id: "2", name: "Zoé", joinedOn: "2026-03-04" }];
+  const entry: Checkin = { user_id: "1", day: "2026-03-02", status: "missed", excused: false, muscles: [], reason: "Fatigue" };
+  const done: Checkin = { user_id: "2", day: "2026-03-04", status: "done", excused: false, muscles: ["dos"], reason: null };
+  const entries = withAutomaticDodges(members, [entry, done], today);
+  assert.deepEqual(entries.filter(({ automatic }) => automatic).map(({ day }) => day), ["2026-03-03", "2026-03-04"]);
+  assert.deepEqual(standings(members, entries, today).map(({ id, missedDays }) => [id, missedDays]), [["2", 0], ["1", 2]]);
+  assert.equal(canEditDay("2026-02-26", today), true);
+  assert.equal(canEditDay("2026-02-25", today), false);
+  assert.equal(canEditDay("2026-02-29", today), false);
+  assert.equal(canEditDay("2026-03-06", today), false);
+});
+
+test("monthly ranking favors workouts when dodge counts match", () => {
+  const members = [{ id: "1", name: "Alix" }, { id: "2", name: "Zoé" }];
+  const workout: Attendance = { user_id: "2", day: "2026-03-03", status: "done", excused: false };
+  assert.deepEqual(standings(members, [workout], "2026-03-03").map(({ id }) => id), ["2", "1"]);
 });
 
 test("counts workouts and unexcused missed days separately within the Brussels calendar month", () => {

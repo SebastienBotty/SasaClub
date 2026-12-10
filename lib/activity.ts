@@ -8,8 +8,9 @@ export const reasons = {
   temps: { label: "Manque de temps", excused: false, message: "On a toujours le temps. Excuse bidon" },
   fatigue: { label: "Fatigue", excused: false, message: "Ouin ouin petite sasa excuse bidon" },
   imprevu: { label: "Imprévu", excused: false, message: "Bah trouve un autre moment pour le faire?" },
-  lendemain_soiree: { label: "Lendemain de soirée", excused: true, message: "Les lendemain c'est compliqué tqt on t'en veut pas" },
+  lendemain_soiree: { label: "Lendemain de soirée", excused: true, message: "Les lendemains c'est compliqué tqt on t'en veut pas" },
   deplacement: { label: "Déplacement", excused: true, message: "On peut pas t'en vouloir si t'es pas chez toi" },
+  blessure: { label: "Blessure/douleur", excused: true, message: "Prends le temps de récupérer." },
   autre: { label: "Aucune des raisons citées", excused: false, message: "Not my business, t'es une sasa" },
 };
 
@@ -17,11 +18,11 @@ export function isReasonId(value: unknown): value is keyof typeof reasons {
   return typeof value === "string" && Object.hasOwn(reasons, value);
 }
 
-export type Member = { id: string; name: string; image?: string | null };
+export type Member = { id: string; name: string; image?: string | null; joinedOn?: string };
 export type CheckinStatus = "done" | "rest" | "missed";
 
 export type Attendance = { user_id: string; day: string; status: CheckinStatus; excused: boolean };
-export type Checkin = Attendance & { muscles: string[]; reason: string | null };
+export type Checkin = Attendance & { muscles: string[]; reason: string | null; comment?: string | null; automatic?: boolean };
 
 export function memberProfilePath(clubId: string, memberId: string) {
   return `/g/${clubId}/membres/${encodeURIComponent(memberId)}`;
@@ -42,6 +43,31 @@ export function monthStart(day: string) {
   return day.slice(0, 7) + "-01";
 }
 
+export function offsetDay(day: string, offset: number) {
+  const date = new Date(day + "T00:00:00Z");
+  date.setUTCDate(date.getUTCDate() + offset);
+  return date.toISOString().slice(0, 10);
+}
+
+export function canEditDay(day: unknown, today: string): day is string {
+  return typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day)
+    && day >= offsetDay(today, -7) && day <= today && new Date(day).toJSON()?.slice(0, 10) === day;
+}
+
+export function withAutomaticDodges(members: Member[], entries: Checkin[], today: string) {
+  const recorded = new Set(entries.map(({ user_id, day }) => user_id + day));
+  const result = [...entries];
+  for (const { id, joinedOn } of members) {
+    if (!joinedOn) continue;
+    for (let day = joinedOn; day < today; day = offsetDay(day, 1)) {
+      if (!recorded.has(id + day)) result.push({
+        user_id: id, day, status: "missed", excused: false, muscles: [], reason: "Journée non déclarée", automatic: true,
+      });
+    }
+  }
+  return result;
+}
+
 function compareNames(a: Member, b: Member) {
   return a.name.localeCompare(b.name, "fr") || a.id.localeCompare(b.id);
 }
@@ -52,11 +78,11 @@ export function standings(members: Member[], entries: Attendance[], today: strin
   const byMember = new Map(ranking.map((member) => [member.id, member]));
   for (const entry of entries) {
     const member = byMember.get(entry.user_id);
-    if (!member || entry.day < start || entry.day > today) continue;
+    if (!member || entry.day < start || entry.day > today || (member.joinedOn && entry.day < member.joinedOn)) continue;
     if (entry.status === "done") member.sessions += 1;
     if (entry.status === "missed" && !entry.excused) member.missedDays += 1;
   }
-  return ranking.sort((a, b) => a.missedDays - b.missedDays || compareNames(a, b));
+  return ranking.sort((a, b) => a.missedDays - b.missedDays || b.sessions - a.sessions || compareNames(a, b));
 }
 
 export function qualifiesForSasaBanner(ranking: Member[], entries: Attendance[], userId: string, today: string) {

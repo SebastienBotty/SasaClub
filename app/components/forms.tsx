@@ -1,10 +1,10 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
-import { checkinAction, createClubAction, inviteAction, joinAction } from "../actions";
+import { checkinAction, createClubAction, inviteAction, joinAction, removeClubMemberAction, renameClubAction } from "../actions";
 import type { ActionState, CheckinNotice, CheckinState } from "../actions";
 import { isReasonId, muscles, reasons } from "../../lib/activity.ts";
-import type { Checkin } from "../../lib/activity.ts";
+import type { Checkin, Member } from "../../lib/activity.ts";
 import { CheckinEffects, playCheckinSound, prepareCheckinSound, stopCheckinSound } from "./checkin-effects";
 import type { PreparedCheckinSound } from "./checkin-effects";
 
@@ -48,7 +48,7 @@ export function InviteForm({ clubId }: { clubId: string }) {
     <summary className="button secondary"><span aria-hidden="true">＋</span> Inviter</summary>
     <div className="panel invite-popover">
       <h2>Inviter un ami</h2>
-      <p>Le lien fonctionne une fois et expire après 7 jours.</p>
+      <p>Partage ce lien avec plusieurs amis. Il expire après 7 jours.</p>
       <form action={action}><button className="button secondary" disabled={pending}>Générer un lien</button></form>
       <Feedback state={state && "error" in state ? state : null} />
       {state && "url" in state && <div className="invite-output">
@@ -67,7 +67,34 @@ export function InviteForm({ clubId }: { clubId: string }) {
   </details>;
 }
 
-export function CheckinForm({ clubId, entry }: { clubId: string; entry?: Checkin }) {
+export function ManageClubForm({ clubId, name, members }: { clubId: string; name: string; members: Member[] }) {
+  const [rename, renameAction, renaming] = useActionState(renameClubAction.bind(null, clubId), null);
+  const [remove, removeAction, removing] = useActionState(removeClubMemberAction.bind(null, clubId), null);
+  return <details className="invite">
+    <summary className="button secondary">Gérer le groupe</summary>
+    <div className="panel invite-popover">
+      <form action={renameAction}>
+        <label>Nouveau nom du groupe<input name="name" defaultValue={name} maxLength={48} required /></label>
+        <button className="button secondary" disabled={renaming}>Renommer le groupe</button>
+        {rename?.error && <p className="error" role="alert">{rename.error}</p>}
+        {rename?.saved && <p className="success" role="status">Groupe renommé.</p>}
+      </form>
+      {members.length > 0 && <form action={removeAction}>
+        <label>Membre à exclure<select name="member" defaultValue="" required>
+          <option value="">Choisir un membre</option>
+          {members.map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}
+        </select></label>
+        <button className="button secondary" disabled={removing}>Exclure du groupe</button>
+      </form>}
+      {remove?.error && <p className="error" role="alert">{remove.error}</p>}
+      {remove?.saved && <p className="success" role="status">Membre exclu.</p>}
+    </div>
+  </details>;
+}
+
+export function CheckinForm({ clubId, day, entry, onDismiss }: {
+  clubId: string | null; day: string; entry?: Checkin; onDismiss?: () => void;
+}) {
   const [answer, setAnswer] = useState(entry ? entry.status === "done" ? "yes" : "no" : "");
   const [rest, setRest] = useState(entry?.status === "rest" ? "yes" : entry?.status === "missed" ? "no" : "");
   const previousReason = Object.entries(reasons).find(([, option]) => option.label === entry?.reason && option.excused === entry.excused)?.[0];
@@ -80,7 +107,7 @@ export function CheckinForm({ clubId, entry }: { clubId: string; entry?: Checkin
     const preparedSound = sound.current;
     let confirmed = false;
     try {
-      const result = await checkinAction(clubId, previous, data);
+      const result = await checkinAction(clubId, day, previous, data);
       if (result?.notice) {
         confirmed = true;
         setNotice(result.notice);
@@ -97,8 +124,8 @@ export function CheckinForm({ clubId, entry }: { clubId: string; entry?: Checkin
 
   useEffect(() => () => stopCheckinSound(sound.current), []);
 
-  return <section className="panel checkin" id="declaration" tabIndex={-1}>
-    <div className="section-title"><span className="section-icon" aria-hidden="true">✓</span><h2>Ma journée</h2></div>
+  return <section className="panel checkin" id={onDismiss ? undefined : "declaration"} tabIndex={-1}>
+    {!onDismiss && <div className="section-title"><span className="section-icon" aria-hidden="true">✓</span><h2>Ma journée</h2></div>}
     <form action={action} onSubmit={(event) => {
       event.preventDefault();
       if (pending) return;
@@ -111,7 +138,7 @@ export function CheckinForm({ clubId, entry }: { clubId: string; entry?: Checkin
     }}>
       <input type="hidden" name="status" value={status} />
       <fieldset>
-        <legend>Séance faite aujourd’hui ?</legend>
+        <legend>{onDismiss ? "Séance faite ce jour-là ?" : "Séance faite aujourd’hui ?"}</legend>
         <div className="choices">{[["yes", "Oui"], ["no", "Non"]].map(([value, label]) => <label key={value}>
           <input type="radio" name="answer" checked={answer === value} onChange={() => setAnswer(value)} />{label}
         </label>)}</div>
@@ -140,6 +167,7 @@ export function CheckinForm({ clubId, entry }: { clubId: string; entry?: Checkin
         {reason === "autre" && <label>Précision (facultative)<input name="detail" value={detail}
           onChange={(event) => setDetail(event.target.value)} maxLength={200} /></label>}
       </>}
+      <label>Commentaire (facultatif)<textarea name="comment" rows={2} maxLength={500} defaultValue={entry?.comment ?? ""} /></label>
       <Feedback state={state} />
       <button className="button primary" disabled={pending || !status || (status === "done" && !selected.length) || (status === "missed" && !reason)}>
         {entry ? "Mettre à jour" : "Enregistrer"}
@@ -149,6 +177,7 @@ export function CheckinForm({ clubId, entry }: { clubId: string; entry?: Checkin
       stopCheckinSound(sound.current);
       sound.current = null;
       setNotice(null);
+      onDismiss?.();
     }} />}
   </section>;
 }

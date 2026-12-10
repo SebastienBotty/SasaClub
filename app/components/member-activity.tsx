@@ -1,13 +1,31 @@
-import { dayKey } from "../../lib/activity.ts";
+import Link from "next/link";
+import { dayKey, withAutomaticDodges } from "../../lib/activity.ts";
 import type { Checkin, Member } from "../../lib/activity.ts";
+import type { ClubSummary } from "../../lib/clubs.ts";
 import { memberStats } from "../../lib/member-stats.ts";
 import { Activity } from "./dashboard";
 
 const sessionDate = new Intl.DateTimeFormat("fr-BE", { dateStyle: "medium", timeZone: "UTC" });
 
-export function MemberActivity({ member, entries, clubCreatedAt }: { member: Member; entries: Checkin[]; clubCreatedAt: Date }) {
+export function ProfileScope({ base, clubs, selected }: { base: string; clubs: ClubSummary[]; selected?: string }) {
+  if (!clubs.length) return null;
+  return <nav className="profile-club-links" aria-label="Groupe des statistiques">
+    <Link href={base} aria-current={selected ? undefined : "page"}
+      className={`button ${selected ? "secondary" : "primary"}`}>Global</Link>
+    {clubs.map(({ id, name }) => <Link key={id} href={`${base}?groupe=${id}`}
+      aria-current={id === selected ? "page" : undefined}
+      className={`button ${id === selected ? "primary" : "secondary"}`}>{name}</Link>)}
+  </nav>;
+}
+
+export function MemberActivity({ member, entries, since, groupName, editor }: {
+  member: Member; entries: Checkin[]; since: string; groupName?: string;
+  editor?: { userId: string; since: string; clubId: string | null };
+}) {
   const today = dayKey();
-  const stats = memberStats(entries, today);
+  const scopedMember = { ...member, joinedOn: groupName ? since : undefined };
+  const activity = withAutomaticDodges([{ ...member, joinedOn: since }], entries.filter(({ day }) => day >= since), today);
+  const stats = memberStats(activity, today);
   const totals = [
     { label: "Séances effectuées", value: stats.sessions },
     { label: "Séances manquées", value: stats.missed, detail: `${stats.dodges} ${stats.dodges <= 1 ? "dodge" : "dodges"} · ${stats.excused} ${stats.excused <= 1 ? "excusée" : "excusées"}` },
@@ -22,7 +40,7 @@ export function MemberActivity({ member, entries, clubCreatedAt }: { member: Mem
     <section className="panel">
       <div className="section-header">
         <div className="section-title"><span className="section-icon" aria-hidden="true">↗</span><h2>Statistiques</h2></div>
-        <span className="profile-period">Depuis la création du groupe</span>
+        <span className="profile-period">{groupName ? `Depuis l’arrivée dans ${groupName}` : "Depuis l’inscription"}</span>
       </div>
       <dl className="profile-totals">
         {totals.map(({ label, value, detail }) => <div key={label}>
@@ -31,8 +49,8 @@ export function MemberActivity({ member, entries, clubCreatedAt }: { member: Mem
         </div>)}
       </dl>
     </section>
-    <Activity members={[member]} entries={entries} today={today}
-      firstYear={Number(dayKey(clubCreatedAt).slice(0, 4))} title="Calendrier des séances" />
+    <Activity members={[scopedMember]} entries={activity} today={today} editor={editor}
+      firstYear={Number(since.slice(0, 4))} title="Calendrier des séances" />
     <section className="panel">
       <div className="section-header">
         <div className="section-title"><span className="section-icon" aria-hidden="true">▰</span><h2>Séances par muscle</h2></div>

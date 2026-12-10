@@ -142,7 +142,7 @@ export function Header({ user, clubs = [], current }: HeaderProps) {
         <span aria-hidden="true">{menuOpen ? "×" : "☰"}</span>
       </button>
       <div className="header-account-actions" id={menuId} data-open={menuOpen}>
-        <Link className="button secondary" href={current ? `/profil?groupe=${current}` : "/profil"}
+        <Link className="button secondary" href="/profil"
           onClick={() => setMenuOpen(false)}>Mon profil</Link>
         <button type="button" className="button secondary" onClick={signOut}>Déconnexion</button>
         {error && <span className="error" role="alert">Réessaie la déconnexion.</span>}

@@ -31,17 +31,18 @@ npm run dev
 
 ## Règles
 
-- Chaque membre peut déclarer une fois par jour dans chaque groupe et mettre sa déclaration à jour le même jour. Les jours suivent le fuseau de Bruxelles.
-- Une séance faite demande au moins un muscle. Une séance manquée demande une raison. « Lendemain de soirée » et « Déplacement » sont des absences excusées affichées en jaune.
+- Chaque compte a une déclaration par jour, visible dans ses groupes. Pour corriger les sept jours précédents, clique sur ta case dans le calendrier. Les jours suivent le fuseau de Bruxelles.
+- Une journée passée sans déclaration compte comme un dodge depuis l’inscription, ou depuis l’arrivée pour les statistiques du groupe. La bordure blanche marque cette arrivée.
+- Une séance faite demande au moins un muscle. Une séance manquée demande une raison. « Lendemain de soirée », « Déplacement » et « Blessure/douleur » sont excusés. Chaque déclaration accepte un commentaire facultatif visible dans l’historique.
 - Une séance faite ou un jour de repos affiche la modale « Tié le boss ». Une séance faite déclenche aussi des confettis et un son de réussite. Une séance manquée affiche un message adapté à la raison choisie. Pour les absences non excusées, l’alerte Sasa joue un extrait de dix secondes de [Sirène civile, de Joseph Sardin (CC0)](https://lasonotheque.org/signal-national-alerte-s3259.html) et indique qui te dépasse au classement si tu recules. Les absences excusées affichent une fenêtre neutre et silencieuse.
-- Le classement mensuel affiche les membres du groupe par nombre croissant de dodges. La plus grosse Sasa est le membre qui en a le plus ce mois-ci. Le classement des séries compare le nombre de séances faites depuis le dernier dodge de chacun. Les égalités sont départagées par nom.
+- Le classement mensuel affiche les membres par nombre croissant de dodges, puis par nombre décroissant de séances effectuées. Le classement des séries compare les séances faites depuis le dernier dodge. Les dernières égalités sont départagées par nom.
 - La bannière du groupe affiche l’illustration SASA aux membres de la moitié basse du classement mensuel qui ont au moins deux dodges sur les 14 derniers jours, aujourd’hui compris. La place centrale d’un groupe impair conserve l’illustration habituelle, comme les groupes sans classement mensuel.
-- Le propriétaire génère des liens valables sept jours et utilisables une fois. Le calendrier, les muscles et les raisons sont visibles par les membres du groupe. Les adresses e-mail restent privées.
-- Clique sur un membre dans le calendrier ou le classement pour ouvrir son profil dans le groupe. Il affiche son historique annuel, ses séances faites et manquées, ses jours de repos, son activité sur 30 jours et le nombre de séances pour chaque muscle. La série actuelle compte les séances faites depuis le dernier dodge. Les absences excusées et les repos préservent la série.
+- Tous les membres peuvent générer un lien d’invitation réutilisable pendant sept jours. Le propriétaire peut renommer le groupe et exclure un membre, qui devra recevoir un nouveau lien pour le rejoindre. Les adresses e-mail restent privées.
+- Clique sur un membre dans le calendrier ou le classement pour ouvrir son profil global. Sélectionne un groupe en commun pour limiter ses statistiques à la période depuis son arrivée. Les absences excusées et les repos préservent la série.
 - Le menu « Mon profil » affiche ta photo dans la bannière, permet de modifier ton pseudo ou ta photo et présente tes statistiques par groupe. Le bouton « Retour » rouvre la page précédente. La photo est recadrée en miniature JPEG et affichée aux membres de tes groupes.
 - L’inscription utilise l’e-mail et un mot de passe de 8 caractères minimum à confirmer. Un bouton œil permet d’afficher ou de masquer chaque saisie. Cette version ne configure aucun envoi d’e-mails, y compris pour la vérification d’adresse et le rétablissement de compte.
 
-Les muscles sont stockés sous forme d’identifiants stables dans `checkins.muscles`. Pour compter les séances par muscle, déroule le tableau avec `unnest(muscles)` et filtre par groupe, membre et période.
+La commande `npm run db:setup` copie les anciennes déclarations dans `user_checkins` sans effacer `checkins`. Si plusieurs groupes ont une déclaration pour le même jour, la séance effectuée prime, puis le repos, l’absence excusée et le dodge. Les dates d’arrivée non enregistrées sont estimées à partir de la première déclaration dans le groupe ou de la date de migration si aucune trace ne subsiste. Lance la migration avant le déploiement.
 
 ## Vérifier
 

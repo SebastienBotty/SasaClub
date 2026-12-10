@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { daysInMonth, isMuscleId, memberProfilePath, muscles } from "../../lib/activity.ts";
+import { daysInMonth, isMuscleId, memberProfilePath, muscles, offsetDay } from "../../lib/activity.ts";
 import type { Checkin, Member, standings, streakStandings } from "../../lib/activity.ts";
 import { Avatar } from "./avatar";
+import { CheckinForm } from "./forms";
 
 type DashboardProps = { members: Member[]; entries: Checkin[]; today: string };
 
@@ -86,8 +87,8 @@ export function StreakRanking({ clubId, ranking }: { clubId: string; ranking: Re
   </section>;
 }
 
-export function Activity({ clubId, members, entries, today, firstYear, title = "Activité du groupe" }:
-  DashboardProps & { clubId?: string; firstYear: number; title?: string }) {
+export function Activity({ clubId, members, entries, today, firstYear, title = "Activité du groupe", editor }:
+  DashboardProps & { clubId?: string; firstYear: number; title?: string; editor?: { userId: string; since: string; clubId: string | null } }) {
   const [currentYear, currentMonth] = today.split("-").map(Number);
   const [year, setYear] = useState(currentYear);
   const [month, setMonth] = useState(currentMonth);
@@ -95,10 +96,13 @@ export function Activity({ clubId, members, entries, today, firstYear, title = "
   const [selectedMuscles, setSelectedMuscles] = useState<(keyof typeof muscles)[]>([]);
   const [expanded, setExpanded] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
+  const [editDay, setEditDay] = useState<string | null>(null);
   const scroll = useRef<HTMLDivElement>(null);
   const scrollPosition = useRef<number | null>(null);
   const fullscreen = useRef<HTMLDialogElement>(null);
   const expandButton = useRef<HTMLButtonElement>(null);
+  const editDialog = useRef<HTMLDialogElement>(null);
+  const firstEditable = offsetDay(today, -7);
   const byDay = new Map(entries.map((entry) => [entry.user_id + entry.day, entry]));
 
   useEffect(() => {
@@ -168,24 +172,28 @@ export function Activity({ clubId, members, entries, today, firstYear, title = "
           const days = daysInMonth(year, monthIndex + 1);
           return <div className="calendar-month" key={label} data-month={monthIndex + 1}>
             <div className="month-label">{label}</div>
-            {members.map(({ id, name }) => <div className="day-row" key={id}>
+            {members.map(({ id, name, joinedOn }) => <div className="day-row" key={id}>
               {days.map((day) => {
                 const entry = byDay.get(id + day);
-                if (!entry) return <span className={`day ${day > today ? "future" : ""}`} key={day} aria-hidden="true" />;
-                const reason = entry.status === "done" ? entry.muscles.map((key) => isMuscleId(key) ? muscles[key] : key).join(", ") : entry.reason;
-                const calendarStatus = entry.excused ? "excused" : entry.status;
-                const description = [name, fullDate.format(new Date(day)), labels[calendarStatus], reason].filter(Boolean).join(" · ");
-                const matchedMuscles = entry.status === "done" ? selectedMuscles.filter((id) => entry.muscles.includes(id)) : [];
+                const joining = day === joinedOn;
+                const editable = editor?.userId === id && day >= firstEditable && day >= editor.since && day < today;
+                if (!entry && !joining && !editable) return <span className={`day ${day > today ? "future" : "inactive"}`} key={day} aria-hidden="true" />;
+                const reason = entry?.status === "done" ? entry.muscles.map((key) => isMuscleId(key) ? muscles[key] : key).join(", ") : entry?.reason;
+                const calendarStatus = entry?.excused ? "excused" : entry?.status;
+                const description = [name, fullDate.format(new Date(day)), calendarStatus && labels[calendarStatus],
+                  reason, entry?.comment, joining && "Arrivée dans le groupe"].filter(Boolean).join(" · ");
+                const matchedMuscles = entry?.status === "done" ? selectedMuscles.filter((id) => entry.muscles.includes(id)) : [];
                 const borderStops = matchedMuscles.flatMap((id, index) => {
                   const color = muscleColors[id];
                   return [`${color} ${index * 100 / matchedMuscles.length}%`, `${color} ${(index + 1) * 100 / matchedMuscles.length}%`];
                 });
                 const matches = matchedMuscles.length > 0;
-                return <button type="button" className={`day ${calendarStatus}${matches ? " muscle-match" : ""}`} key={day}
+                return <button type="button" className={`day ${calendarStatus ?? "inactive"}${matches ? " muscle-match" : ""}${joining ? " joined" : ""}`} key={day}
                   style={matches ? { borderImageSource: `linear-gradient(90deg, ${borderStops.join(", ")})` } : undefined}
-                  aria-label={matches ? `${description} · Correspond au filtre` : description}
+                  aria-label={description + (matches ? " · Correspond au filtre" : "") + (editable ? " · Modifier la journée" : "")}
+                  aria-haspopup={editable ? "dialog" : undefined}
                   onFocus={() => setDetail(description)} onMouseEnter={() => setDetail(description)}
-                  onClick={() => setDetail(description)} />;
+                  onClick={() => { setDetail(description); if (editable) setEditDay(day); }} />;
               })}
             </div>)}
             <div className="day-row date-labels" aria-hidden="true">{days.map((day, index) =>
@@ -197,7 +205,7 @@ export function Activity({ clubId, members, entries, today, firstYear, title = "
     <p className="calendar-detail" role="status">{detail ?? "Sélectionne ou survole une case colorée pour voir son détail."}</p>
     <ul className="legend" aria-label="Légende">
       {Object.entries(labels).map(([id, label]) => <li key={id}><span className={`day ${id}`} />{label}</li>)}
-      <li><span className="day" />Sans déclaration</li>
+      {members.some(({ joinedOn }) => joinedOn) && <li><span className="day joined" />Arrivée dans le groupe</li>}
     </ul>
   </>;
 
@@ -206,5 +214,16 @@ export function Activity({ clubId, members, entries, today, firstYear, title = "
       event.preventDefault();
       closeFullscreen();
     }}>{content}</dialog> : content}
+    {editor && editDay && <dialog className="panel checkin-editor" aria-labelledby="checkin-editor-title"
+      ref={(element) => { editDialog.current = element; if (element && !element.open) element.showModal(); }}
+      onClose={() => setEditDay(null)}>
+      <div className="section-header">
+        <h2 id="checkin-editor-title">Modifier le {fullDate.format(new Date(editDay))}</h2>
+        <button type="button" className="button secondary" onClick={() => editDialog.current?.close()}>Fermer</button>
+      </div>
+      <CheckinForm key={editDay} clubId={editor.clubId} day={editDay}
+        entry={entries.find((entry) => entry.user_id === editor.userId && entry.day === editDay && !entry.automatic)}
+        onDismiss={() => editDialog.current?.close()} />
+    </dialog>}
   </section>;
 }

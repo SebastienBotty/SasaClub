@@ -148,12 +148,13 @@ h3 { font: 700 .73rem var(--mono); letter-spacing: .075em; text-transform: upper
 .member-profile-link { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; text-underline-offset: 3px; }
 .member-profile-link:hover { color: var(--orange); }
 .sasa-spotlight {
-  display: grid; grid-template-rows: auto 1fr; gap: 16px; border-top-color: var(--red); container-type: inline-size;
+  display: grid; grid-template-rows: auto 1fr; gap: 16px; border-top-color: var(--red); container-type: inline-size; text-align: center;
   background: repeating-linear-gradient(0deg, #0002 0 1px, transparent 1px 5px), #30242d;
 }
+.sasa-spotlight .section-title { justify-content: center; }
 .sasa-spotlight .section-icon { background: var(--red); }
-.sasa-spotlight-content { display: grid; align-content: center; justify-items: start; gap: 8px; padding-block: 4px; }
-.sasa-spotlight-content .member-profile-link { gap: 10px; font: 800 clamp(2rem, 12cqi, 4rem)/1 var(--display); overflow-wrap: anywhere; }
+.sasa-spotlight-content { display: grid; align-content: center; justify-items: center; gap: 8px; padding-block: 4px; }
+.sasa-spotlight-content .member-profile-link { flex-direction: column; gap: 10px; font: 800 clamp(2rem, 12cqi, 4rem)/1 var(--display); overflow-wrap: anywhere; }
 .sasa-spotlight-content .avatar { width: clamp(48px, 22cqi, 112px); height: auto; aspect-ratio: 1; font-size: 1.25rem; }
 .sasa-spotlight-content .ranking-counts { color: #ffb0aa; }
 

@@ -10,9 +10,9 @@ const sessionDate = new Intl.DateTimeFormat("fr-BE", { dateStyle: "medium", time
 export function ProfileScope({ base, clubs, selected }: { base: string; clubs: ClubSummary[]; selected?: string }) {
   if (!clubs.length) return null;
   return <nav className="profile-club-links" aria-label="Groupe des statistiques">
-    <Link href={base} aria-current={selected ? undefined : "page"}
+    <Link href={base} scroll={false} aria-current={selected ? undefined : "page"}
       className={`button ${selected ? "secondary" : "primary"}`}>Global</Link>
-    {clubs.map(({ id, name }) => <Link key={id} href={`${base}?groupe=${id}`}
+    {clubs.map(({ id, name }) => <Link key={id} href={`${base}?groupe=${id}`} scroll={false}
       aria-current={id === selected ? "page" : undefined}
       className={`button ${id === selected ? "primary" : "secondary"}`}>{name}</Link>)}
   </nav>;

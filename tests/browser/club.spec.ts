@@ -542,11 +542,19 @@ test("declarations, invitations and standings update across accounts", async ({
   await expect(guest.getByRole("heading", { name: "Autre groupe", exact: true })).toBeVisible();
   await accountMenu.click();
   await guest.getByRole("link", { name: "Mon profil" }).click();
-  await guest
-    .getByRole("navigation", { name: "Groupe des statistiques" })
-    .getByRole("link", { name: "Club du jeudi" })
-    .click();
+  const profileScope = guest.getByRole("navigation", { name: "Groupe des statistiques" });
+  const groupScope = profileScope.getByRole("link", { name: "Club du jeudi" });
+  const globalScope = profileScope.getByRole("link", { name: "Global" });
+  await profileScope.evaluate((nav) => nav.scrollIntoView({ block: "center" }));
+  const profileScroll = await guest.evaluate(() => window.scrollY);
+  expect(profileScroll).toBeGreaterThan(0);
+  await groupScope.click();
+  await expect(groupScope).toHaveAttribute("aria-current", "page");
+  await expect.poll(() => guest.evaluate(() => window.scrollY)).toBe(profileScroll);
   await expect(restDays).toHaveText("1");
+  await globalScope.click();
+  await expect(globalScope).toHaveAttribute("aria-current", "page");
+  await expect.poll(() => guest.evaluate(() => window.scrollY)).toBe(profileScroll);
   await page.getByText("Gérer le groupe", { exact: true }).click();
   await page.getByLabel("Nouveau nom du groupe").fill("Club renommé");
   await page.getByRole("button", { name: "Renommer le groupe" }).click();

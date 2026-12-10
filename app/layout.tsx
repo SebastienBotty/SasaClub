@@ -1,7 +1,6 @@
 import "./globals.css";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { CheckinEditAnnouncement } from "./components/checkin-edit-announcement";
 import { CookieBanner } from "./components/cookie-banner";
 
 export const metadata: Metadata = {
@@ -11,5 +10,5 @@ export const metadata: Metadata = {
 };
 
 export default function Layout({ children }: { children: ReactNode }) {
-  return <html lang="fr"><body>{children}<CookieBanner /><CheckinEditAnnouncement /></body></html>;
+  return <html lang="fr"><body>{children}<CookieBanner /></body></html>;
 }

@@ -8,6 +8,7 @@ import { authClient } from "../../lib/auth-client.ts";
 import type { ClubSummary } from "../../lib/clubs.ts";
 import { minimumPasswordLength } from "../../lib/password.ts";
 import { profileNameLimit } from "../../lib/profile.ts";
+import { CheckinEditAnnouncement } from "./checkin-edit-announcement";
 
 function SignupPasswordField({ confirmation = false }: { confirmation?: boolean }) {
   const [visible, setVisible] = useState(false);
@@ -148,5 +149,5 @@ export function Header({ user, clubs = [], current }: HeaderProps) {
         {error && <span className="error" role="alert">Réessaie la déconnexion.</span>}
       </div>
     </div> : <Link className="button secondary" href="/#compte">Mon compte <span aria-hidden="true">↗</span></Link>}
-  </nav></header>;
+  </nav>{user && <CheckinEditAnnouncement />}</header>;
 }

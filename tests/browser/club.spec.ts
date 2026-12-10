@@ -619,7 +619,6 @@ test("the public signup form confirms and reveals passwords on mobile", async ({
   page,
 }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await skipEditAnnouncement(page);
   await page.goto("/");
   await page.getByRole("complementary", { name: "Cookies" }).getByRole("button", { name: "Compris" }).click();
   await expect(page).toHaveTitle("Sasaoupa");
@@ -662,7 +661,6 @@ test("the public signup form confirms and reveals passwords on mobile", async ({
 });
 
 test("the cookie banner fits on mobile and remembers dismissal", async ({ page }, testInfo) => {
-  await skipEditAnnouncement(page);
   await page.goto("/");
   const banner = page.getByRole("complementary", { name: "Cookies" });
   await expect(banner).toContainText("Sasaoupa utilise des cookies pour te garder connecté.");
@@ -679,16 +677,18 @@ test("the cookie banner fits on mobile and remembers dismissal", async ({ page }
   await expect(banner).toBeHidden();
 });
 
-test("the edit announcement lasts 48 hours and remembers dismissal", async ({ page }, testInfo) => {
+test("the edit announcement only opens for signed-in users during the 48-hour window", async ({ page }, testInfo) => {
+  const suffix = randomUUID();
+  await page.setExtraHTTPHeaders({ "X-Forwarded-For": "192.0.2.10" });
   const announcement = page.getByRole("dialog", { name: "Modifie tes entrées" });
   const cookies = page.getByRole("complementary", { name: "Cookies" });
-  await page.clock.setFixedTime(new Date("2026-12-10T15:06:59+01:00"));
+  const signedInHome = page.getByRole("heading", { name: "Mes groupes" });
+  await page.clock.setFixedTime(new Date("2026-12-10T15:07:00+01:00"));
   await page.goto("/");
   await expect(cookies.getByRole("button", { name: "Compris" })).toBeVisible();
-  await expect(announcement).toBeHidden();
+  await expect(page.locator(".release-dialog")).toHaveCount(0);
 
-  await page.clock.setFixedTime(new Date("2026-12-10T15:07:00+01:00"));
-  await page.reload();
+  await signup(page, "Alex", suffix);
   await expect(announcement).toContainText("7 jours précédents");
   await page.screenshot({ path: testInfo.outputPath("announcement-desktop.png") });
   await page.setViewportSize({ width: 320, height: 720 });
@@ -697,10 +697,15 @@ test("the edit announcement lasts 48 hours and remembers dismissal", async ({ pa
   await announcement.getByRole("button", { name: "Compris" }).click();
   await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), editAnnouncementKey)).toBe("seen");
   await page.reload();
-  await expect(cookies.getByRole("button", { name: "Compris" })).toBeVisible();
+  await expect(signedInHome).toBeVisible();
   await expect(announcement).toBeHidden();
 
   await page.evaluate((key) => localStorage.removeItem(key), editAnnouncementKey);
+  await page.clock.setFixedTime(new Date("2026-12-10T15:06:59+01:00"));
+  await page.reload();
+  await expect(signedInHome).toBeVisible();
+  await expect(announcement).toBeHidden();
+
   await page.clock.setFixedTime(new Date("2026-12-12T15:06:59+01:00"));
   await page.reload();
   await expect(announcement).toBeVisible();
@@ -710,6 +715,17 @@ test("the edit announcement lasts 48 hours and remembers dismissal", async ({ pa
   await page.evaluate((key) => localStorage.removeItem(key), editAnnouncementKey);
   await page.clock.setFixedTime(new Date("2026-12-12T15:07:00+01:00"));
   await page.reload();
-  await expect(cookies.getByRole("button", { name: "Compris" })).toBeVisible();
+  await expect(signedInHome).toBeVisible();
   await expect(announcement).toBeHidden();
+
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.getByRole("button", { name: "Déconnexion" }).click();
+  const signIn = page.getByRole("button", { name: "Se connecter", exact: true });
+  await expect(signIn).toBeVisible();
+  await page.clock.setFixedTime(new Date("2026-12-10T15:07:00+01:00"));
+  await signIn.click();
+  await page.getByLabel("Adresse e-mail").fill(`alex-${suffix}@example.test`);
+  await page.getByLabel("Mot de passe", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Me connecter", exact: true }).click();
+  await expect(announcement).toBeVisible();
 });

@@ -311,6 +311,30 @@ button.day:focus-visible { outline-offset: 1px; }
 .muscle-track { grid-column: 1 / -1; height: 8px; background: var(--empty); border: 1px solid var(--edge); }
 .muscle-track span { display: block; height: 100%; background: var(--mint); }
 
+.cookie-banner {
+  position: fixed; z-index: 3; inset-inline: max(16px, calc((100% - 1120px) / 2));
+  bottom: max(16px, env(safe-area-inset-bottom)); width: auto; max-width: 550px; margin-inline-start: auto;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px;
+  padding: 10px 14px 10px 10px; background: var(--screen); border: 2px solid var(--edge);
+  border-bottom-color: var(--orange); box-shadow: 4px 5px 0 #090e16;
+}
+.cookie-banner-art {
+  display: block; width: 88px; height: 88px; background: #ef7037;
+  border: 2px solid var(--orange); image-rendering: pixelated;
+}
+.cookie-banner h2 { color: var(--orange); }
+.cookie-banner p { margin-top: 5px; color: var(--muted); font-size: .9rem; line-height: 1.4; }
+.cookie-banner button { min-height: 44px; }
+
+@media (max-width: 480px) {
+  .cookie-banner {
+    inset-inline: 12px; bottom: max(12px, env(safe-area-inset-bottom));
+    grid-template-columns: auto minmax(0, 1fr); gap: 9px 12px; padding: 10px;
+  }
+  .cookie-banner-art { width: 70px; height: 70px; }
+  .cookie-banner button { grid-column: 1 / -1; }
+}
+
 @media (max-width: 680px) {
   .header-inner, .shell { width: calc(100% - 24px); }
   .header-inner { min-height: 60px; padding-block: 6px; gap: 9px; }

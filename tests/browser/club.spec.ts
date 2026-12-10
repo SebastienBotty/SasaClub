@@ -7,6 +7,7 @@ import { dayKey, offsetDay } from "../../lib/activity.ts";
 const password = "Sasa1234";
 
 async function signup(page: Page, name: string, suffix: string) {
+  await page.getByRole("complementary", { name: "Cookies" }).getByRole("button", { name: "Compris" }).click();
   await page.getByLabel("Prénom ou pseudo").fill(name);
   await page.getByLabel("Adresse e-mail").fill(`${name.toLowerCase()}-${suffix}@example.test`);
   await page.getByLabel("Mot de passe", { exact: true }).fill(password);
@@ -611,6 +612,7 @@ test("the public signup form confirms and reveals passwords on mobile", async ({
 }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
+  await page.getByRole("complementary", { name: "Cookies" }).getByRole("button", { name: "Compris" }).click();
   await expect(page).toHaveTitle("Sasaoupa");
   await expect(page.getByRole("link", { name: "Sasaoupa", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Qui est la plus grosse Sasa ?" })).toBeVisible();
@@ -648,4 +650,21 @@ test("the public signup form confirms and reveals passwords on mobile", async ({
     body: await page.screenshot({ fullPage: true }),
     contentType: "image/png",
   });
+});
+
+test("the cookie banner fits on mobile and remembers dismissal", async ({ page }, testInfo) => {
+  await page.goto("/");
+  const banner = page.getByRole("complementary", { name: "Cookies" });
+  await expect(banner).toContainText("Sasaoupa utilise des cookies pour te garder connecté.");
+  await expect(banner.locator("img")).toHaveJSProperty("naturalWidth", 192);
+  await page.screenshot({ path: testInfo.outputPath("cookies-desktop.png") });
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  await expect(banner).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: testInfo.outputPath("cookies-mobile.png") });
+  await banner.getByRole("button", { name: "Compris" }).click();
+  await expect(banner).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem("sasaoupa:cookie-notice"))).toBe("seen");
+  await page.reload();
+  await expect(banner).toBeHidden();
 });

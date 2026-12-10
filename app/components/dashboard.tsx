@@ -47,7 +47,7 @@ export function MonthlyRanking({ clubId, ranking, today, hasActivity }: {
       <time className="ranking-month" dateTime={today.slice(0, 7)}>{monthLabel.format(new Date(today))}</time>
     </div>
     {hasActivity ? <>
-      <ol className="ranking-list" aria-labelledby="monthly-ranking" aria-describedby="ranking-metric" role="list">
+      <ol className="ranking-list" aria-labelledby="monthly-ranking" aria-describedby="ranking-metric" role="list" tabIndex={0}>
         {ranking.map((member, index) => <li key={member.id}>
           <span className="ranking-place">{index + 1}</span>
           <MemberName clubId={clubId} member={member} index={index} />
@@ -76,7 +76,7 @@ export function StreakRanking({ clubId, ranking }: { clubId: string; ranking: Re
     <div className="section-header">
       <div className="section-title"><span className="section-icon" aria-hidden="true">↟</span><h2 id="streak-ranking">Séances consécutives</h2></div>
     </div>
-    <ol className="ranking-list" aria-labelledby="streak-ranking" aria-describedby="streak-metric" role="list">
+    <ol className="ranking-list" aria-labelledby="streak-ranking" aria-describedby="streak-metric" role="list" tabIndex={0}>
       {ranking.map((member, index) => <li key={member.id}>
         <span className="ranking-place">{index + 1}</span>
         <MemberName clubId={clubId} member={member} index={index} />

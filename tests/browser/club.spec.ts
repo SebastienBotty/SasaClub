@@ -423,6 +423,7 @@ test("declarations, invitations and standings update across accounts", async ({
   await expect(page.getByRole("button", { name: /Rayan.*Jour de repos.*Arrivée dans le groupe/ })).toHaveCSS("outline-color", "rgb(255, 255, 255)");
   const places = chadList.getByRole("listitem");
   await expect(places).toContainText(["Camille", "Morgan", "Rayan"]);
+  expect(await chadList.evaluate((list) => list.scrollHeight === list.clientHeight)).toBe(true);
   const streakPlaces = streaks.getByRole("listitem");
   await expect(streakPlaces).toContainText(["Camille", "Morgan", "Rayan"]);
   await expect(streakPlaces.first().locator(".ranking-counts")).toHaveText("1 séance");
@@ -481,6 +482,7 @@ test("declarations, invitations and standings update across accounts", async ({
     .setInputFiles("public/arcade-press.png");
   const photo = guest.getByRole("img", { name: "Aperçu de la photo de profil" }).locator("img");
   await expect(photo).toHaveAttribute("src", /^data:image\/jpeg;base64,/);
+  const memberPhoto = await photo.getAttribute("src");
   await guest.getByRole("button", { name: "Enregistrer le profil" }).click();
   await expect(guest.getByRole("status").filter({ hasText: "Profil mis à jour" })).toBeVisible();
   const profilePortrait = guest.getByRole("img", { name: "Avatar de Rayan XL" });
@@ -610,6 +612,38 @@ test("declarations, invitations and standings update across accounts", async ({
   await expect(guest.locator(".profile-totals").getByText("7 dodges", { exact: false })).toBeVisible();
   await guest.getByRole("navigation", { name: "Groupe des statistiques" }).getByRole("link", { name: "Club renommé" }).click();
   await expect(guest.locator(".profile-totals").getByText("0 dodge", { exact: false })).toBeVisible();
+
+  const layoutDatabase = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+  try {
+    await layoutDatabase.query(
+      `WITH members AS (
+        INSERT INTO "user" (id, name, email, "emailVerified", "createdAt", "updatedAt")
+        SELECT $1 || n, 'Membre ' || n, $1 || n || '@example.test', false, now(), now()
+        FROM generate_series(1, 10) AS n RETURNING id
+      )
+      INSERT INTO club_members (club_id, user_id) SELECT $2, id FROM members`,
+      [suffix, new URL(clubUrl).pathname.split("/").at(-1)],
+    );
+    await layoutDatabase.query('UPDATE "user" SET image = $1 WHERE email = $2',
+      [memberPhoto, `camille-${suffix}@example.test`]);
+  } finally {
+    await layoutDatabase.end();
+  }
+  await page.goto(clubUrl);
+  const sasaPhoto = sasa.locator(".avatar img");
+  await expect(sasaPhoto).toHaveJSProperty("naturalWidth", 160);
+  const desktopPhoto = await sasaPhoto.boundingBox();
+  for (const list of [chadList, streaks]) {
+    await expect(list.getByRole("listitem")).toHaveCount(12);
+    expect(await list.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+    await list.press("End");
+    await expect.poll(() => list.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+  }
+  await page.screenshot({ path: testInfo.outputPath("classements-bureau.png"), fullPage: true });
+  await page.setViewportSize({ width: 320, height: 720 });
+  const mobilePhoto = await sasaPhoto.boundingBox();
+  expect(mobilePhoto!.width).toBeLessThan(desktopPhoto!.width);
+  await page.screenshot({ path: testInfo.outputPath("classements-mobile.png"), fullPage: true });
 
   await guest.close();
   await outsider.close();

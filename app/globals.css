@@ -132,7 +132,11 @@ h3 { font: 700 .73rem var(--mono); letter-spacing: .075em; text-transform: upper
 .color-2 { color: #ffdbac; background: #70452c; }
 .color-3 { color: #ffdee3; background: #68394f; }
 .ranking-counts { color: var(--mint); font: 700 .72rem/1.3 var(--mono); white-space: nowrap; }
-.ranking-list { display: grid; gap: 5px; padding: 0; margin: 0; list-style: none; }
+.ranking-list {
+  display: grid; gap: 5px; max-block-size: 17.5rem; overflow-y: auto;
+  padding: 0; margin: 0; list-style: none; scrollbar-color: var(--edge) var(--screen); scrollbar-width: thin;
+}
+.ranking-list:focus-visible { outline-offset: -2px; }
 .ranking-list li {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px;
   min-height: 42px; padding: 6px 9px; background: var(--screen); border-left: 3px solid var(--edge);
@@ -144,13 +148,13 @@ h3 { font: 700 .73rem var(--mono); letter-spacing: .075em; text-transform: upper
 .member-profile-link { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; text-underline-offset: 3px; }
 .member-profile-link:hover { color: var(--orange); }
 .sasa-spotlight {
-  display: grid; align-content: start; gap: 16px; border-top-color: var(--red);
+  display: grid; grid-template-rows: auto 1fr; gap: 16px; border-top-color: var(--red); container-type: inline-size;
   background: repeating-linear-gradient(0deg, #0002 0 1px, transparent 1px 5px), #30242d;
 }
 .sasa-spotlight .section-icon { background: var(--red); }
-.sasa-spotlight-content { display: grid; justify-items: start; gap: 8px; padding-block: 4px; }
-.sasa-spotlight-content .member-profile-link { gap: 10px; font: 800 clamp(2.2rem, 5vw, 4.5rem)/1 var(--display); overflow-wrap: anywhere; }
-.sasa-spotlight-content .avatar { width: clamp(32px, 5vw, 56px); height: clamp(32px, 5vw, 56px); font-size: 1rem; }
+.sasa-spotlight-content { display: grid; align-content: center; justify-items: start; gap: 8px; padding-block: 4px; }
+.sasa-spotlight-content .member-profile-link { gap: 10px; font: 800 clamp(2rem, 12cqi, 4rem)/1 var(--display); overflow-wrap: anywhere; }
+.sasa-spotlight-content .avatar { width: clamp(48px, 22cqi, 112px); height: auto; aspect-ratio: 1; font-size: 1.25rem; }
 .sasa-spotlight-content .ranking-counts { color: #ffb0aa; }
 
 form, .invite-output { display: grid; gap: 11px; }
@@ -329,6 +333,8 @@ button.day:focus-visible { outline-offset: 1px; }
 .cookie-banner button { min-height: 44px; }
 
 @media (max-width: 480px) {
+  .ranking-list .ranking-counts { display: grid; justify-items: end; gap: 2px; }
+  .ranking-list .ranking-separator { display: none; }
   .cookie-banner {
     inset-inline: 12px; bottom: max(12px, env(safe-area-inset-bottom));
     grid-template-columns: auto minmax(0, 1fr); gap: 9px 12px; padding: 10px;

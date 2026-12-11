@@ -688,6 +688,8 @@ test("declarations, invitations and standings update across accounts", async ({
   await guest.getByLabel("Rechercher un exercice").fill("");
   await guest.getByRole("checkbox", { name: "Cardio", exact: true }).check();
   await guest.getByRole("button", { name: "Ajouter Course sur tapis" }).click();
+  await expect(guest.locator('[id="exercise-Running_Treadmill"]').getByRole("img", { name: "Position", exact: true }))
+    .toHaveJSProperty("naturalWidth", 512);
   await guest.getByRole("button", { name: "Lancer le chrono" }).click();
   await guest.getByLabel("Repos par défaut (s)").fill("45");
   await guest.getByLabel("Durée (min)").fill("8");

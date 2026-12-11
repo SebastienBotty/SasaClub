@@ -212,6 +212,7 @@ export function WorkoutEditor({ user, day, initial, comment, history, catalog }:
             aria-label={`Retirer ${exercise.name}`}
             onClick={() => update({ ...draft, exercises: draft.exercises.filter(({ id }) => id !== entry.id) })}>Retirer</button>
         </div>
+        <ExerciseDrawings exercise={exercise} />
         {previous && <p className="workout-reference">Dernière fois · {dateLabel.format(new Date(previous.day))} · {previous.exercise.sets.map(formatWorkoutSet).join(" / ")}</p>}
         <label className="workout-rest-input">Repos par défaut (s)<input type="number" min={0} max={3600} inputMode="numeric" value={entry.rest}
           onChange={(event) => updateExercise({ ...entry, rest: Math.min(3600, Math.max(0, Math.trunc(Number(event.target.value)))) })} /></label>

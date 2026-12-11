@@ -666,6 +666,14 @@ test("declarations, invitations and standings update across accounts", async ({
   const catalog = guest.locator(".workout-catalog");
   await expect(guest.getByRole("status").filter({ hasText: "713 exercices" })).toBeVisible();
   await expect(catalog.getByRole("article")).toHaveCount(24);
+  const singleDrawing = catalog.locator("article:has(.workout-drawings img:only-child)").first();
+  const twoDrawings = catalog.locator("article:has(.workout-drawings img:nth-child(2))").first();
+  for (const selector of ["", ".workout-drawings"]) {
+    const single = await (selector ? singleDrawing.locator(selector) : singleDrawing).boundingBox();
+    const double = await (selector ? twoDrawings.locator(selector) : twoDrawings).boundingBox();
+    expect(single?.width).toBe(double?.width);
+    expect(single?.height).toBe(double?.height);
+  }
   await guest.getByRole("button", { name: "Afficher plus d’exercices" }).click();
   await expect(catalog.getByRole("article")).toHaveCount(48);
   await guest.getByRole("combobox", { name: "Matériel", exact: true }).selectOption("bench");

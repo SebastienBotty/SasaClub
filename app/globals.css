@@ -164,12 +164,18 @@ h3 { font: 700 .73rem var(--mono); letter-spacing: .075em; text-transform: upper
 .workout-muscle:has(input:checked) { border-color: var(--orange); color: var(--orange); }
 .workout-muscle img { display: block; width: min(100%, 80px); height: auto; }
 .workout-muscle input { position: absolute; inset: 5px 5px auto auto; margin: 0; accent-color: var(--orange); }
-.workout-catalog { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 8px; }
-.workout-catalog article { display: grid; align-content: start; gap: 8px; background: var(--screen); border: 1px solid var(--edge); padding: 8px; }
+.workout-catalog { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); grid-auto-rows: 1fr; gap: 8px; }
+.workout-catalog article { display: grid; grid-template-rows: auto 1fr auto; gap: 8px; background: var(--screen); border: 1px solid var(--edge); padding: 8px; }
 .workout-catalog article p, .workout-reference { color: var(--muted); font-size: .85rem; line-height: 1.5; }
 .workout-catalog article button { justify-self: start; }
 .workout-drawings { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; max-width: 440px; }
 .workout-drawings img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: #eee; }
+.workout-catalog .workout-drawings {
+  grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr);
+  width: 100%; aspect-ratio: 8 / 3; margin-inline: auto;
+}
+.workout-catalog .workout-drawings img { height: 100%; aspect-ratio: auto; }
+.workout-catalog .workout-drawings img:only-child { grid-column: 1 / -1; }
 .workout-catalog-count { color: var(--muted); font-size: .8rem; margin-block: 10px; }
 .workout-catalog-filters { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 152px), 1fr)); }
 .workout-catalog-filters input, .workout-catalog-filters select { min-height: 44px; }

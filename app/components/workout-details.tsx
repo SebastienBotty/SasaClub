@@ -1,4 +1,4 @@
-import { formatWorkoutSet, formatWorkoutTime } from "../../lib/workout.ts";
+import { formatWorkoutSet } from "../../lib/workout.ts";
 import type { CatalogExercise, WorkoutExercise } from "../../lib/workout.ts";
 
 const date = new Intl.DateTimeFormat("fr-BE", { dateStyle: "long", timeZone: "UTC" });
@@ -7,11 +7,8 @@ export const workoutDate = (day: string) => date.format(new Date(day));
 export function WorkoutSets({ exercise }: { exercise?: WorkoutExercise }) {
   if (!exercise) return <p className="empty-ranking">Exercice absent</p>;
   if (!exercise.sets.length) return <p className="empty-ranking">Aucune série renseignée</p>;
-  return <ol className="workout-sets workout-read-sets">
-    {exercise.sets.map((set, index) => <li key={index}>
-      <span>{formatWorkoutSet(set)}</span>
-      <small>Repos {formatWorkoutTime(set.rest ?? exercise.rest)}</small>
-    </li>)}
+  return <ol className="workout-sets">
+    {exercise.sets.map((set, index) => <li key={index}>{formatWorkoutSet(set, exercise.rest)}</li>)}
   </ol>;
 }
 

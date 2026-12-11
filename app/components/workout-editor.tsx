@@ -233,7 +233,7 @@ export function WorkoutEditor({ user, day, initial, comment, history, catalog }:
             }}>Retirer</button>
         </div>
         <ExerciseDrawings exercise={exercise} />
-        {previous && <p className="workout-reference">Dernière fois · {dateLabel.format(new Date(previous.day))} · {previous.exercise.sets.map(formatWorkoutSet).join(" / ")}</p>}
+        {previous && <p className="workout-reference">Dernière fois · {dateLabel.format(new Date(previous.day))} · {previous.exercise.sets.map((set) => formatWorkoutSet(set, previous.exercise.rest)).join(" / ")}</p>}
         <label className="workout-rest-input">Repos par défaut (s)<input type="number" min={0} max={3600} inputMode="numeric" value={entry.rest}
           onChange={(event) => updateExercise({ ...entry, rest: Math.min(3600, Math.max(0, Math.trunc(Number(event.target.value)))) })} /></label>
         {Boolean(entry.sets.length) && <ol className="workout-sets">{entry.sets.map((set, index) => {
@@ -246,7 +246,7 @@ export function WorkoutEditor({ user, day, initial, comment, history, catalog }:
               }} />
           </li>;
           return <li key={index}>
-            <span>{formatWorkoutSet(set)} · Repos {formatWorkoutTime(rest)}</span>
+            <span>{formatWorkoutSet(set, entry.rest)}</span>
             <span className="workout-set-actions">
               <button type="button" className="button secondary" disabled={pending} aria-label={`Modifier la série ${index + 1}`} title="Modifier la série"
                 onClick={() => setEditingSet({ exerciseId: entry.id, index })}><Icon name="pencil" /></button>

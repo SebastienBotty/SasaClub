@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { describeProgress, elapsedSeconds, parseWorkout, workoutMuscles } from "../lib/workout.ts";
+import { describeProgress, elapsedSeconds, formatWorkoutSet, parseWorkout, workoutMuscles } from "../lib/workout.ts";
 import { exerciseById, exercises } from "../lib/exercises.ts";
 
 test("normalizes exact muscle matches regardless of selection order", () => {
@@ -28,6 +28,14 @@ test("the full illustrated catalogue includes the key equipment filters and pres
   assert.ok(exerciseById.get("Pushups")?.filters.includes("bodyweight"));
   assert.equal(exerciseById.get("Plank")?.metric, "time");
   assert.equal(exerciseById.get("Barbell_Seated_Calf_Raise")?.equipment, "Barre");
+});
+
+test("formats sets and rest times on one compact line", () => {
+  assert.equal(formatWorkoutSet({ reps: 8, kg: 10 }, 180), "8x10 - 3min");
+  assert.equal(formatWorkoutSet({ reps: 12, kg: 7.5, rest: 90 }, 180), "12x7,5 - 1min30s");
+  assert.equal(formatWorkoutSet({ reps: 8, rest: 0 }, 180), "8 - 0s");
+  assert.equal(formatWorkoutSet({ seconds: 480, km: 1.2 }, 30), "8:00 · 1,2 km - 30s");
+  assert.equal(formatWorkoutSet({ seconds: 45 }, 15), "0:45 - 15s");
 });
 
 test("reports the two parts of strength and cardio progression independently", () => {

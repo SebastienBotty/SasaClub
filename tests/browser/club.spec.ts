@@ -736,7 +736,7 @@ test("declarations, invitations and standings update across accounts", async ({
   await guest.getByRole("button", { name: "Annuler", exact: true }).click();
   await guest.reload();
   await expect(guest.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
-  await expect(guest.getByText("8:00 · 1,2 km · Repos 0:30")).toBeVisible();
+  await expect(guest.getByText("8:00 · 1,2 km - 30s", { exact: true })).toBeVisible();
   const startRest = guest.getByRole("button", { name: "Lancer le repos" });
   await expect(startRest).toHaveText("");
   await expect(startRest.locator("svg")).toBeVisible();
@@ -784,8 +784,8 @@ test("declarations, invitations and standings update across accounts", async ({
   const prior = new URL(previousWorkout).pathname.split("/").slice(-2).join("/");
   await guest.getByLabel("Comparer avec").selectOption(prior);
   await guest.getByRole("button", { name: "Comparer", exact: true }).click();
-  await expect(guest.getByText("8:00 · 1,2 km")).toBeVisible();
-  await expect(guest.getByText("8:00 · 1,5 km")).toBeVisible();
+  await expect(guest.getByText("8:00 · 1,2 km - 30s", { exact: true })).toBeVisible();
+  await expect(guest.getByText("8:00 · 1,5 km - 45s", { exact: true })).toBeVisible();
 
   await page.goto(clubUrl);
   const workoutDayLabel = new Intl.DateTimeFormat("fr-BE", { dateStyle: "long", timeZone: "UTC" }).format(new Date(today));

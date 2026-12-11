@@ -196,7 +196,6 @@ h3 { font: 700 .73rem var(--mono); letter-spacing: .075em; text-transform: upper
 .workout-sets li::marker { color: var(--orange); font-family: var(--mono); }
 .workout-set-actions { display: inline-flex; gap: 6px; margin-inline-start: 6px; vertical-align: middle; }
 .workout-set-actions .button { min-width: 44px; min-height: 44px; padding: 0; }
-.workout-read-sets small { display: inline-block; margin-inline-start: 8px; color: var(--muted); }
 .workout-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .workout-comparison h3 { margin-bottom: 6px; overflow-wrap: anywhere; }
 .workout-comparison .workout-sets { margin-top: 8px; }

@@ -74,9 +74,15 @@ export function formatWorkoutTime(seconds: number) {
 }
 
 const number = new Intl.NumberFormat("fr-BE", { maximumFractionDigits: 3 });
-export function formatWorkoutSet(set: WorkoutSet) {
-  if ("reps" in set) return `${set.reps} rép.${set.kg === undefined ? "" : ` × ${number.format(set.kg)} kg`}`;
-  return `${formatWorkoutTime(set.seconds)}${set.km === undefined ? "" : ` · ${number.format(set.km)} km`}`;
+export function formatWorkoutSet(set: WorkoutSet, defaultRest: number) {
+  const effort = "reps" in set
+    ? `${set.reps}${set.kg === undefined ? "" : `x${number.format(set.kg)}`}`
+    : `${formatWorkoutTime(set.seconds)}${set.km === undefined ? "" : ` · ${number.format(set.km)} km`}`;
+  const rest = set.rest ?? defaultRest;
+  const minutes = Math.floor(rest / 60);
+  const seconds = rest % 60;
+  const restLabel = `${minutes ? `${minutes}min` : ""}${seconds || !minutes ? `${seconds}s` : ""}`;
+  return `${effort} - ${restLabel}`;
 }
 
 export function describeProgress(current: WorkoutSet[], previous: WorkoutSet[]) {

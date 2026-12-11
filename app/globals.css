@@ -456,6 +456,9 @@ button.day:focus-visible { outline-offset: 1px; }
   .hero-showcase .hero-art, .hero-art-group { display: block; min-height: 0; height: min(62vw, 245px); border-left: 0; border-top: 4px solid #090e16; background-size: min(100%, 350px) auto; }
   .hero-showcase h1 { font-size: clamp(2.75rem, 12.5vw, 5rem); }
   .panel { padding: 14px; }
+  .group-toolbar:has(.invite[open]) { position: relative; z-index: 2; }
+  .group-toolbar .invite { position: static; }
+  .group-toolbar .invite > .disclosure-content { width: min(320px, 100%); }
   .activity-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; }
   .activity-header .calendar-controls { grid-column: 1 / -1; }
   .calendar-expand { display: inline-flex; width: 44px; min-height: 44px; padding: 0; color: var(--orange); }

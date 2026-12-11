@@ -122,10 +122,22 @@ test("declarations, invitations and standings update across accounts", async ({
   await bicepsFilter.uncheck();
   await page.getByText("Filtrer par muscle", { exact: true }).click();
 
-  await page.locator("summary").filter({ hasText: "Inviter" }).click();
+  await page.setViewportSize({ width: 320, height: 720 });
+  const inviteToggle = page.locator(".invite > summary");
+  const inviteMenu = page.locator(".invite-popover");
+  await inviteToggle.click();
+  await expect(inviteMenu).toBeInViewport({ ratio: 1 });
+  const groupToolbarBounds = (await page.locator(".group-toolbar").boundingBox())!;
+  expect((await inviteMenu.boundingBox())!.y).toBeGreaterThan(groupToolbarBounds.y + groupToolbarBounds.height);
   await page.getByRole("button", { name: "Générer un lien" }).click();
   await expect(page.getByLabel("Lien d’invitation")).toHaveValue(/\/invitation\//);
+  await expect(inviteMenu).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: testInfo.outputPath("invitation-groupe-mobile.png") });
   const inviteUrl = await page.getByLabel("Lien d’invitation").inputValue();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(inviteMenu).toBeInViewport({ ratio: 1 });
+  await inviteToggle.click();
+  await page.setViewportSize({ width: 1280, height: 720 });
 
   const guest = await browser.newPage();
   await skipEditAnnouncement(guest);
@@ -584,6 +596,13 @@ test("declarations, invitations and standings update across accounts", async ({
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   await page.screenshot({ path: testInfo.outputPath("gestion-mobile.png"), fullPage: true });
+  await inviteToggle.click();
+  await expect(inviteMenu).toBeInViewport({ ratio: 1 });
+  const toolbarBounds = (await page.locator(".group-toolbar").boundingBox())!;
+  const menuBounds = (await inviteMenu.boundingBox())!;
+  expect(menuBounds.y).toBeGreaterThan(toolbarBounds.y + toolbarBounds.height);
+  expect(menuBounds.x + menuBounds.width).toBeCloseTo(toolbarBounds.x + toolbarBounds.width);
+  await inviteToggle.click();
   await page.setViewportSize({ width: 1280, height: 720 });
   if (process.env.VAPID_PUBLIC_KEY) {
     await page.getByLabel("Message", { exact: true }).fill("Point sur le groupe");

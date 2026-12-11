@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { auth } from "../../lib/auth.ts";
 import { canEditDay, dayKey } from "../../lib/activity.ts";
 import { listClubs } from "../../lib/clubs.ts";
+import { exercises } from "../../lib/exercises.ts";
 import { readWorkout, workoutHistory } from "../../lib/workout-data.ts";
 import { workoutMuscles } from "../../lib/workout.ts";
 import { Header } from "../components/account";
@@ -28,7 +29,7 @@ export default async function WorkoutPage({ searchParams }: {
     <Header user={session.user} clubs={clubs} />
     <main className="shell workout-page">
       <Link href="/" className="button secondary workout-back">← Mes groupes</Link>
-      <WorkoutEditor key={day} user={user} day={day} initial={initial} comment={published?.comment ?? ""} history={history} />
+      <WorkoutEditor key={day} user={user} day={day} initial={initial} comment={published?.comment ?? ""} history={history} catalog={exercises} />
     </main>
   </>;
 }

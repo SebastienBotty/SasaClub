@@ -1,7 +1,14 @@
 import { isMuscleId, muscles } from "./activity.ts";
-import { exerciseById } from "./exercises.ts";
 
 export type WorkoutMuscle = keyof typeof muscles;
+export const equipmentFilters = {
+  machine: "Machines", bench: "Banc", free: "Poids libres", bodyweight: "Poids du corps", cable: "Poulies", other: "Autres matériels",
+};
+export type EquipmentFilter = keyof typeof equipmentFilters;
+export type CatalogExercise = {
+  id: string; name: string; searchName: string; equipment: string; muscles: WorkoutMuscle[];
+  metric: "strength" | "cardio" | "time"; filters: EquipmentFilter[]; pictures: string[];
+};
 export type WorkoutSet = ({ reps: number; kg?: number } | { seconds: number; km?: number }) & { rest?: number };
 export type WorkoutExercise = { id: string; rest: number; sets: WorkoutSet[] };
 export type Workout = { muscles: WorkoutMuscle[]; exercises: WorkoutExercise[]; duration?: number };
@@ -32,7 +39,7 @@ function parseSet(value: unknown, metric: string): WorkoutSet | null {
   return { seconds: value.seconds, ...(value.km !== undefined && { km: value.km }), ...rest };
 }
 
-export function parseWorkout(value: unknown, draft = false): Workout | null {
+export function parseWorkout(value: unknown, catalog: ReadonlyMap<string, CatalogExercise>, draft = false): Workout | null {
   if (!isRecord(value) || !Array.isArray(value.muscles) || !Array.isArray(value.exercises)) return null;
   const selected = workoutMuscles(value.muscles);
   if ((!draft && (!selected.length || !value.exercises.length)) || selected.length !== value.muscles.length ||
@@ -42,8 +49,8 @@ export function parseWorkout(value: unknown, draft = false): Workout | null {
   for (const raw of value.exercises) {
     if (!isRecord(raw) || typeof raw.id !== "string" || seen.has(raw.id) || !integer(raw.rest, 0, 3600) ||
       !Array.isArray(raw.sets) || raw.sets.length > 60) return null;
-    const entry = exerciseById.get(raw.id);
-    if (!entry || !selected.includes(entry.muscle)) return null;
+    const entry = catalog.get(raw.id);
+    if (!entry || (entry.muscles.length > 0 && !entry.muscles.some((muscle) => selected.includes(muscle)))) return null;
     const sets: WorkoutSet[] = [];
     for (const item of raw.sets) {
       const set = parseSet(item, entry.metric);

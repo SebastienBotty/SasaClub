@@ -1,19 +1,21 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { muscles } from "../../lib/activity.ts";
-import { exercises, exerciseById } from "../../lib/exercises.ts";
-import { elapsedSeconds, formatWorkoutSet, formatWorkoutTime, parseWorkout, workoutMuscles } from "../../lib/workout.ts";
-import type { Workout, WorkoutExercise, WorkoutSet } from "../../lib/workout.ts";
+import { elapsedSeconds, equipmentFilters, formatWorkoutSet, formatWorkoutTime, parseWorkout, workoutMuscles } from "../../lib/workout.ts";
+import type { CatalogExercise, EquipmentFilter, Workout, WorkoutExercise, WorkoutSet } from "../../lib/workout.ts";
 import type { workoutHistory } from "../../lib/workout-data.ts";
 import { publishWorkoutAction } from "../actions";
 import { CheckinEffects, playCheckinSound, prepareCheckinSound, stopCheckinSound } from "./checkin-effects";
+import { ExerciseDrawings } from "./workout-details";
 
 type Timer = { elapsed: number; since: number | null };
 type Draft = Workout & { timer: Timer; comment: string; baseDay?: string };
 const dateLabel = new Intl.DateTimeFormat("fr-BE", { dateStyle: "long", timeZone: "UTC" });
+const catalogPageSize = 24;
+const searchText = (value: string) => value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
 function SetEntry({ exercise, metric, add }: {
   exercise: WorkoutExercise; metric: string; add: (set: WorkoutSet) => void;
@@ -54,8 +56,9 @@ function SetEntry({ exercise, metric, add }: {
   </form>;
 }
 
-export function WorkoutEditor({ user, day, initial, comment, history }: {
+export function WorkoutEditor({ user, day, initial, comment, history, catalog }: {
   user: string; day: string; initial: Workout; comment: string; history: Awaited<ReturnType<typeof workoutHistory>>;
+  catalog: CatalogExercise[];
 }) {
   const router = useRouter();
   const key = `sasaoupa:workout:${user}:${day}`;
@@ -64,18 +67,22 @@ export function WorkoutEditor({ user, day, initial, comment, history }: {
   const [hydrated, setHydrated] = useState(false);
   const [storageError, setStorageError] = useState(false);
   const [query, setQuery] = useState("");
+  const [equipment, setEquipment] = useState("");
+  const [muscleFilter, setMuscleFilter] = useState("");
+  const [visibleCount, setVisibleCount] = useState(catalogPageSize);
   const [now, setNow] = useState(0);
   const [restUntil, setRestUntil] = useState<number | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [savedHref, setSavedHref] = useState("");
+  const exerciseById = useMemo(() => new Map(catalog.map((exercise) => [exercise.id, exercise])), [catalog]);
 
   useEffect(() => {
     try {
       const raw = localStorage.getItem(key);
       if (raw) {
         const data = JSON.parse(raw);
-        const workout = parseWorkout(data, true);
+        const workout = parseWorkout(data, exerciseById, true);
         const timer = data?.timer;
         if (workout && timer && Number.isInteger(timer.elapsed) && timer.elapsed >= 0 && timer.elapsed <= 86400 &&
           (timer.since === null || (Number.isFinite(timer.since) && timer.since > 0))) {
@@ -87,7 +94,7 @@ export function WorkoutEditor({ user, day, initial, comment, history }: {
     } catch { setStorageError(true); }
     setNow(Date.now());
     setHydrated(true);
-  }, [key]);
+  }, [key, exerciseById]);
 
   useEffect(() => {
     if (draft.timer.since === null && restUntil === null) return;
@@ -107,11 +114,19 @@ export function WorkoutEditor({ user, day, initial, comment, history }: {
     } catch { setStorageError(true); }
   }
 
-  const ids = new Set(draft.exercises.map(({ id }) => id));
   const template = history.templates[draft.muscles.join(",")];
-  const search = query.trim().toLocaleLowerCase("fr");
-  const available = exercises.filter((exercise) => draft.muscles.includes(exercise.muscle) && !ids.has(exercise.id) &&
-    `${exercise.name} ${exercise.equipment}`.toLocaleLowerCase("fr").includes(search));
+  const available = useMemo(() => {
+    const ids = new Set(draft.exercises.map(({ id }) => id));
+    const terms = searchText(query).trim().split(/\s+/).filter(Boolean);
+    const matchesSelection = (exercise: CatalogExercise) => exercise.muscles.some((muscle) => draft.muscles.includes(muscle));
+    return catalog.filter((exercise) => !ids.has(exercise.id) &&
+      (!equipment || exercise.filters.includes(equipment as EquipmentFilter)) &&
+      (!muscleFilter || (muscleFilter === "selection" ? matchesSelection(exercise) : exercise.muscles.some((muscle) => muscle === muscleFilter))) &&
+      terms.every((term) => searchText([exercise.name, exercise.searchName, exercise.equipment,
+        ...exercise.filters.map((key) => equipmentFilters[key]),
+        ...exercise.muscles.map((key) => muscles[key])].join(" ")).includes(term)))
+      .sort((a, b) => Number(matchesSelection(b)) - Number(matchesSelection(a)) || a.name.localeCompare(b.name, "fr"));
+  }, [catalog, draft.exercises, draft.muscles, equipment, muscleFilter, query]);
   const elapsed = elapsedSeconds(draft.timer, now);
   const remaining = restUntil === null ? 0 : Math.max(0, Math.ceil((restUntil - now) / 1000));
 
@@ -164,7 +179,10 @@ export function WorkoutEditor({ user, day, initial, comment, history }: {
           const checked = draft.muscles.some((muscle) => muscle === id);
           return <label key={id} className="workout-muscle">
             <img src={`/muscles/${id}.webp`} alt="" width={100} height={100} />
-            <input type="checkbox" checked={checked} disabled={draft.exercises.some((exercise) => exerciseById.get(exercise.id)?.muscle === id)}
+            <input type="checkbox" checked={checked} disabled={checked && draft.exercises.some((exercise) => {
+              const eligible = exerciseById.get(exercise.id)?.muscles;
+              return eligible?.some((key) => key === id) && !eligible.some((key) => key !== id && draft.muscles.includes(key));
+            })}
               onChange={() => update({ ...draft, muscles: workoutMuscles(checked ? draft.muscles.filter((key) => key !== id) : [...draft.muscles, id]) })} />
             <span>{label}</span>
           </label>;
@@ -216,30 +234,53 @@ export function WorkoutEditor({ user, day, initial, comment, history }: {
           add={(set) => { if (!pending && !savedHref) updateExercise({ ...entry, sets: [...entry.sets, set] }); }} />
       </section>;
     })}
-    {!!draft.muscles.length && <section className="panel workout-section">
+    <section className="panel workout-section">
       <details open={draft.exercises.length === 0}>
         <summary>Choisir les exercices</summary>
-        <label>Rechercher un exercice<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
-        <div className="workout-catalog">{available.map((exercise) => <article key={exercise.id}>
-          <div className="workout-photos">
-            {[0, 1].map((frame) => <img key={frame} src={`/exercices/${exercise.id}-${frame}.webp`} alt="" loading="lazy" decoding="async" />)}
-          </div>
-          <div><strong>{exercise.name}</strong><p>{muscles[exercise.muscle]} · {exercise.equipment}</p></div>
+        <div className="workout-catalog-filters">
+          <label>Rechercher un exercice<input type="search" value={query} onChange={(event) => {
+            setQuery(event.target.value); setVisibleCount(catalogPageSize);
+          }} /></label>
+          <label>Matériel<select value={equipment} onChange={(event) => {
+            setEquipment(event.target.value); setVisibleCount(catalogPageSize);
+          }}>
+            <option value="">Tous les matériels</option>
+            {Object.entries(equipmentFilters).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          </select></label>
+          <label>Muscles ciblés<select value={muscleFilter} onChange={(event) => {
+            setMuscleFilter(event.target.value); setVisibleCount(catalogPageSize);
+          }}>
+            <option value="">Tous les muscles</option>
+            <option value="selection">Muscles de ma séance</option>
+            {Object.entries(muscles).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          </select></label>
+        </div>
+        <p className="workout-catalog-count" role="status">{available.length} {available.length === 1 ? "exercice" : "exercices"}</p>
+        <div className="workout-catalog" aria-label="Catalogue des exercices">{available.slice(0, visibleCount).map((exercise) => <article key={exercise.id}>
+          <ExerciseDrawings exercise={exercise} />
+          <div><strong>{exercise.name}</strong><p>{exercise.muscles.length ?
+            exercise.muscles.map((id) => muscles[id]).join(", ") : "Corps entier"} · {exercise.equipment}</p></div>
           <button className="button secondary" type="button" aria-label={`Ajouter ${exercise.name}`}
             disabled={!hydrated || pending || draft.exercises.length >= 35 || Boolean(savedHref)}
             onClick={() => {
-              update({ ...draft, exercises: [...draft.exercises, { id: exercise.id, rest: exercise.metric === "cardio" ? 0 : 90, sets: [] }] });
+              const selection = !exercise.muscles.length || exercise.muscles.some((id) => draft.muscles.includes(id))
+                ? draft.muscles : workoutMuscles([...draft.muscles, exercise.muscles[0]]);
+              update({ ...draft, muscles: selection, exercises: [...draft.exercises,
+                { id: exercise.id, rest: exercise.metric === "cardio" ? 0 : 90, sets: [] }] });
               requestAnimationFrame(() => document.getElementById(`exercise-${exercise.id}`)?.scrollIntoView({ block: "start" }));
             }}>Ajouter</button>
         </article>)}</div>
         {!available.length && <p className="empty-ranking">Aucun exercice correspondant.</p>}
+        {available.length > visibleCount && <button className="button secondary workout-entry-link" type="button"
+          onClick={() => setVisibleCount(visibleCount + catalogPageSize)}>Afficher plus d’exercices</button>}
+        <p className="workout-catalog-count">Exercise data by <a href="https://repdb.co" rel="nofollow">RepDB (repdb.co)</a></p>
       </details>
-    </section>}
+    </section>
     <section className="panel workout-section">
       <label>Commentaire (facultatif)<textarea rows={2} maxLength={500} value={draft.comment}
         disabled={!hydrated || pending} onChange={(event) => update({ ...draft, comment: event.target.value })} /></label>
       {error && <p className="error" role="alert">{error}</p>}
-      <button type="button" className="button primary" disabled={!hydrated || pending || !draft.exercises.length || Boolean(savedHref)}
+      <button type="button" className="button primary" disabled={!hydrated || pending || !draft.muscles.length || !draft.exercises.length || Boolean(savedHref)}
         onClick={() => void publish()}>{pending ? "Enregistrement…" : "Valider la séance"}</button>
     </section>
     {savedHref && <CheckinEffects notice={{ kind: "done" }} dismiss={() => router.replace(savedHref)} />}

@@ -1,6 +1,5 @@
-import { exerciseById } from "../../lib/exercises.ts";
 import { formatWorkoutSet, formatWorkoutTime } from "../../lib/workout.ts";
-import type { WorkoutExercise } from "../../lib/workout.ts";
+import type { CatalogExercise, WorkoutExercise } from "../../lib/workout.ts";
 
 const date = new Intl.DateTimeFormat("fr-BE", { dateStyle: "long", timeZone: "UTC" });
 export const workoutDate = (day: string) => date.format(new Date(day));
@@ -16,9 +15,10 @@ export function WorkoutSets({ exercise }: { exercise?: WorkoutExercise }) {
   </ol>;
 }
 
-export function ExercisePhotos({ id }: { id: string }) {
-  if (!exerciseById.has(id)) return null;
-  return <div className="workout-photos">
-    {[0, 1].map((frame) => <img key={frame} src={`/exercices/${id}-${frame}.webp`} alt="" loading="lazy" decoding="async" />)}
+export function ExerciseDrawings({ exercise }: { exercise: CatalogExercise }) {
+  const { pictures } = exercise;
+  return <div className="workout-drawings">
+    {pictures.map((url, index) => <img key={url} src={url} referrerPolicy="no-referrer"
+      alt={pictures.length === 1 ? "Position" : index === 0 ? "Position de départ" : "Position finale"} loading="lazy" decoding="async" />)}
   </div>;
 }

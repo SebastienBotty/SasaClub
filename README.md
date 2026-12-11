@@ -61,7 +61,7 @@ Dans les réglages GitHub Actions du dépôt, ajoute `SASAOUPA_URL` comme variab
 
 - **Démarrer une séance détaillée** ouvre un brouillon privé sauvegardé sur l’appareil. Sélectionne les muscles ou Cardio, choisis les exercices et saisis les séries. Tu peux reprendre les exercices de la dernière séance détaillée qui correspond exactement à la sélection. Le chrono et le repos fonctionnent avec des horodatages pour reprendre après le verrouillage du téléphone.
 - **Valider la séance** marque la journée comme faite. Depuis une case du calendrier, les membres d’un groupe en commun peuvent ouvrir le détail et le comparer à une autre séance accessible. Déploie après avoir exécuté `npm run db:setup` pour ajouter le détail aux déclarations existantes.
-- Photos des exercices : [Free Exercise DB (Unlicense)](https://github.com/yuhonas/free-exercise-db). Cartes musculaires et Cardio : illustrations originales pour Sasaoupa.
+- Le catalogue est filtrable par muscle et par matériel, notamment par banc, machine, poulie, poids libres et poids du corps. Exercise data by [RepDB (repdb.co)](https://repdb.co). Les cartes musculaires et les cinq variantes historiques absentes de RepDB ont des dessins originaux pour Sasaoupa.
 
 - Chaque compte a une déclaration par jour, visible dans ses groupes. Pour corriger les sept jours précédents, clique sur ta case dans le calendrier. Les jours suivent le fuseau de Bruxelles.
 - Une journée passée sans déclaration compte comme un dodge depuis l’inscription, ou depuis l’arrivée pour les statistiques du groupe. La bordure blanche marque cette arrivée.

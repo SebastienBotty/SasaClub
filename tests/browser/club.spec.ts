@@ -663,6 +663,21 @@ test("declarations, invitations and standings update across accounts", async ({
 
   const previousDay = offsetDay(today, -1);
   await guest.goto(`/seance?jour=${previousDay}`);
+  const catalog = guest.locator(".workout-catalog");
+  await expect(guest.getByRole("status").filter({ hasText: "713 exercices" })).toBeVisible();
+  await expect(catalog.getByRole("article")).toHaveCount(24);
+  await guest.getByRole("button", { name: "Afficher plus d’exercices" }).click();
+  await expect(catalog.getByRole("article")).toHaveCount(48);
+  await guest.getByRole("combobox", { name: "Matériel", exact: true }).selectOption("bench");
+  await guest.getByLabel("Rechercher un exercice").fill("developpe couche");
+  const bench = catalog.getByRole("article").filter({ has: guest.getByRole("button", { name: "Ajouter Développé couché", exact: true }) });
+  const drawing = bench.getByRole("img", { name: "Position de départ" });
+  await expect(drawing).toHaveAttribute("src", "/dessins-repdb/bench-press-start.webp");
+  await bench.scrollIntoViewIfNeeded();
+  await expect(drawing).toHaveJSProperty("naturalWidth", 512);
+  await guest.screenshot({ path: testInfo.outputPath("catalogue-exercices-mobile.png"), fullPage: true });
+  await guest.getByRole("combobox", { name: "Matériel", exact: true }).selectOption("");
+  await guest.getByLabel("Rechercher un exercice").fill("");
   await guest.getByRole("checkbox", { name: "Cardio", exact: true }).check();
   await guest.getByRole("button", { name: "Ajouter Course sur tapis" }).click();
   await guest.getByRole("button", { name: "Lancer le chrono" }).click();

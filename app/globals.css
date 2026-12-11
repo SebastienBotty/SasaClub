@@ -168,8 +168,11 @@ h3 { font: 700 .73rem var(--mono); letter-spacing: .075em; text-transform: upper
 .workout-catalog article { display: grid; align-content: start; gap: 8px; background: var(--screen); border: 1px solid var(--edge); padding: 8px; }
 .workout-catalog article p, .workout-reference { color: var(--muted); font-size: .85rem; line-height: 1.5; }
 .workout-catalog article button { justify-self: start; }
-.workout-photos { display: flex; gap: 5px; max-width: 440px; }
-.workout-photos img { display: block; width: calc(50% - 2.5px); aspect-ratio: 4 / 3; object-fit: contain; background: #fff; }
+.workout-drawings { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; max-width: 440px; }
+.workout-drawings img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: #eee; }
+.workout-catalog-count { color: var(--muted); font-size: .8rem; margin-block: 10px; }
+.workout-catalog-filters { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 152px), 1fr)); }
+.workout-catalog-filters input, .workout-catalog-filters select { min-height: 44px; }
 .workout-rest { position: sticky; top: 8px; z-index: 3; background: var(--screen); border-color: var(--orange); }
 .workout-rest strong { margin-inline-start: 10px; }
 .workout-rest-input { max-width: 180px; }

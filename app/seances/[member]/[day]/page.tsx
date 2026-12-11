@@ -8,7 +8,7 @@ import { exerciseById } from "../../../../lib/exercises.ts";
 import { readWorkout, workoutHistory } from "../../../../lib/workout-data.ts";
 import { describeProgress, formatWorkoutTime, workoutEditorPath, workoutPath } from "../../../../lib/workout.ts";
 import { Header } from "../../../components/account";
-import { ExercisePhotos, workoutDate, WorkoutSets } from "../../../components/workout-details";
+import { ExerciseDrawings, workoutDate, WorkoutSets } from "../../../components/workout-details";
 import { ProfileBackButton } from "../../../components/profile-form";
 
 export default async function WorkoutDetails({ params }: { params: Promise<{ member: string; day: string }> }) {
@@ -43,7 +43,7 @@ export default async function WorkoutDetails({ params }: { params: Promise<{ mem
         return <section className="panel workout-section" key={entry.id}>
           <h2>{exercise?.name ?? entry.id}</h2>
           {exercise && <p className="empty-ranking">{exercise.equipment}</p>}
-          <ExercisePhotos id={entry.id} />
+          {exercise && <ExerciseDrawings exercise={exercise} />}
           <WorkoutSets exercise={entry} />
           {progress && <p className="workout-reference">
             Écart sur la meilleure série face au {workoutDate(last.day)} · {progress}

@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "@repdb/exercises": "2026.11.1",
     "better-auth": "1.7.29",
     "next": "16.5.0",
     "pg": "8.23.1",
@@ -12,7 +13,9 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/repdb-assets.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/repdb-assets.mjs",
     "build": "next build",
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",

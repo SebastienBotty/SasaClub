@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { checkinAction, createClubAction, inviteAction, joinAction, removeClubMemberAction, renameClubAction } from "../actions";
 import type { ActionState, CheckinNotice, CheckinState } from "../actions";
 import { isReasonId, muscles, reasons } from "../../lib/activity.ts";
 import type { Checkin, Member } from "../../lib/activity.ts";
+import { workoutEditorPath } from "../../lib/workout.ts";
 import { CheckinEffects, playCheckinSound, prepareCheckinSound, stopCheckinSound } from "./checkin-effects";
 import type { PreparedCheckinSound } from "./checkin-effects";
 
@@ -177,6 +179,10 @@ export function CheckinForm({ clubId, day, entry, onDismiss }: {
         {entry ? "Mettre à jour" : "Enregistrer"}
       </button>
     </form>
+    {(!onDismiss || status === "done") && <Link className="button secondary workout-entry-link"
+      href={workoutEditorPath(day, status === "done" ? selected : [])}>
+      {entry?.detailed ? "Modifier ma séance détaillée" : status === "done" ? "Détailler ma séance" : "Démarrer une séance détaillée"}
+    </Link>}
     {notice && <CheckinEffects notice={notice} dismiss={() => {
       stopCheckinSound(sound.current);
       sound.current = null;

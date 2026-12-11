@@ -234,7 +234,8 @@ test("declarations, invitations and standings update across accounts", async ({
   const fullscreenCalendar = guest.getByRole("dialog", { name: "Activité du groupe" });
   const calendarScroll = guest.getByLabel("Calendrier annuel défilant");
   const scrollPosition = await calendarScroll.evaluate((element) => {
-    element.scrollLeft += 31;
+    // Keep the tested offset within reach after the viewport widens in landscape.
+    element.scrollLeft = Math.min(element.scrollLeft + 31, element.scrollWidth - element.clientWidth - 650);
     return element.scrollLeft;
   });
   await expandCalendar.click();
@@ -659,6 +660,57 @@ test("declarations, invitations and standings update across accounts", async ({
   const mobilePhoto = await sasaPhoto.boundingBox();
   expect(mobilePhoto!.width).toBeLessThan(desktopPhoto!.width);
   await page.screenshot({ path: testInfo.outputPath("classements-mobile.png"), fullPage: true });
+
+  const previousDay = offsetDay(today, -1);
+  await guest.goto(`/seance?jour=${previousDay}`);
+  await guest.getByRole("checkbox", { name: "Cardio", exact: true }).check();
+  await guest.getByRole("button", { name: "Ajouter Course sur tapis" }).click();
+  await guest.getByRole("button", { name: "Lancer le chrono" }).click();
+  await guest.getByLabel("Repos par défaut (s)").fill("45");
+  await guest.getByLabel("Durée (min)").fill("8");
+  await guest.getByLabel("Distance (km)").fill("1.2");
+  await guest.getByRole("button", { name: "Ajouter un intervalle" }).click();
+  await guest.reload();
+  await expect(guest.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
+  await expect(guest.getByText("8:00 · 1,2 km")).toBeVisible();
+  await expect(guest.getByRole("button", { name: "Lancer le repos" })).toBeEnabled();
+  await guest.getByRole("button", { name: "Valider la séance" }).click();
+  await guest.getByRole("dialog", { name: "Séance terminée !" }).getByRole("button", { name: "Fermer" }).click();
+  await expect(guest.getByRole("heading", { name: "Séance de Rayan XL" })).toBeVisible();
+  const previousWorkout = guest.url();
+
+  await guest.goto(`/seance?jour=${today}`);
+  await guest.getByRole("checkbox", { name: "Cardio", exact: true }).check();
+  await guest.getByRole("checkbox", { name: "Abdos", exact: true }).check();
+  await expect(guest.getByRole("button", { name: "Reprendre une séance similaire" })).toHaveCount(0);
+  await guest.getByRole("checkbox", { name: "Abdos", exact: true }).uncheck();
+  await guest.getByRole("button", { name: "Reprendre une séance similaire" }).click();
+  await expect(guest.getByLabel("Repos par défaut (s)")).toHaveValue("45");
+  await expect(guest.getByLabel("Durée (min)")).toHaveValue("");
+  await expect(guest.getByText(/Dernière fois.*8:00/)).toBeVisible();
+  await guest.getByLabel("Durée (min)").fill("8");
+  await guest.getByLabel("Distance (km)").fill("1.5");
+  await guest.getByRole("button", { name: "Ajouter un intervalle" }).click();
+  await guest.screenshot({ path: testInfo.outputPath("seance-detaillee-mobile.png"), fullPage: true });
+  await guest.getByRole("button", { name: "Valider la séance" }).click();
+  await guest.getByRole("dialog", { name: "Séance terminée !" }).getByRole("button", { name: "Fermer" }).click();
+  await expect(guest.getByText(/Écart.*\+0,3 km/)).toBeVisible();
+  const currentWorkout = guest.url();
+  await guest.getByRole("link", { name: "Comparer la séance" }).click();
+  const prior = new URL(previousWorkout).pathname.split("/").slice(-2).join("/");
+  await guest.getByLabel("Comparer avec").selectOption(prior);
+  await guest.getByRole("button", { name: "Comparer", exact: true }).click();
+  await expect(guest.getByText("8:00 · 1,2 km")).toBeVisible();
+  await expect(guest.getByText("8:00 · 1,5 km")).toBeVisible();
+
+  await page.goto(clubUrl);
+  const workoutDayLabel = new Intl.DateTimeFormat("fr-BE", { dateStyle: "long", timeZone: "UTC" }).format(new Date(today));
+  await page.getByRole("button", { name: `Rayan XL · ${workoutDayLabel} · Séance faite · Cardio` }).click();
+  await page.getByRole("link", { name: "Voir la séance détaillée" }).click();
+  await expect(page).toHaveURL(currentWorkout);
+  await expect(page.getByRole("heading", { name: "Séance de Rayan XL" })).toBeVisible();
+  await outsider.goto(currentWorkout);
+  await expect(outsider.getByRole("heading", { name: "Page introuvable" })).toBeVisible();
 
   await guest.close();
   await outsider.close();

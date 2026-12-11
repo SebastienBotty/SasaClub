@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { daysInMonth, isMuscleId, memberProfilePath, muscles, offsetDay } from "../../lib/activity.ts";
 import type { Checkin, Member, standings, streakStandings } from "../../lib/activity.ts";
+import { workoutPath } from "../../lib/workout.ts";
 import { Avatar } from "./avatar";
 import { CheckinForm } from "./forms";
 
@@ -18,7 +19,7 @@ const labels = { done: "Séance faite", missed: "Séance manquée", excused: "S�
 const muscleColors = {
   pectoraux: "#ff8547", dos: "#57c7ff", epaules: "#f6d85b", biceps: "#e885ff",
   triceps: "#a597ff", abdos: "#ff6e78", quadriceps: "#a9ef58",
-  ischios: "#7393ff", fessiers: "#35e3c2", mollets: "#ffa9cf",
+  ischios: "#7393ff", fessiers: "#35e3c2", mollets: "#ffa9cf", cardio: "#ff5ea2",
 } satisfies Record<keyof typeof muscles, string>;
 const muscleIds = Object.keys(muscles).filter(isMuscleId);
 
@@ -93,6 +94,7 @@ export function Activity({ clubId, members, entries, today, firstYear, title = "
   const [year, setYear] = useState(currentYear);
   const [month, setMonth] = useState(currentMonth);
   const [detail, setDetail] = useState<string | null>(null);
+  const [detailHref, setDetailHref] = useState<string | null>(null);
   const [selectedMuscles, setSelectedMuscles] = useState<(keyof typeof muscles)[]>([]);
   const [expanded, setExpanded] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
@@ -134,13 +136,13 @@ export function Activity({ clubId, members, entries, today, firstYear, title = "
         }}><span aria-hidden="true">⛶</span></button>}
       <div className="calendar-controls">
         <select aria-label="Année de l’activité" value={year} onChange={(event) => {
-          setYear(Number(event.target.value)); setDetail(null);
+          setYear(Number(event.target.value)); setDetail(null); setDetailHref(null);
         }}>
           {Array.from({ length: currentYear - firstYear + 1 }, (_, index) => currentYear - index)
             .map((value) => <option key={value}>{value}</option>)}
         </select>
         <select aria-label="Aller au mois" value={month} onChange={(event) => {
-          setMonth(Number(event.target.value)); setDetail(null);
+          setMonth(Number(event.target.value)); setDetail(null); setDetailHref(null);
         }}>
           {months.map((label, index) => <option value={index + 1} key={label}>{label}</option>)}
         </select>
@@ -193,7 +195,11 @@ export function Activity({ clubId, members, entries, today, firstYear, title = "
                   aria-label={description + (matches ? " · Correspond au filtre" : "") + (editable ? " · Modifier la journée" : "")}
                   aria-haspopup={editable ? "dialog" : undefined}
                   onFocus={() => setDetail(description)} onMouseEnter={() => setDetail(description)}
-                  onClick={() => { setDetail(description); if (editable) setEditDay(day); }} />;
+                  onClick={() => {
+                    setDetail(description);
+                    setDetailHref(entry?.detailed ? workoutPath(id, day) : null);
+                    if (editable) setEditDay(day);
+                  }} />;
               })}
             </div>)}
             <div className="day-row date-labels" aria-hidden="true">{days.map((day, index) =>
@@ -203,6 +209,7 @@ export function Activity({ clubId, members, entries, today, firstYear, title = "
       </div>
     </div>
     <p className="calendar-detail" role="status">{detail ?? "Sélectionne ou survole une case colorée pour voir son détail."}</p>
+    {detailHref && <Link className="button secondary" href={detailHref}>Voir la séance détaillée</Link>}
     <ul className="legend" aria-label="Légende">
       {Object.entries(labels).map(([id, label]) => <li key={id}><span className={`day ${id}`} />{label}</li>)}
       {members.some(({ joinedOn }) => joinedOn) && <li><span className="day joined" />Arrivée dans le groupe</li>}
@@ -224,6 +231,8 @@ export function Activity({ clubId, members, entries, today, firstYear, title = "
       <CheckinForm key={editDay} clubId={editor.clubId} day={editDay}
         entry={entries.find((entry) => entry.user_id === editor.userId && entry.day === editDay && !entry.automatic)}
         onDismiss={() => editDialog.current?.close()} />
+      {entries.some((entry) => entry.user_id === editor.userId && entry.day === editDay && entry.detailed) &&
+        <Link className="button secondary workout-entry-link" href={workoutPath(editor.userId, editDay)}>Voir la séance détaillée</Link>}
     </dialog>}
   </section>;
 }

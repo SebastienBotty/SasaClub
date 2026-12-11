@@ -128,3 +128,5 @@ CREATE TABLE IF NOT EXISTS push_subscriptions (
 );
 CREATE INDEX IF NOT EXISTS push_subscriptions_user ON push_subscriptions (user_id);
 ALTER TABLE push_subscriptions ADD COLUMN IF NOT EXISTS reminder_claimed_at timestamptz;
+
+ALTER TABLE user_checkins ADD COLUMN IF NOT EXISTS workout jsonb;

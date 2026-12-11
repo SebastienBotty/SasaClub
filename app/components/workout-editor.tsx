@@ -1,0 +1,247 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import type { FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { muscles } from "../../lib/activity.ts";
+import { exercises, exerciseById } from "../../lib/exercises.ts";
+import { elapsedSeconds, formatWorkoutSet, formatWorkoutTime, parseWorkout, workoutMuscles } from "../../lib/workout.ts";
+import type { Workout, WorkoutExercise, WorkoutSet } from "../../lib/workout.ts";
+import type { workoutHistory } from "../../lib/workout-data.ts";
+import { publishWorkoutAction } from "../actions";
+import { CheckinEffects, playCheckinSound, prepareCheckinSound, stopCheckinSound } from "./checkin-effects";
+
+type Timer = { elapsed: number; since: number | null };
+type Draft = Workout & { timer: Timer; comment: string; baseDay?: string };
+const dateLabel = new Intl.DateTimeFormat("fr-BE", { dateStyle: "long", timeZone: "UTC" });
+
+function SetEntry({ exercise, metric, add }: {
+  exercise: WorkoutExercise; metric: string; add: (set: WorkoutSet) => void;
+}) {
+  const [rest, setRest] = useState("");
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const measure = Number(form.get("measure"));
+    const extra = form.get("extra");
+    const recovery = { rest: rest === "" ? exercise.rest : Number(rest) };
+    if (metric === "strength") {
+      add({ reps: measure, ...(extra !== "" && { kg: Number(extra) }), ...recovery });
+    } else {
+      add({ seconds: metric === "cardio" ? Math.round(measure * 60) : measure,
+        ...(metric === "cardio" && extra !== "" && { km: Number(extra) }), ...recovery });
+    }
+    setRest("");
+  }
+  const last = exercise.sets.at(-1);
+  const strength = metric === "strength";
+  return <form className="workout-set-entry" onSubmit={submit}>
+    <label>{strength ? "Répétitions" : metric === "cardio" ? "Durée (min)" : "Durée (s)"}
+      <input name="measure" type="number" inputMode={metric === "cardio" ? "decimal" : "numeric"} required
+        min={metric === "cardio" ? 0.1 : 1} max={strength ? 1000 : metric === "cardio" ? 1440 : 86400}
+        step={metric === "cardio" ? 0.1 : 1}
+        defaultValue={last ? "reps" in last ? last.reps : metric === "cardio" ? last.seconds / 60 : last.seconds : undefined} />
+    </label>
+    {metric !== "time" && <label>{strength ? "Charge (kg)" : "Distance (km)"}
+      <input name="extra" type="number" inputMode="decimal" min={strength ? 0 : 0.001} max={strength ? 2000 : 1000}
+        step="0.001" defaultValue={last ? "reps" in last ? last.kg : last.km : undefined} />
+    </label>}
+    <label>Repos de cette série (s)
+      <input type="number" min={0} max={3600} inputMode="numeric" placeholder={String(exercise.rest)}
+        value={rest} onChange={(event) => setRest(event.target.value)} />
+    </label>
+    <button className="button primary" disabled={exercise.sets.length >= 60}>{metric === "cardio" ? "Ajouter un intervalle" : "Ajouter une série"}</button>
+  </form>;
+}
+
+export function WorkoutEditor({ user, day, initial, comment, history }: {
+  user: string; day: string; initial: Workout; comment: string; history: Awaited<ReturnType<typeof workoutHistory>>;
+}) {
+  const router = useRouter();
+  const key = `sasaoupa:workout:${user}:${day}`;
+  const starting = useRef<Draft>({ ...initial, timer: { elapsed: initial.duration ?? 0, since: null }, comment });
+  const [draft, setDraft] = useState(starting.current);
+  const [hydrated, setHydrated] = useState(false);
+  const [storageError, setStorageError] = useState(false);
+  const [query, setQuery] = useState("");
+  const [now, setNow] = useState(0);
+  const [restUntil, setRestUntil] = useState<number | null>(null);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const [savedHref, setSavedHref] = useState("");
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw) {
+        const data = JSON.parse(raw);
+        const workout = parseWorkout(data, true);
+        const timer = data?.timer;
+        if (workout && timer && Number.isInteger(timer.elapsed) && timer.elapsed >= 0 && timer.elapsed <= 86400 &&
+          (timer.since === null || (Number.isFinite(timer.since) && timer.since > 0))) {
+          setDraft({ ...workout, timer, comment: typeof data.comment === "string" ? data.comment.slice(0, 500) : "",
+            ...(typeof data.baseDay === "string" && { baseDay: data.baseDay }) });
+          if (Number.isFinite(data.restUntil) && data.restUntil > Date.now()) setRestUntil(data.restUntil);
+        }
+      }
+    } catch { setStorageError(true); }
+    setNow(Date.now());
+    setHydrated(true);
+  }, [key]);
+
+  useEffect(() => {
+    if (draft.timer.since === null && restUntil === null) return;
+    const id = window.setInterval(() => {
+      const time = Date.now();
+      setNow(time);
+      if (restUntil !== null && time >= restUntil) setRestUntil(null);
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [draft.timer.since, restUntil]);
+
+  function update(next: Draft, nextRest = restUntil) {
+    setDraft(next);
+    try {
+      localStorage.setItem(key, JSON.stringify({ ...next, restUntil: nextRest }));
+      setStorageError(false);
+    } catch { setStorageError(true); }
+  }
+
+  const ids = new Set(draft.exercises.map(({ id }) => id));
+  const template = history.templates[draft.muscles.join(",")];
+  const search = query.trim().toLocaleLowerCase("fr");
+  const available = exercises.filter((exercise) => draft.muscles.includes(exercise.muscle) && !ids.has(exercise.id) &&
+    `${exercise.name} ${exercise.equipment}`.toLocaleLowerCase("fr").includes(search));
+  const elapsed = elapsedSeconds(draft.timer, now);
+  const remaining = restUntil === null ? 0 : Math.max(0, Math.ceil((restUntil - now) / 1000));
+
+  function updateExercise(next: WorkoutExercise) {
+    update({ ...draft, exercises: draft.exercises.map((exercise) => exercise.id === next.id ? next : exercise) });
+  }
+
+  async function publish() {
+    setPending(true);
+    setError("");
+    const sound = prepareCheckinSound("done");
+    try {
+      const duration = elapsedSeconds(draft.timer, Date.now());
+      const result = await publishWorkoutAction(day, {
+        muscles: draft.muscles, exercises: draft.exercises, ...(duration > 0 && { duration }),
+      }, draft.comment);
+      if (!result.href) {
+        stopCheckinSound(sound);
+        setError(result.error ?? "Impossible d’enregistrer la séance.");
+        return;
+      }
+      try { localStorage.removeItem(key); } catch { /* The published session is available on the server. */ }
+      setSavedHref(result.href);
+      void playCheckinSound(sound, "done");
+    } catch {
+      stopCheckinSound(sound);
+      setError("Enregistrement indisponible. Réessaie.");
+    } finally { setPending(false); }
+  }
+
+  return <>
+    <section className="panel workout-heading">
+      <div><h1>Ma séance</h1><p>{dateLabel.format(new Date(day))}</p></div>
+      <div className="workout-clock">
+        <output aria-label="Temps de séance" aria-live="off">{formatWorkoutTime(elapsed)}</output>
+        <button type="button" className="button secondary" disabled={!hydrated || pending} onClick={() => {
+          const time = Date.now();
+          setNow(time);
+          update({ ...draft, timer: draft.timer.since === null
+            ? { ...draft.timer, since: time }
+            : { elapsed: elapsedSeconds(draft.timer, time), since: null } });
+        }}>{draft.timer.since !== null ? "Pause" : elapsed ? "Reprendre le chrono" : "Lancer le chrono"}</button>
+      </div>
+    </section>
+    {storageError && <p className="error" role="status">Le brouillon ne peut pas être enregistré sur cet appareil.</p>}
+    <section className="panel workout-section">
+      <h2>Muscles et cardio</h2>
+      <fieldset className="workout-muscles" disabled={!hydrated || pending || Boolean(savedHref)} aria-label="Muscles et cardio">
+        {Object.entries(muscles).map(([id, label]) => {
+          const checked = draft.muscles.some((muscle) => muscle === id);
+          return <label key={id} className="workout-muscle">
+            <img src={`/muscles/${id}.webp`} alt="" width={100} height={100} />
+            <input type="checkbox" checked={checked} disabled={draft.exercises.some((exercise) => exerciseById.get(exercise.id)?.muscle === id)}
+              onChange={() => update({ ...draft, muscles: workoutMuscles(checked ? draft.muscles.filter((key) => key !== id) : [...draft.muscles, id]) })} />
+            <span>{label}</span>
+          </label>;
+        })}
+      </fieldset>
+      {hydrated && draft.muscles.length > 0 && (template && draft.exercises.length === 0 ?
+        <button className="button primary" type="button" disabled={pending || Boolean(savedHref)}
+          onClick={() => update({ ...draft, baseDay: template.day,
+            exercises: template.exercises.map(({ id, rest }) => ({ id, rest, sets: [] })) })}>
+          Reprendre une séance similaire
+        </button> : !template && draft.exercises.length === 0 && <p className="empty-ranking">Aucune séance détaillée avec cette sélection.</p>)}
+      {template && !draft.exercises.length && <p className="empty-ranking">Base du {dateLabel.format(new Date(template.day))}</p>}
+    </section>
+    {restUntil !== null && <div className="panel workout-rest">
+      <span>Repos <strong>{formatWorkoutTime(remaining)}</strong></span>
+      <button className="button secondary" type="button" onClick={() => { setRestUntil(null); update(draft, null); }}>Arrêter</button>
+    </div>}
+    {draft.exercises.map((entry) => {
+      const exercise = exerciseById.get(entry.id);
+      if (!exercise) return null;
+      const base = template && template.day === draft.baseDay ? template.exercises.find(({ id }) => id === entry.id) : undefined;
+      const previous = base?.sets.length ? { exercise: base, day: template.day } : history.previous[entry.id];
+      return <section className="panel workout-section" key={entry.id} id={`exercise-${entry.id}`}>
+        <div className="section-header">
+          <div><h2>{exercise.name}</h2><p>{exercise.equipment}</p></div>
+          <button type="button" className="button secondary" disabled={pending}
+            aria-label={`Retirer ${exercise.name}`}
+            onClick={() => update({ ...draft, exercises: draft.exercises.filter(({ id }) => id !== entry.id) })}>Retirer</button>
+        </div>
+        {previous && <p className="workout-reference">Dernière fois · {dateLabel.format(new Date(previous.day))} · {previous.exercise.sets.map(formatWorkoutSet).join(" / ")}</p>}
+        <label className="workout-rest-input">Repos par défaut (s)<input type="number" min={0} max={3600} inputMode="numeric" value={entry.rest}
+          onChange={(event) => updateExercise({ ...entry, rest: Math.min(3600, Math.max(0, Math.trunc(Number(event.target.value)))) })} /></label>
+        {Boolean(entry.sets.length) && <ol className="workout-sets">{entry.sets.map((set, index) => {
+          const rest = set.rest ?? entry.rest;
+          return <li key={index}>
+            <span>{formatWorkoutSet(set)} · Repos {formatWorkoutTime(rest)}</span>
+            <button type="button" className="button secondary" disabled={!rest || pending} onClick={() => {
+              const time = Date.now();
+              const until = time + rest * 1000;
+              setNow(time);
+              setRestUntil(until);
+              update(draft, until);
+            }}>Lancer le repos</button>
+            <button type="button" className="button secondary" disabled={pending} aria-label={`Retirer la série ${index + 1}`}
+              onClick={() => updateExercise({ ...entry, sets: entry.sets.filter((_, position) => position !== index) })}>×</button>
+          </li>;
+        })}</ol>}
+        <SetEntry key={entry.sets.length} exercise={entry} metric={exercise.metric}
+          add={(set) => { if (!pending && !savedHref) updateExercise({ ...entry, sets: [...entry.sets, set] }); }} />
+      </section>;
+    })}
+    {!!draft.muscles.length && <section className="panel workout-section">
+      <details open={draft.exercises.length === 0}>
+        <summary>Choisir les exercices</summary>
+        <label>Rechercher un exercice<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
+        <div className="workout-catalog">{available.map((exercise) => <article key={exercise.id}>
+          <div className="workout-photos">
+            {[0, 1].map((frame) => <img key={frame} src={`/exercices/${exercise.id}-${frame}.webp`} alt="" loading="lazy" decoding="async" />)}
+          </div>
+          <div><strong>{exercise.name}</strong><p>{muscles[exercise.muscle]} · {exercise.equipment}</p></div>
+          <button className="button secondary" type="button" aria-label={`Ajouter ${exercise.name}`}
+            disabled={!hydrated || pending || draft.exercises.length >= 35 || Boolean(savedHref)}
+            onClick={() => {
+              update({ ...draft, exercises: [...draft.exercises, { id: exercise.id, rest: exercise.metric === "cardio" ? 0 : 90, sets: [] }] });
+              requestAnimationFrame(() => document.getElementById(`exercise-${exercise.id}`)?.scrollIntoView({ block: "start" }));
+            }}>Ajouter</button>
+        </article>)}</div>
+        {!available.length && <p className="empty-ranking">Aucun exercice correspondant.</p>}
+      </details>
+    </section>}
+    <section className="panel workout-section">
+      <label>Commentaire (facultatif)<textarea rows={2} maxLength={500} value={draft.comment}
+        disabled={!hydrated || pending} onChange={(event) => update({ ...draft, comment: event.target.value })} /></label>
+      {error && <p className="error" role="alert">{error}</p>}
+      <button type="button" className="button primary" disabled={!hydrated || pending || !draft.exercises.length || Boolean(savedHref)}
+        onClick={() => void publish()}>{pending ? "Enregistrement…" : "Valider la séance"}</button>
+    </section>
+    {savedHref && <CheckinEffects notice={{ kind: "done" }} dismiss={() => router.replace(savedHref)} />}
+  </>;
+}

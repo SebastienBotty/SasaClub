@@ -1,7 +1,7 @@
 export const muscles = {
   pectoraux: "Pectoraux", dos: "Dos", epaules: "Épaules", biceps: "Biceps",
   triceps: "Triceps", abdos: "Abdos", quadriceps: "Quadriceps",
-  ischios: "Ischio-jambiers", fessiers: "Fessiers", mollets: "Mollets",
+  ischios: "Ischio-jambiers", fessiers: "Fessiers", mollets: "Mollets", cardio: "Cardio",
 };
 
 export const reasons = {
@@ -22,7 +22,7 @@ export type Member = { id: string; name: string; image?: string | null; joinedOn
 export type CheckinStatus = "done" | "rest" | "missed";
 
 export type Attendance = { user_id: string; day: string; status: CheckinStatus; excused: boolean };
-export type Checkin = Attendance & { muscles: string[]; reason: string | null; comment?: string | null; automatic?: boolean };
+export type Checkin = Attendance & { muscles: string[]; reason: string | null; comment?: string | null; automatic?: boolean; detailed?: boolean };
 
 export function memberProfilePath(clubId: string, memberId: string) {
   return `/g/${clubId}/membres/${encodeURIComponent(memberId)}`;
@@ -49,9 +49,13 @@ export function offsetDay(day: string, offset: number) {
   return date.toISOString().slice(0, 10);
 }
 
-export function canEditDay(day: unknown, today: string): day is string {
+export function isDay(day: unknown): day is string {
   return typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day)
-    && day >= offsetDay(today, -7) && day <= today && new Date(day).toJSON()?.slice(0, 10) === day;
+    && new Date(day).toJSON()?.slice(0, 10) === day;
+}
+
+export function canEditDay(day: unknown, today: string): day is string {
+  return isDay(day) && day >= offsetDay(today, -7) && day <= today;
 }
 
 export function withAutomaticDodges(members: Member[], entries: Checkin[], today: string) {

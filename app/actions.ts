@@ -10,6 +10,7 @@ import type { RankDrop } from "../lib/rank-change.ts";
 import { parseCheckin } from "../lib/scoring.ts";
 import { deletePushDevice, notifyClub, pushPublicKey, savePushDevice } from "../lib/push.ts";
 import { parsePushSubscription, pushEndpoint } from "../lib/push-subscription.ts";
+import { parseWorkout, workoutPath } from "../lib/workout.ts";
 
 export type ActionState = { error?: string; saved?: boolean } | null;
 export type CheckinNotice = { kind: "done" }
@@ -94,6 +95,21 @@ export async function registerPushAction(value: unknown) {
   if (!user || !device || !pushPublicKey()) return false;
   await savePushDevice(user, device);
   return true;
+}
+
+export async function publishWorkoutAction(day: unknown, value: unknown, comment: unknown) {
+  const user = await userId();
+  if (!user || !canEditDay(day, dayKey())) return { error: "Cette journée ne peut plus être modifiée." };
+  const workout = parseWorkout(value);
+  if (!workout || typeof comment !== "string" || comment.length > 500) {
+    return { error: "Vérifie les exercices, les séries et les muscles sélectionnés." };
+  }
+  const saved = await saveCheckin(user, null, day, {
+    status: "done", muscles: workout.muscles, reason: null, points: 0, comment: comment.trim(),
+  }, workout);
+  if (!saved) return { error: "Cette journée est antérieure à ton inscription." };
+  revalidatePath("/", "layout");
+  return { href: workoutPath(user, day) };
 }
 
 export async function unregisterPushAction(value: unknown) {

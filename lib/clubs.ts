@@ -4,6 +4,8 @@ import { dayKey, withAutomaticDodges } from "./activity.ts";
 import type { Checkin, Member } from "./activity.ts";
 import { rankAfterDodge } from "./rank-change.ts";
 import type { CheckinInput } from "./scoring.ts";
+import type { Workout } from "./workout.ts";
+import { publishedWorkout } from "./workout-data.ts";
 
 export type ClubSummary = { id: string; name: string };
 type ClubRow = ClubSummary & { owner_id: string; created_at: Date };
@@ -14,7 +16,7 @@ export const isClubId = (id: unknown): id is string => typeof id === "string" &&
 export const isInvite = (token: unknown): token is string => typeof token === "string" && /^[a-zA-Z0-9_-]{32}$/.test(token);
 const digest = (token: string) => createHash("sha256").update(token).digest("hex");
 const checkinColumns = `user_id, to_char(day, 'YYYY-MM-DD') AS day, status, muscles, reason, comment,
-  (status = 'missed' AND points = 0) AS excused`;
+  (status = 'missed' AND points = 0) AS excused, (${publishedWorkout}) AS detailed`;
 const accountDay = `("createdAt" AT TIME ZONE 'Europe/Brussels')::date`;
 const clubMembers = `SELECT "user".id, "user".name, "user".image, to_char(joined_on, 'YYYY-MM-DD') AS "joinedOn",
   to_char(${accountDay}, 'YYYY-MM-DD') AS "accountSince"
@@ -84,7 +86,7 @@ export async function joinClub(userId: string, token: string) {
   }
 }
 
-export async function saveCheckin(userId: string, clubId: string | null, day: string, entry: CheckinInput) {
+export async function saveCheckin(userId: string, clubId: string | null, day: string, entry: CheckinInput, workout?: Workout) {
   const client = await database.connect();
   try {
     await client.query("BEGIN");
@@ -111,12 +113,13 @@ export async function saveCheckin(userId: string, clubId: string | null, day: st
     }
 
     await client.query(
-      `INSERT INTO user_checkins (user_id, day, status, muscles, reason, points, comment)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
+      `INSERT INTO user_checkins (user_id, day, status, muscles, reason, points, comment, workout)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        ON CONFLICT (user_id, day) DO UPDATE SET
          status = EXCLUDED.status, muscles = EXCLUDED.muscles,
-         reason = EXCLUDED.reason, points = EXCLUDED.points, comment = EXCLUDED.comment`,
-      [userId, day, entry.status, entry.muscles, entry.reason, entry.points, entry.comment ?? null],
+         reason = EXCLUDED.reason, points = EXCLUDED.points, comment = EXCLUDED.comment,
+         workout = COALESCE(EXCLUDED.workout, user_checkins.workout)`,
+      [userId, day, entry.status, entry.muscles, entry.reason, entry.points, entry.comment ?? null, workout ?? null],
     );
     await client.query("COMMIT");
     return { rankDrop };

@@ -4,6 +4,8 @@ import { notFound, redirect } from "next/navigation";
 import { auth } from "../../lib/auth.ts";
 import { readProfile } from "../../lib/clubs.ts";
 import { pushPublicKey } from "../../lib/push.ts";
+import { dayKey } from "../../lib/activity.ts";
+import { workoutEditorPath } from "../../lib/workout.ts";
 import { Header } from "../components/account";
 import { Hero } from "../components/hero";
 import { MemberActivity, ProfileScope } from "../components/member-activity";
@@ -29,6 +31,7 @@ export default async function MyProfile({ searchParams }: { searchParams: Promis
       <Hero title="Mon profil" portrait={session.user}>{session.user.name}</Hero>
       <ProfileForm name={session.user.name} image={session.user.image} />
       <DeviceNotifications publicKey={pushPublicKey()} />
+      <Link className="button secondary workout-back" href={workoutEditorPath(dayKey())}>Ma séance du jour</Link>
       <ProfileScope base="/profil" clubs={clubs} selected={club?.id} />
       {club && <Link className="button secondary" href={`/g/${club.id}`}>Voir le groupe</Link>}
       <MemberActivity key={club?.id ?? "global"} member={member} entries={entries}

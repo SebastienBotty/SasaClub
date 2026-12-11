@@ -240,16 +240,23 @@ test("declarations, invitations and standings update across accounts", async ({
   });
   await expandCalendar.click();
   await expect(fullscreenCalendar).toBeVisible();
+  const fullscreenGrid = fullscreenCalendar.locator(".calendar");
+  const fullscreenLegend = fullscreenCalendar.getByRole("list", { name: "Légende" });
   expect(await fullscreenCalendar.boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 844 });
+  await expect(fullscreenGrid).toHaveJSProperty("clientWidth", 844);
+  await expect(fullscreenCalendar.getByRole("combobox")).toHaveCount(0);
+  await expect(fullscreenCalendar.getByText("Filtrer par muscle")).toHaveCount(0);
+  await expect(fullscreenLegend).toBeInViewport({ ratio: 1 });
   await expect(calendarScroll).toHaveJSProperty("scrollLeft", scrollPosition);
-  await expect(dosFilter).toBeChecked();
   await expect(guestDone).toHaveAccessibleName(/Correspond au filtre/);
-  await testInfo.attach("calendrier plein écran", {
-    body: await guest.screenshot(),
-    contentType: "image/png",
-  });
+  const fullscreenScreenshot = testInfo.outputPath("calendrier-plein-ecran.png");
+  await guest.screenshot({ path: fullscreenScreenshot });
+  await testInfo.attach("calendrier plein écran", { path: fullscreenScreenshot, contentType: "image/png" });
   await guest.setViewportSize({ width: 844, height: 390 });
   expect(await fullscreenCalendar.boundingBox()).toEqual({ x: 0, y: 0, width: 844, height: 390 });
+  const landscapeGrid = (await fullscreenGrid.boundingBox())!;
+  expect((await fullscreenLegend.boundingBox())!.y).toBeGreaterThan(landscapeGrid.y + landscapeGrid.height);
+  await expect(fullscreenCalendar).toHaveCSS("transform", "none");
   await testInfo.attach("calendrier plein écran paysage", {
     body: await guest.screenshot(),
     contentType: "image/png",
@@ -262,6 +269,8 @@ test("declarations, invitations and standings update across accounts", async ({
   await expect(dosFilter).toBeChecked();
   await expandCalendar.click();
   await expect(fullscreenCalendar).toBeVisible();
+  await guestMissed.click();
+  await expect(fullscreenCalendar.getByRole("status")).toContainText("Déplacement");
   await guest.keyboard.press("Escape");
   await expect(fullscreenCalendar).toHaveCount(0);
   await dosFilter.uncheck();
@@ -660,6 +669,21 @@ test("declarations, invitations and standings update across accounts", async ({
   const mobilePhoto = await sasaPhoto.boundingBox();
   expect(mobilePhoto!.width).toBeLessThan(desktopPhoto!.width);
   await page.screenshot({ path: testInfo.outputPath("classements-mobile.png"), fullPage: true });
+
+  await page.getByRole("button", { name: "Agrandir le calendrier" }).click();
+  const crowdedCalendar = page.getByRole("dialog", { name: "Activité du groupe" });
+  const crowdedGrid = crowdedCalendar.locator(".calendar");
+  const crowdedLegend = crowdedCalendar.getByRole("list", { name: "Légende" });
+  const legendPosition = await crowdedLegend.boundingBox();
+  const rows = crowdedGrid.locator(".member-row");
+  await expect(rows).toHaveCount(12);
+  await rows.last().scrollIntoViewIfNeeded();
+  await expect.poll(() => crowdedGrid.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+  await expect(rows.last()).toBeInViewport({ ratio: 0.9 });
+  await expect(crowdedLegend).toBeInViewport({ ratio: 1 });
+  expect(await crowdedLegend.boundingBox()).toEqual(legendPosition);
+  await page.screenshot({ path: testInfo.outputPath("calendrier-plein-ecran-defile.png") });
+  await crowdedCalendar.getByRole("button", { name: "Fermer" }).click();
 
   const previousDay = offsetDay(today, -1);
   await guest.goto(`/seance?jour=${previousDay}`);

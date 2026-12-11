@@ -125,16 +125,16 @@ export function Activity({ clubId, members, entries, today, firstYear, title = "
     setExpanded(false);
   }
 
-  const content = <>
+  const controls = <>
     <div className="section-header activity-header">
       <div className="section-title"><span className="section-icon"><Icon name="calendar" /></span><h2>{title}</h2></div>
-      {expanded ? <button type="button" className="button secondary calendar-view-toggle" onClick={closeFullscreen}>
-        <Icon name="close" /> Fermer
-      </button> : <button type="button" className="button secondary calendar-view-toggle calendar-expand" ref={expandButton}
+      <button type="button" className="button secondary calendar-expand" ref={expandButton}
         aria-label="Agrandir le calendrier" title="Agrandir le calendrier" aria-haspopup="dialog" onClick={() => {
           scrollPosition.current = scroll.current?.scrollLeft ?? null;
+          setDetail(null);
+          setDetailHref(null);
           setExpanded(true);
-        }}><Icon name="expand" /></button>}
+        }}><Icon name="expand" /></button>
       <div className="calendar-controls">
         <select aria-label="Année de l’activité" value={year} onChange={(event) => {
           setYear(Number(event.target.value)); setDetail(null); setDetailHref(null);
@@ -164,6 +164,9 @@ export function Activity({ clubId, members, entries, today, firstYear, title = "
         </div>
       </fieldset>
     </details>
+  </>;
+
+  const calendar = (
     <div className={`calendar${selectedMuscles.length > 0 ? " calendar-filtered" : ""}`}>
       <div className="calendar-members"><div className="month-label">Membre</div>
         {members.map((member, index) => <div className="member-row" key={member.id}>
@@ -209,19 +212,36 @@ export function Activity({ clubId, members, entries, today, firstYear, title = "
         })}
       </div>
     </div>
+  );
+
+  const dayDetails = <>
     <p className="calendar-detail" role="status">{detail ?? "Sélectionne ou survole une case colorée pour voir son détail."}</p>
     {detailHref && <Link className="button secondary" href={detailHref}>Voir la séance détaillée</Link>}
-    <ul className="legend" aria-label="Légende">
-      {Object.entries(labels).map(([id, label]) => <li key={id}><span className={`day ${id}`} />{label}</li>)}
-      {members.some(({ joinedOn }) => joinedOn) && <li><span className="day joined" />Arrivée dans le groupe</li>}
-    </ul>
   </>;
+  const legend = <ul className="legend" aria-label="Légende">
+    {Object.entries(labels).map(([id, label]) => <li key={id}><span className={`day ${id}`} />{label}</li>)}
+    {members.some(({ joinedOn }) => joinedOn) && <li><span className="day joined" />Arrivée dans le groupe</li>}
+  </ul>;
 
   return <section className="panel activity">
-    {expanded ? <dialog className="panel calendar-fullscreen" ref={fullscreen} aria-label={title} onCancel={(event) => {
+    {expanded ? <dialog className="calendar-fullscreen" ref={fullscreen} aria-label={title} onCancel={(event) => {
       event.preventDefault();
       closeFullscreen();
-    }}>{content}</dialog> : content}
+    }}>
+      {calendar}
+      <footer className="calendar-fullscreen-footer">
+        {detail && <div className="calendar-fullscreen-detail">{dayDetails}</div>}
+        {legend}
+        <button type="button" className="button secondary" aria-label="Fermer" title="Fermer" autoFocus onClick={closeFullscreen}>
+          <Icon name="close" />
+        </button>
+      </footer>
+    </dialog> : <>
+      {controls}
+      {calendar}
+      {dayDetails}
+      {legend}
+    </>}
     {editor && editDay && <dialog className="panel checkin-editor" aria-labelledby="checkin-editor-title"
       ref={(element) => { editDialog.current = element; if (element && !element.open) element.showModal(); }}
       onClose={() => setEditDay(null)}>

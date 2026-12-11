@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "./ui-icon";
 import { useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -15,7 +16,7 @@ export function ProfileBackButton({ fallbackHref }: { fallbackHref: string }) {
     const canGoBack = window.navigation?.canGoBack ?? window.history.length > 1;
     if (canGoBack) router.back();
     else router.replace(fallbackHref);
-  }}><span aria-hidden="true">‹</span> Retour</button>;
+  }}><Icon name="back" /> Retour</button>;
 }
 
 async function preparePhoto(file: File) {
@@ -98,7 +99,7 @@ export function ProfileForm({ name, image }: { name: string; image?: string | nu
   }
 
   return <section className="panel" aria-labelledby="edit-profile">
-    <div className="section-title"><span className="section-icon" aria-hidden="true">✎</span><h2 id="edit-profile">Modifier mon profil</h2></div>
+    <div className="section-title"><span className="section-icon"><Icon name="pencil" /></span><h2 id="edit-profile">Modifier mon profil</h2></div>
     <form className="profile-form" onSubmit={save} onInput={() => setSaved(false)}>
       <label>Pseudo<input name="name" defaultValue={name} autoComplete="nickname" maxLength={profileNameLimit} required disabled={saving} /></label>
       <div className="profile-photo">

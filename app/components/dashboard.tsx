@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "./ui-icon";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { daysInMonth, isMuscleId, memberProfilePath, muscles, offsetDay } from "../../lib/activity.ts";
@@ -44,7 +45,7 @@ export function MonthlyRanking({ clubId, ranking, today, hasActivity }: {
 }) {
   return <section className="panel" aria-labelledby="monthly-ranking">
     <div className="section-header">
-      <div className="section-title"><span className="section-icon" aria-hidden="true">↗</span><h2 id="monthly-ranking">Classement mensuel</h2></div>
+      <div className="section-title"><span className="section-icon"><Icon name="upRight" /></span><h2 id="monthly-ranking">Classement mensuel</h2></div>
       <time className="ranking-month" dateTime={today.slice(0, 7)}>{monthLabel.format(new Date(today))}</time>
     </div>
     {hasActivity ? <>
@@ -64,7 +65,7 @@ export function SasaSpotlight({ clubId, member }: {
   clubId: string; member?: ReturnType<typeof standings>[number];
 }) {
   return <section className="panel sasa-spotlight" aria-labelledby="sasa-spotlight">
-    <div className="section-title"><span className="section-icon" aria-hidden="true">↓</span><h2 id="sasa-spotlight">Plus grosse Sasa</h2></div>
+    <div className="section-title"><span className="section-icon"><Icon name="down" /></span><h2 id="sasa-spotlight">Plus grosse Sasa</h2></div>
     {member ? <div className="sasa-spotlight-content">
       <MemberName clubId={clubId} member={member} index={0} />
       <RankingCounts missedDays={member.missedDays} sessions={member.sessions} />
@@ -75,7 +76,7 @@ export function SasaSpotlight({ clubId, member }: {
 export function StreakRanking({ clubId, ranking }: { clubId: string; ranking: ReturnType<typeof streakStandings> }) {
   return <section className="panel" aria-labelledby="streak-ranking">
     <div className="section-header">
-      <div className="section-title"><span className="section-icon" aria-hidden="true">↟</span><h2 id="streak-ranking">Séances consécutives</h2></div>
+      <div className="section-title"><span className="section-icon"><Icon name="up" /></span><h2 id="streak-ranking">Séances consécutives</h2></div>
     </div>
     <ol className="ranking-list" aria-labelledby="streak-ranking" aria-describedby="streak-metric" role="list" tabIndex={0}>
       {ranking.map((member, index) => <li key={member.id}>
@@ -126,14 +127,14 @@ export function Activity({ clubId, members, entries, today, firstYear, title = "
 
   const content = <>
     <div className="section-header activity-header">
-      <div className="section-title"><span className="section-icon" aria-hidden="true">▦</span><h2>{title}</h2></div>
+      <div className="section-title"><span className="section-icon"><Icon name="calendar" /></span><h2>{title}</h2></div>
       {expanded ? <button type="button" className="button secondary calendar-view-toggle" onClick={closeFullscreen}>
-        <span aria-hidden="true">×</span> Fermer
+        <Icon name="close" /> Fermer
       </button> : <button type="button" className="button secondary calendar-view-toggle calendar-expand" ref={expandButton}
         aria-label="Agrandir le calendrier" title="Agrandir le calendrier" aria-haspopup="dialog" onClick={() => {
           scrollPosition.current = scroll.current?.scrollLeft ?? null;
           setExpanded(true);
-        }}><span aria-hidden="true">⛶</span></button>}
+        }}><Icon name="expand" /></button>}
       <div className="calendar-controls">
         <select aria-label="Année de l’activité" value={year} onChange={(event) => {
           setYear(Number(event.target.value)); setDetail(null); setDetailHref(null);
@@ -149,7 +150,7 @@ export function Activity({ clubId, members, entries, today, firstYear, title = "
       </div>
     </div>
     <details className="calendar-filter" open={filterOpen} onToggle={(event) => setFilterOpen(event.currentTarget.open)}>
-      <summary>Filtrer par muscle{selectedMuscles.length > 0 && ` (${selectedMuscles.length})`}</summary>
+      <summary className="disclosure"><Icon name="chevron" />Filtrer par muscle{selectedMuscles.length > 0 && ` (${selectedMuscles.length})`}</summary>
       <fieldset aria-label="Muscles à mettre en évidence">
         <div className="choices">
           {muscleIds.map((id) => <label key={id}>

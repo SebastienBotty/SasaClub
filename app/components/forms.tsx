@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "./ui-icon";
 import Link from "next/link";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { checkinAction, createClubAction, inviteAction, joinAction, removeClubMemberAction, renameClubAction } from "../actions";
@@ -47,7 +48,7 @@ export function InviteForm({ clubId }: { clubId: string }) {
   const [copied, setCopied] = useState("");
 
   return <details className="invite">
-    <summary className="button secondary"><span aria-hidden="true">＋</span> Inviter</summary>
+    <summary className="button secondary"><Icon name="plus" /> Inviter</summary>
     <div className="panel invite-popover">
       <h2>Inviter un ami</h2>
       <p>Partage ce lien avec plusieurs amis. Il expire après 7 jours.</p>
@@ -131,7 +132,7 @@ export function CheckinForm({ clubId, day, entry, onDismiss }: {
   useEffect(() => () => stopCheckinSound(sound.current), []);
 
   return <section className="panel checkin" id={onDismiss ? undefined : "declaration"} tabIndex={-1}>
-    {!onDismiss && <div className="section-title"><span className="section-icon" aria-hidden="true">✓</span><h2>Ma journée</h2></div>}
+    {!onDismiss && <div className="section-title"><span className="section-icon"><Icon name="check" /></span><h2>Ma journée</h2></div>}
     <form action={action} onSubmit={(event) => {
       event.preventDefault();
       if (pending) return;

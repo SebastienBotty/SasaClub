@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "./ui-icon";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -246,20 +247,23 @@ export function WorkoutEditor({ user, day, initial, comment, history, catalog }:
           </li>;
           return <li key={index}>
             <span>{formatWorkoutSet(set)} · Repos {formatWorkoutTime(rest)}</span>
-            <button type="button" className="button secondary" disabled={pending} aria-label={`Modifier la série ${index + 1}`}
-              onClick={() => setEditingSet({ exerciseId: entry.id, index })}>Modifier</button>
-            <button type="button" className="button secondary" disabled={!rest || pending} onClick={() => {
-              const time = Date.now();
-              const until = time + rest * 1000;
-              setNow(time);
-              setRestUntil(until);
-              update(draft, until);
-            }}>Lancer le repos</button>
-            <button type="button" className="button secondary" disabled={pending} aria-label={`Retirer la série ${index + 1}`}
-              onClick={() => {
-                if (editingIndex !== null) setEditingSet(null);
-                updateExercise({ ...entry, sets: entry.sets.filter((_, position) => position !== index) });
-              }}>×</button>
+            <span className="workout-set-actions">
+              <button type="button" className="button secondary" disabled={pending} aria-label={`Modifier la série ${index + 1}`} title="Modifier la série"
+                onClick={() => setEditingSet({ exerciseId: entry.id, index })}><Icon name="pencil" /></button>
+              <button type="button" className="button secondary" disabled={!rest || pending}
+                aria-label="Lancer le repos" title="Lancer le repos" onClick={() => {
+                  const time = Date.now();
+                  const until = time + rest * 1000;
+                  setNow(time);
+                  setRestUntil(until);
+                  update(draft, until);
+                }}><Icon name="stopwatch" /></button>
+              <button type="button" className="button secondary" disabled={pending} aria-label={`Retirer la série ${index + 1}`}
+                title="Retirer la série" onClick={() => {
+                  if (editingIndex !== null) setEditingSet(null);
+                  updateExercise({ ...entry, sets: entry.sets.filter((_, position) => position !== index) });
+                }}><Icon name="close" /></button>
+            </span>
           </li>;
         })}</ol>}
         {editingIndex === null && <SetEntry key={entry.sets.length} exercise={entry} metric={exercise.metric}
@@ -268,7 +272,7 @@ export function WorkoutEditor({ user, day, initial, comment, history, catalog }:
     })}
     <section className="panel workout-section">
       <details open={draft.exercises.length === 0}>
-        <summary>Choisir les exercices</summary>
+        <summary className="disclosure"><Icon name="chevron" />Choisir les exercices</summary>
         <div className="workout-catalog-filters">
           <label>Rechercher un exercice<input type="search" value={query} onChange={(event) => {
             setQuery(event.target.value); setVisibleCount(catalogPageSize); setCreating(false);

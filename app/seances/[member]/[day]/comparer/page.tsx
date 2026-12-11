@@ -1,3 +1,4 @@
+import { Icon } from "../../../../components/ui-icon";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
@@ -32,7 +33,7 @@ export default async function CompareWorkouts({ params, searchParams }: {
   return <>
     <Header user={session.user} clubs={clubs} />
     <main className="shell workout-page">
-      <Link className="button secondary workout-back" href={workoutPath(member, day)}>← Retour à la séance</Link>
+      <Link className="button secondary workout-back" href={workoutPath(member, day)}><Icon name="back" /> Retour à la séance</Link>
       <section className="panel workout-section">
         <h1>Comparer deux séances</h1>
         <p>{first.name} · {workoutDate(day)}</p>

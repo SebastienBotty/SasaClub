@@ -1,3 +1,4 @@
+import { Icon } from "../components/ui-icon";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
@@ -29,7 +30,7 @@ export default async function WorkoutPage({ searchParams }: {
   return <>
     <Header user={session.user} clubs={clubs} />
     <main className="shell workout-page">
-      <Link href="/" className="button secondary workout-back">← Mes groupes</Link>
+      <Link href="/" className="button secondary workout-back"><Icon name="back" /> Mes groupes</Link>
       <WorkoutEditor key={day} user={user} day={day} initial={initial} comment={published?.comment ?? ""} history={history} catalog={[...exercises, ...personal]} />
     </main>
   </>;

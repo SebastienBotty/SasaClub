@@ -1,3 +1,4 @@
+import { Icon } from "./ui-icon";
 import Link from "next/link";
 import { dayKey, withAutomaticDodges } from "../../lib/activity.ts";
 import type { Checkin, Member } from "../../lib/activity.ts";
@@ -39,7 +40,7 @@ export function MemberActivity({ member, entries, since, groupName, editor }: {
   return <>
     <section className="panel">
       <div className="section-header">
-        <div className="section-title"><span className="section-icon" aria-hidden="true">↗</span><h2>Statistiques</h2></div>
+        <div className="section-title"><span className="section-icon"><Icon name="upRight" /></span><h2>Statistiques</h2></div>
         <span className="profile-period">{groupName ? `Depuis l’arrivée dans ${groupName}` : "Depuis l’inscription"}</span>
       </div>
       <dl className="profile-totals">
@@ -53,7 +54,7 @@ export function MemberActivity({ member, entries, since, groupName, editor }: {
       firstYear={Number(since.slice(0, 4))} title="Calendrier des séances" />
     <section className="panel">
       <div className="section-header">
-        <div className="section-title"><span className="section-icon" aria-hidden="true">▰</span><h2>Séances par muscle</h2></div>
+        <div className="section-title"><span className="section-icon"><Icon name="bars" /></span><h2>Séances par muscle</h2></div>
       </div>
       <ul className="muscle-stats" aria-label="Séances par muscle">
         {stats.muscles.map(({ label, count }) => <li key={label}>

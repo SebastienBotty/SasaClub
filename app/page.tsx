@@ -1,3 +1,4 @@
+import { Icon } from "./components/ui-icon";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { auth } from "../lib/auth.ts";
@@ -19,7 +20,7 @@ export default async function Home() {
         {!!clubs.length && <section className="panel">
           <h2>Tes groupes</h2>
           <ul className="club-list">{clubs.map((club) => <li key={club.id}>
-            <Link href={`/g/${club.id}#declaration`}>{club.name} <span>Ma journée <span aria-hidden="true">↗</span></span></Link>
+            <Link href={`/g/${club.id}#declaration`}>{club.name} <span>Ma journée <Icon name="upRight" /></span></Link>
           </li>)}</ul>
         </section>}
         <div className="dashboard-grid">

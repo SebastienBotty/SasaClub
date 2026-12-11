@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "./ui-icon";
 import Link from "next/link";
 import { useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -142,7 +143,7 @@ export function Header({ user, clubs = [], current }: HeaderProps) {
       </select>}
       <button type="button" className="button secondary header-menu-toggle" aria-label="Menu du compte"
         aria-expanded={menuOpen} aria-controls={menuId} ref={menuButton} onClick={() => setMenuOpen(!menuOpen)}>
-        <span aria-hidden="true">{menuOpen ? "×" : "☰"}</span>
+        <Icon name={menuOpen ? "close" : "menu"} />
       </button>
       <div className="header-account-actions" id={menuId} data-open={menuOpen}>
         <Link className="button secondary" href="/profil"
@@ -150,6 +151,6 @@ export function Header({ user, clubs = [], current }: HeaderProps) {
         <button type="button" className="button secondary" onClick={signOut}>Déconnexion</button>
         {error && <span className="error" role="alert">Réessaie la déconnexion.</span>}
       </div>
-    </div> : <Link className="button secondary" href="/#compte">Mon compte <span aria-hidden="true">↗</span></Link>}
+    </div> : <Link className="button secondary" href="/#compte">Mon compte <Icon name="upRight" /></Link>}
   </nav>{user && <CheckinEditAnnouncement />}</header>;
 }

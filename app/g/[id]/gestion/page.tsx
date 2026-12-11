@@ -1,3 +1,4 @@
+import { Icon } from "../../../components/ui-icon";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
@@ -26,7 +27,7 @@ export default async function ClubManagement({ params }: { params: Promise<{ id:
     <Header user={session.user} clubs={clubs} current={id} />
     <main className="shell">
       <div className="group-toolbar">
-        <Link className="button secondary" href={`/g/${id}`}>← Retour au groupe</Link>
+        <Link className="button secondary" href={`/g/${id}`}><Icon name="back" /> Retour au groupe</Link>
         <InviteForm clubId={id} />
       </div>
       <Hero title="Gérer le groupe">{club.name}</Hero>

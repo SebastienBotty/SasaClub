@@ -1,3 +1,4 @@
+import { Icon } from "./ui-icon";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Avatar } from "./avatar";
@@ -19,7 +20,7 @@ export function Hero({ title, children, href, action, showcase = false, groupArt
       <p className="hero-label"><span /> Le club de muscu entre amis</p>
       <h1>{title}</h1>
       <p>{children}</p>
-      {href && <Link className="button hero-button" href={href}>{action} <span aria-hidden="true">↘</span></Link>}
+      {href && <Link className="button hero-button" href={href}>{action} <Icon name="downRight" /></Link>}
     </div>
     {portrait ? <div className="hero-portrait" role="img" aria-label={`Avatar de ${portrait.name}`}>
       <Avatar name={portrait.name} image={portrait.image} />

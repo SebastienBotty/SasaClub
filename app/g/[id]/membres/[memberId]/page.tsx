@@ -1,3 +1,4 @@
+import { Icon } from "../../../../components/ui-icon";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
@@ -26,7 +27,7 @@ export default async function MemberProfile({ params, searchParams }: {
     <Header user={session.user} clubs={clubs} current={club.id} />
     <main className="shell">
       <div className="group-toolbar">
-        <Link className="button secondary" href={`/g/${club.id}`}><span aria-hidden="true">‹</span> Retour au groupe</Link>
+        <Link className="button secondary" href={`/g/${club.id}`}><Icon name="back" /> Retour au groupe</Link>
       </div>
       <Hero title={<span className="profile-identity"><Avatar name={member.name} image={member.image} />{member.name}</span>}>
         {selected ? `Profil dans ${selected.name}` : "Profil global"}

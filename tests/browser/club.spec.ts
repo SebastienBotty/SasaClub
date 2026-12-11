@@ -695,7 +695,10 @@ test("declarations, invitations and standings update across accounts", async ({
   await guest.getByLabel("Durée (min)").fill("7.5");
   await guest.getByLabel("Distance (km)").fill("1.1");
   await guest.getByRole("button", { name: "Ajouter un intervalle" }).click();
-  await guest.getByRole("button", { name: "Modifier la série 1" }).click();
+  const editSet = guest.getByRole("button", { name: "Modifier la série 1" });
+  await expect(editSet).toHaveText("");
+  await expect(editSet.locator("svg")).toBeVisible();
+  await editSet.click();
   await expect(guest.getByLabel("Durée (min)")).toHaveValue("7.5");
   await expect(guest.getByLabel("Distance (km)")).toHaveValue("1.1");
   await expect(guest.getByLabel("Repos de cette série (s)")).toHaveValue("45");
@@ -710,7 +713,12 @@ test("declarations, invitations and standings update across accounts", async ({
   await guest.reload();
   await expect(guest.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
   await expect(guest.getByText("8:00 · 1,2 km · Repos 0:30")).toBeVisible();
-  await expect(guest.getByRole("button", { name: "Lancer le repos" })).toBeEnabled();
+  const startRest = guest.getByRole("button", { name: "Lancer le repos" });
+  await expect(startRest).toHaveText("");
+  await expect(startRest.locator("svg")).toBeVisible();
+  await guest.locator(".workout-set-actions").screenshot({ path: testInfo.outputPath("actions-serie-mobile.png") });
+  await startRest.click();
+  await guest.getByRole("button", { name: "Arrêter", exact: true }).click();
   await guest.getByRole("button", { name: "Valider la séance" }).click();
   await guest.getByRole("dialog", { name: "Séance terminée !" }).getByRole("button", { name: "Fermer" }).click();
   await expect(guest.getByRole("heading", { name: "Séance de Rayan XL" })).toBeVisible();

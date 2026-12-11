@@ -588,6 +588,12 @@ test("declarations, invitations and standings update across accounts", async ({
   await globalScope.click();
   await expect(globalScope).toHaveAttribute("aria-current", "page");
   await expect.poll(() => guest.evaluate(() => window.scrollY)).toBe(profileScroll);
+  await guest.getByRole("link", { name: "Ma séance du jour" }).click();
+  await expect(guest.getByRole("heading", { name: "Ma séance" })).toBeVisible();
+  await guest.getByRole("button", { name: "Retour", exact: true }).click();
+  await expect(guest).toHaveURL(/\/profil$/);
+  await guest.getByRole("button", { name: "Retour", exact: true }).click();
+  await expect(guest.getByRole("heading", { name: "Autre groupe", exact: true })).toBeVisible();
   await guest.goto(clubUrl + "/gestion");
   await expect(guest.getByRole("heading", { name: "Page introuvable" })).toBeVisible();
   await page.getByRole("link", { name: "Gérer le groupe" }).click();
@@ -799,6 +805,23 @@ test("declarations, invitations and standings update across accounts", async ({
   await expect(publishedTreadmill.getByText("8:00 · 1,2 km - 30s", { exact: true })).toBeVisible();
   const previousWorkout = guest.url();
 
+  const directWorkout = await browser.newPage({ storageState: await guest.context().storageState() });
+  await directWorkout.goto(previousWorkout);
+  const editWorkout = directWorkout.getByRole("link", { name: "Modifier le détail" });
+  await editWorkout.click();
+  await directWorkout.getByRole("link", { name: "Retour à la séance" }).click();
+  await expect(directWorkout).toHaveURL(previousWorkout);
+  await editWorkout.click();
+  await directWorkout.getByRole("button", { name: "Valider la séance" }).click();
+  await directWorkout.getByRole("dialog", { name: "Séance terminée !" }).getByRole("button", { name: "Fermer" }).click();
+  await expect(directWorkout).toHaveURL(previousWorkout);
+  const directBack = directWorkout.getByRole("button", { name: "Retour", exact: true });
+  await directBack.click();
+  await expect(directWorkout).toHaveURL(/\/profil$/);
+  await directBack.click();
+  await expect(directWorkout).toHaveURL(/\/g\/[a-f0-9-]+$/);
+  await directWorkout.close();
+
   await guest.goto(`/seance?jour=${today}`);
   await guest.getByRole("checkbox", { name: "Cardio", exact: true }).check();
   await guest.getByRole("checkbox", { name: "Abdos", exact: true }).check();
@@ -895,6 +918,10 @@ test("declarations, invitations and standings update across accounts", async ({
   await page.getByRole("button", { name: "Comparer", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Exercice 3" })).toBeVisible();
   await expect(page.getByText(personalName)).toHaveCount(0);
+  await page.getByRole("link", { name: "Retour à la séance" }).click();
+  await expect(page).toHaveURL(currentWorkout);
+  await page.getByRole("button", { name: "Retour", exact: true }).click();
+  await expect(page).toHaveURL(clubUrl);
   await page.goto("/seance");
   await page.getByLabel("Rechercher un exercice").fill(personalName);
   await expect(page.getByText("Aucun exercice correspondant.")).toBeVisible();

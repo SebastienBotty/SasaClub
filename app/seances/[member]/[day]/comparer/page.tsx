@@ -1,5 +1,3 @@
-import { Icon } from "../../../../components/ui-icon";
-import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { isDay, muscles } from "../../../../../lib/activity.ts";
@@ -10,6 +8,7 @@ import { listPersonalExercises } from "../../../../../lib/personal-exercises.ts"
 import { listVisibleWorkouts, readWorkout } from "../../../../../lib/workout-data.ts";
 import { formatWorkoutTime, isPersonalExercise, workoutPath } from "../../../../../lib/workout.ts";
 import { Header } from "../../../../components/account";
+import { ReturnLink } from "../../../../components/return-navigation";
 import { ExerciseDrawings, workoutDate, WorkoutExercisePanel, WorkoutSets } from "../../../../components/workout-details";
 
 export default async function CompareWorkouts({ params, searchParams }: {
@@ -35,7 +34,7 @@ export default async function CompareWorkouts({ params, searchParams }: {
   return <>
     <Header user={session.user} clubs={clubs} />
     <main className="shell workout-page">
-      <Link className="button secondary workout-back" href={workoutPath(member, day)}><Icon name="back" /> Retour à la séance</Link>
+      <ReturnLink className="button secondary workout-back" href={workoutPath(member, day)}>Retour à la séance</ReturnLink>
       <section className="panel workout-section">
         <h1>Comparer deux séances</h1>
         <p>{first.name} · {workoutDate(day)}</p>

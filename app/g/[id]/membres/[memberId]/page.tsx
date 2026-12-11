@@ -1,5 +1,3 @@
-import { Icon } from "../../../../components/ui-icon";
-import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "../../../../../lib/auth.ts";
@@ -9,6 +7,7 @@ import { Header } from "../../../../components/account";
 import { Avatar } from "../../../../components/avatar";
 import { Hero } from "../../../../components/hero";
 import { MemberActivity, ProfileScope } from "../../../../components/member-activity";
+import { ReturnLink } from "../../../../components/return-navigation";
 
 export default async function MemberProfile({ params, searchParams }: {
   params: Promise<{ id: string; memberId: string }>; searchParams: Promise<{ groupe?: string | string[] }>;
@@ -27,7 +26,7 @@ export default async function MemberProfile({ params, searchParams }: {
     <Header user={session.user} clubs={clubs} current={club.id} />
     <main className="shell">
       <div className="group-toolbar">
-        <Link className="button secondary" href={`/g/${club.id}`}><Icon name="back" /> Retour au groupe</Link>
+        <ReturnLink href={`/g/${club.id}`}>Retour au groupe</ReturnLink>
       </div>
       <Hero title={<span className="profile-identity"><Avatar name={member.name} image={member.image} />{member.name}</span>}>
         {selected ? `Profil dans ${selected.name}` : "Profil global"}

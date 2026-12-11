@@ -10,7 +10,7 @@ import { readWorkout, workoutHistory } from "../../../../lib/workout-data.ts";
 import { describeProgress, formatWorkoutTime, isPersonalExercise, workoutEditorPath, workoutPath } from "../../../../lib/workout.ts";
 import { Header } from "../../../components/account";
 import { ExerciseDrawings, workoutDate, WorkoutExercisePanel, WorkoutSets } from "../../../components/workout-details";
-import { ProfileBackButton } from "../../../components/profile-form";
+import { BackButton } from "../../../components/return-navigation";
 
 export default async function WorkoutDetails({ params }: { params: Promise<{ member: string; day: string }> }) {
   const { member, day } = await params;
@@ -31,8 +31,8 @@ export default async function WorkoutDetails({ params }: { params: Promise<{ mem
     <Header user={session.user} clubs={clubs} />
     <main className="shell workout-page">
       <div className="workout-actions">
-        <ProfileBackButton fallbackHref={own ? "/profil" : "/"} />
-        {own && canEditDay(day, dayKey()) && <Link className="button secondary" href={workoutEditorPath(day)}>Modifier le détail</Link>}
+        <BackButton fallbackHref={own ? "/profil" : "/"} skip={["/seance"]} />
+        {own && canEditDay(day, dayKey()) && <Link className="button secondary" replace href={`${workoutEditorPath(day)}&depuis=detail`}>Modifier le détail</Link>}
         <Link className="button primary" href={`${workoutPath(member, day)}/comparer`}>Comparer la séance</Link>
       </div>
       <section className="panel workout-heading">

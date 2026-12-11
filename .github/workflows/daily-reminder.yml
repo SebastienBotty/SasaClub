@@ -2,10 +2,8 @@ name: Rappel Sasaoupa
 
 on:
   schedule:
-    - cron: "0 20 * * *"
-      timezone: Europe/Brussels
-    - cron: "10 20 * * *"
-      timezone: Europe/Brussels
+    - cron: "0,10 18 * * *"
+    - cron: "0,10 19 * * *"
   workflow_dispatch:
 
 permissions: {}
@@ -14,16 +12,22 @@ concurrency: daily-reminder
 
 jobs:
   send:
-    if: ${{ vars.SASAOUPA_URL != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
       SASAOUPA_URL: ${{ vars.SASAOUPA_URL }}
       CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      REMINDER_SCHEDULE: ${{ github.event.schedule }}
     steps:
       - name: Déclencher le rappel
         run: |
-          test -n "$CRON_SECRET"
+          # Garder le créneau UTC qui correspond à 20 h à Bruxelles.
+          case "$REMINDER_SCHEDULE:$(TZ=Europe/Brussels date +%z)" in
+            :*|"0,10 18 * * *:+0200"|"0,10 19 * * *:+0100") ;;
+            *) echo "Créneau UTC hors de l'heure belge du rappel."; exit 0 ;;
+          esac
+          : "${SASAOUPA_URL:?Variable GitHub Actions SASAOUPA_URL manquante}"
+          : "${CRON_SECRET:?Secret GitHub Actions CRON_SECRET manquant}"
           curl --request POST --fail-with-body --silent --show-error \
             --max-time 65 --retry 2 --retry-delay 15 \
             --header "Authorization: Bearer $CRON_SECRET" \

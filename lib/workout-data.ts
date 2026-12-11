@@ -1,4 +1,5 @@
 import { database } from "./auth.ts";
+import { isPersonalExercise } from "./workout.ts";
 import type { Workout, WorkoutExercise } from "./workout.ts";
 
 export const publishedWorkout = `status = 'done' AND workout IS NOT NULL
@@ -18,7 +19,12 @@ export async function readWorkout(viewer: string, member: string, day: string) {
      FROM user_checkins JOIN "user" ON "user".id = user_id
      WHERE user_id = $2 AND day = $3 AND ${publishedWorkout} AND ${access}`, [viewer, member, day],
   );
-  return rows[0] ?? null;
+  const detail = rows[0];
+  if (!detail || viewer === member) return detail ?? null;
+  return { ...detail, workout: {
+    ...detail.workout,
+    exercises: detail.workout.exercises.filter(({ id }) => !isPersonalExercise(id)),
+  } };
 }
 
 export async function listVisibleWorkouts(viewer: string, exceptMember: string, exceptDay: string) {

@@ -9,6 +9,7 @@ export type CatalogExercise = {
   id: string; name: string; searchName: string; equipment: string; muscles: WorkoutMuscle[];
   metric: "strength" | "cardio" | "time"; filters: EquipmentFilter[]; pictures: string[];
 };
+export const isPersonalExercise = (id: string) => id.startsWith("personal:");
 export type WorkoutSet = ({ reps: number; kg?: number } | { seconds: number; km?: number }) & { rest?: number };
 export type WorkoutExercise = { id: string; rest: number; sets: WorkoutSet[] };
 export type Workout = { muscles: WorkoutMuscle[]; exercises: WorkoutExercise[]; duration?: number };

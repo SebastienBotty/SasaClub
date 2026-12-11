@@ -5,8 +5,9 @@ import { canEditDay, dayKey, isDay, muscles } from "../../../../lib/activity.ts"
 import { auth } from "../../../../lib/auth.ts";
 import { listClubs } from "../../../../lib/clubs.ts";
 import { exerciseById } from "../../../../lib/exercises.ts";
+import { listPersonalExercises } from "../../../../lib/personal-exercises.ts";
 import { readWorkout, workoutHistory } from "../../../../lib/workout-data.ts";
-import { describeProgress, formatWorkoutTime, workoutEditorPath, workoutPath } from "../../../../lib/workout.ts";
+import { describeProgress, formatWorkoutTime, isPersonalExercise, workoutEditorPath, workoutPath } from "../../../../lib/workout.ts";
 import { Header } from "../../../components/account";
 import { ExerciseDrawings, workoutDate, WorkoutSets } from "../../../components/workout-details";
 import { ProfileBackButton } from "../../../components/profile-form";
@@ -21,7 +22,11 @@ export default async function WorkoutDetails({ params }: { params: Promise<{ mem
   if (!detail) notFound();
   const { workout } = detail;
   const own = viewer === member;
-  const previous = own ? (await workoutHistory(member, day)).previous : {};
+  const [history, personal] = await Promise.all([
+    own ? workoutHistory(viewer, day) : null,
+    workout.exercises.some(({ id }) => isPersonalExercise(id)) ? listPersonalExercises(viewer) : [],
+  ]);
+  const personalById = new Map(personal.map((exercise) => [exercise.id, exercise]));
   return <>
     <Header user={session.user} clubs={clubs} />
     <main className="shell workout-page">
@@ -37,8 +42,8 @@ export default async function WorkoutDetails({ params }: { params: Promise<{ mem
       </section>
       {detail.comment && <p className="panel">{detail.comment}</p>}
       {workout.exercises.map((entry) => {
-        const exercise = exerciseById.get(entry.id);
-        const last = previous[entry.id];
+        const exercise = exerciseById.get(entry.id) ?? personalById.get(entry.id);
+        const last = history?.previous[entry.id];
         const progress = last && describeProgress(entry.sets, last.exercise.sets);
         return <section className="panel workout-section" key={entry.id}>
           <h2>{exercise?.name ?? entry.id}</h2>
@@ -50,6 +55,7 @@ export default async function WorkoutDetails({ params }: { params: Promise<{ mem
           </p>}
         </section>;
       })}
+      {!workout.exercises.length && <p className="panel empty-ranking">Aucun exercice visible dans cette séance.</p>}
     </main>
   </>;
 }

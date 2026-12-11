@@ -12,6 +12,7 @@ import { deletePushDevice, notifyClub, pushPublicKey, savePushDevice } from "../
 import { parsePushSubscription, pushEndpoint } from "../lib/push-subscription.ts";
 import { parseWorkout, workoutPath } from "../lib/workout.ts";
 import { exerciseById } from "../lib/exercises.ts";
+import { createPersonalExercise, listPersonalExercises } from "../lib/personal-exercises.ts";
 
 export type ActionState = { error?: string; saved?: boolean } | null;
 export type CheckinNotice = { kind: "done" }
@@ -101,7 +102,9 @@ export async function registerPushAction(value: unknown) {
 export async function publishWorkoutAction(day: unknown, value: unknown, comment: unknown) {
   const user = await userId();
   if (!user || !canEditDay(day, dayKey())) return { error: "Cette journée ne peut plus être modifiée." };
-  const workout = parseWorkout(value, exerciseById);
+  const catalog = new Map(exerciseById);
+  for (const exercise of await listPersonalExercises(user)) catalog.set(exercise.id, exercise);
+  const workout = parseWorkout(value, catalog);
   if (!workout || typeof comment !== "string" || comment.length > 500) {
     return { error: "Vérifie les exercices, les séries et les muscles sélectionnés." };
   }
@@ -111,6 +114,13 @@ export async function publishWorkoutAction(day: unknown, value: unknown, comment
   if (!saved) return { error: "Cette journée est antérieure à ton inscription." };
   revalidatePath("/", "layout");
   return { href: workoutPath(user, day) };
+}
+
+export async function createPersonalExerciseAction(form: FormData) {
+  const user = await userId();
+  if (!user) return { error: "Reconnecte-toi pour créer un exercice." };
+  if (!(form instanceof FormData)) return { error: "Le formulaire est invalide." };
+  return createPersonalExercise(user, form);
 }
 
 export async function unregisterPushAction(value: unknown) {

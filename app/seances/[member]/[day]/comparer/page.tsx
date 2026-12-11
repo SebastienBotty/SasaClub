@@ -5,8 +5,9 @@ import { isDay, muscles } from "../../../../../lib/activity.ts";
 import { auth } from "../../../../../lib/auth.ts";
 import { listClubs } from "../../../../../lib/clubs.ts";
 import { exerciseById } from "../../../../../lib/exercises.ts";
+import { listPersonalExercises } from "../../../../../lib/personal-exercises.ts";
 import { listVisibleWorkouts, readWorkout } from "../../../../../lib/workout-data.ts";
-import { formatWorkoutTime, workoutPath } from "../../../../../lib/workout.ts";
+import { formatWorkoutTime, isPersonalExercise, workoutPath } from "../../../../../lib/workout.ts";
 import { Header } from "../../../../components/account";
 import { workoutDate, WorkoutSets } from "../../../../components/workout-details";
 
@@ -26,6 +27,8 @@ export default async function CompareWorkouts({ params, searchParams }: {
   const chosen = others.find((item) => `${item.member}/${item.day}` === avec);
   const second = chosen ? await readWorkout(viewer, chosen.member, chosen.day) : null;
   const ids = second ? [...new Set([...first.workout.exercises, ...second.workout.exercises].map(({ id }) => id))] : [];
+  const personal = ids.some(isPersonalExercise) ? await listPersonalExercises(viewer) : [];
+  const personalById = new Map(personal.map((exercise) => [exercise.id, exercise]));
   return <>
     <Header user={session.user} clubs={clubs} />
     <main className="shell workout-page">
@@ -56,7 +59,7 @@ export default async function CompareWorkouts({ params, searchParams }: {
           </section>)}
         </div>
         {ids.map((id) => <section className="panel workout-section" key={id}>
-          <h2>{exerciseById.get(id)?.name ?? id}</h2>
+          <h2>{(exerciseById.get(id) ?? personalById.get(id))?.name ?? id}</h2>
           <div className="workout-comparison">
             {[first, second].map((item) => <div key={`${item.member}/${item.day}`}>
               <h3>{item.name} · {workoutDate(item.day)}</h3>

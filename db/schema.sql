@@ -130,3 +130,13 @@ CREATE INDEX IF NOT EXISTS push_subscriptions_user ON push_subscriptions (user_i
 ALTER TABLE push_subscriptions ADD COLUMN IF NOT EXISTS reminder_claimed_at timestamptz;
 
 ALTER TABLE user_checkins ADD COLUMN IF NOT EXISTS workout jsonb;
+
+CREATE TABLE IF NOT EXISTS personal_exercises (
+  id uuid PRIMARY KEY,
+  user_id text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+  name text NOT NULL CHECK (char_length(name) BETWEEN 1 AND 80),
+  muscle text NOT NULL,
+  equipment text NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS personal_exercises_user_name
+  ON personal_exercises (user_id, lower(name));

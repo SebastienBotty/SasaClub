@@ -4,12 +4,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { muscles } from "../../lib/activity.ts";
-import { elapsedSeconds, equipmentFilters, formatWorkoutSet, formatWorkoutTime, parseWorkout, workoutMuscles } from "../../lib/workout.ts";
+import { elapsedSeconds, equipmentFilters, formatWorkoutSet, formatWorkoutTime, isPersonalExercise, parseWorkout, workoutMuscles } from "../../lib/workout.ts";
 import type { CatalogExercise, EquipmentFilter, Workout, WorkoutExercise, WorkoutSet } from "../../lib/workout.ts";
 import type { workoutHistory } from "../../lib/workout-data.ts";
 import { publishWorkoutAction } from "../actions";
 import { CheckinEffects, playCheckinSound, prepareCheckinSound, stopCheckinSound } from "./checkin-effects";
 import { ExerciseDrawings } from "./workout-details";
+import { PersonalExerciseForm } from "./personal-exercise-form";
 
 type Timer = { elapsed: number; since: number | null };
 type Draft = Workout & { timer: Timer; comment: string; baseDay?: string };
@@ -70,19 +71,24 @@ export function WorkoutEditor({ user, day, initial, comment, history, catalog }:
   const [equipment, setEquipment] = useState("");
   const [muscleFilter, setMuscleFilter] = useState("");
   const [visibleCount, setVisibleCount] = useState(catalogPageSize);
+  const [creating, setCreating] = useState(false);
+  const [addedToCatalog, setAddedToCatalog] = useState<CatalogExercise[]>([]);
   const [now, setNow] = useState(0);
   const [restUntil, setRestUntil] = useState<number | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [savedHref, setSavedHref] = useState("");
-  const exerciseById = useMemo(() => new Map(catalog.map((exercise) => [exercise.id, exercise])), [catalog]);
+  const initialCatalog = useMemo(() => new Map(catalog.map((exercise) => [exercise.id, exercise])), [catalog]);
+  const exerciseById = useMemo(() => new Map([
+    ...initialCatalog, ...addedToCatalog.map((exercise) => [exercise.id, exercise] as const),
+  ]), [initialCatalog, addedToCatalog]);
 
   useEffect(() => {
     try {
       const raw = localStorage.getItem(key);
       if (raw) {
         const data = JSON.parse(raw);
-        const workout = parseWorkout(data, exerciseById, true);
+        const workout = parseWorkout(data, initialCatalog, true);
         const timer = data?.timer;
         if (workout && timer && Number.isInteger(timer.elapsed) && timer.elapsed >= 0 && timer.elapsed <= 86400 &&
           (timer.since === null || (Number.isFinite(timer.since) && timer.since > 0))) {
@@ -94,7 +100,7 @@ export function WorkoutEditor({ user, day, initial, comment, history, catalog }:
     } catch { setStorageError(true); }
     setNow(Date.now());
     setHydrated(true);
-  }, [key, exerciseById]);
+  }, [key, initialCatalog]);
 
   useEffect(() => {
     if (draft.timer.since === null && restUntil === null) return;
@@ -115,18 +121,22 @@ export function WorkoutEditor({ user, day, initial, comment, history, catalog }:
   }
 
   const template = history.templates[draft.muscles.join(",")];
-  const available = useMemo(() => {
+  const { available, hasMatch } = useMemo(() => {
     const ids = new Set(draft.exercises.map(({ id }) => id));
     const terms = searchText(query).trim().split(/\s+/).filter(Boolean);
     const matchesSelection = (exercise: CatalogExercise) => exercise.muscles.some((muscle) => draft.muscles.includes(muscle));
-    return catalog.filter((exercise) => !ids.has(exercise.id) &&
-      (!equipment || exercise.filters.includes(equipment as EquipmentFilter)) &&
-      (!muscleFilter || (muscleFilter === "selection" ? matchesSelection(exercise) : exercise.muscles.some((muscle) => muscle === muscleFilter))) &&
-      terms.every((term) => searchText([exercise.name, exercise.searchName, exercise.equipment,
+    const matches = [...exerciseById.values()].filter((exercise) => {
+      const text = searchText([exercise.name, exercise.searchName, exercise.equipment,
         ...exercise.filters.map((key) => equipmentFilters[key]),
-        ...exercise.muscles.map((key) => muscles[key])].join(" ")).includes(term)))
+        ...exercise.muscles.map((key) => muscles[key])].join(" "));
+      return terms.every((term) => text.includes(term));
+    });
+    const available = matches.filter((exercise) => !ids.has(exercise.id) &&
+      (!equipment || exercise.filters.includes(equipment as EquipmentFilter)) &&
+      (!muscleFilter || (muscleFilter === "selection" ? matchesSelection(exercise) : exercise.muscles.some((muscle) => muscle === muscleFilter))))
       .sort((a, b) => Number(matchesSelection(b)) - Number(matchesSelection(a)) || a.name.localeCompare(b.name, "fr"));
-  }, [catalog, draft.exercises, draft.muscles, equipment, muscleFilter, query]);
+    return { available, hasMatch: matches.length > 0 };
+  }, [exerciseById, draft.exercises, draft.muscles, equipment, muscleFilter, query]);
   const elapsed = elapsedSeconds(draft.timer, now);
   const remaining = restUntil === null ? 0 : Math.max(0, Math.ceil((restUntil - now) / 1000));
 
@@ -240,7 +250,7 @@ export function WorkoutEditor({ user, day, initial, comment, history, catalog }:
         <summary>Choisir les exercices</summary>
         <div className="workout-catalog-filters">
           <label>Rechercher un exercice<input type="search" value={query} onChange={(event) => {
-            setQuery(event.target.value); setVisibleCount(catalogPageSize);
+            setQuery(event.target.value); setVisibleCount(catalogPageSize); setCreating(false);
           }} /></label>
           <label>Matériel<select value={equipment} onChange={(event) => {
             setEquipment(event.target.value); setVisibleCount(catalogPageSize);
@@ -259,7 +269,8 @@ export function WorkoutEditor({ user, day, initial, comment, history, catalog }:
         <p className="workout-catalog-count" role="status">{available.length} {available.length === 1 ? "exercice" : "exercices"}</p>
         <div className="workout-catalog" aria-label="Catalogue des exercices">{available.slice(0, visibleCount).map((exercise) => <article key={exercise.id}>
           <ExerciseDrawings exercise={exercise} />
-          <div><strong>{exercise.name}</strong><p>{exercise.muscles.length ?
+          <div><strong>{exercise.name}</strong>{isPersonalExercise(exercise.id) && <small className="workout-personal-label">Personnel</small>}
+            <p>{exercise.muscles.length ?
             exercise.muscles.map((id) => muscles[id]).join(", ") : "Corps entier"} · {exercise.equipment}</p></div>
           <button className="button secondary" type="button" aria-label={`Ajouter ${exercise.name}`}
             disabled={!hydrated || pending || draft.exercises.length >= 35 || Boolean(savedHref)}
@@ -271,7 +282,20 @@ export function WorkoutEditor({ user, day, initial, comment, history, catalog }:
               requestAnimationFrame(() => document.getElementById(`exercise-${exercise.id}`)?.scrollIntoView({ block: "start" }));
             }}>Ajouter</button>
         </article>)}</div>
-        {!available.length && <p className="empty-ranking">Aucun exercice correspondant.</p>}
+        {!available.length && <p className="empty-ranking">
+          {hasMatch ? "Les exercices correspondants sont déjà dans ta séance ou masqués par les filtres." : "Aucun exercice correspondant."}
+        </p>}
+        {!hasMatch && query.trim() && (creating
+          ? <PersonalExerciseForm name={query} muscle={draft.muscles.length === 1 ? draft.muscles[0] : undefined}
+              equipment={equipment} onCreated={(exercise) => {
+                setAddedToCatalog((previous) => [...previous, exercise]);
+                setCreating(false);
+                setEquipment("");
+                setMuscleFilter("");
+                setQuery(exercise.name);
+              }} />
+          : <button className="button secondary workout-entry-link" type="button" disabled={!hydrated}
+              onClick={() => setCreating(true)}>Créer mon exercice</button>)}
         {available.length > visibleCount && <button className="button secondary workout-entry-link" type="button"
           onClick={() => setVisibleCount(visibleCount + catalogPageSize)}>Afficher plus d’exercices</button>}
         <p className="workout-catalog-count">Exercise data by <a href="https://repdb.co" rel="nofollow">RepDB (repdb.co)</a></p>

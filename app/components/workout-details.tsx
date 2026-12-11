@@ -17,7 +17,8 @@ export function WorkoutSets({ exercise }: { exercise?: WorkoutExercise }) {
 
 export function ExerciseDrawings({ exercise }: { exercise: CatalogExercise }) {
   const { pictures } = exercise;
-  return <div className="workout-drawings">
+  return <div className={pictures.length ? "workout-drawings" : "workout-drawings workout-drawings-muscle"}>
+    {!pictures.length && <img src={`/muscles/${exercise.muscles[0]}.webp`} alt="Muscle ciblé" loading="lazy" decoding="async" />}
     {pictures.map((url, index) => <img key={url} src={url} referrerPolicy="no-referrer"
       alt={pictures.length === 1 ? "Position" : index === 0 ? "Position de départ" : "Position finale"} loading="lazy" decoding="async" />)}
   </div>;

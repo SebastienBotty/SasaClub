@@ -716,10 +716,25 @@ test("declarations, invitations and standings update across accounts", async ({
   await guest.getByLabel("Durée (min)").fill("8");
   await guest.getByLabel("Distance (km)").fill("1.5");
   await guest.getByRole("button", { name: "Ajouter un intervalle" }).click();
+  const personalName = "Vélo privé de Rayan";
+  await guest.getByText("Choisir les exercices", { exact: true }).click();
+  await guest.getByLabel("Rechercher un exercice").fill(personalName);
+  await guest.getByRole("button", { name: "Créer mon exercice" }).click();
+  await guest.getByRole("combobox", { name: "Matériel de ton exercice" }).selectOption("machine");
+  await guest.getByRole("button", { name: "Enregistrer dans mon catalogue" }).click();
+  const addPersonal = guest.getByRole("button", { name: `Ajouter ${personalName}`, exact: true });
+  await expect(addPersonal).toBeVisible();
+  await guest.reload();
+  await guest.getByText("Choisir les exercices", { exact: true }).click();
+  await guest.getByLabel("Rechercher un exercice").fill(personalName);
+  await addPersonal.click();
+  await expect(guest.getByRole("heading", { name: personalName })).toBeVisible();
+  await expect(guest.getByRole("button", { name: "Créer mon exercice" })).toHaveCount(0);
   await guest.screenshot({ path: testInfo.outputPath("seance-detaillee-mobile.png"), fullPage: true });
   await guest.getByRole("button", { name: "Valider la séance" }).click();
   await guest.getByRole("dialog", { name: "Séance terminée !" }).getByRole("button", { name: "Fermer" }).click();
   await expect(guest.getByText(/Écart.*\+0,3 km/)).toBeVisible();
+  await expect(guest.getByRole("heading", { name: personalName })).toBeVisible();
   const currentWorkout = guest.url();
   await guest.getByRole("link", { name: "Comparer la séance" }).click();
   const prior = new URL(previousWorkout).pathname.split("/").slice(-2).join("/");
@@ -734,6 +749,10 @@ test("declarations, invitations and standings update across accounts", async ({
   await page.getByRole("link", { name: "Voir la séance détaillée" }).click();
   await expect(page).toHaveURL(currentWorkout);
   await expect(page.getByRole("heading", { name: "Séance de Rayan XL" })).toBeVisible();
+  await expect(page.getByText(personalName)).toHaveCount(0);
+  await page.goto("/seance");
+  await page.getByLabel("Rechercher un exercice").fill(personalName);
+  await expect(page.getByText("Aucun exercice correspondant.")).toBeVisible();
   await outsider.goto(currentWorkout);
   await expect(outsider.getByRole("heading", { name: "Page introuvable" })).toBeVisible();
 

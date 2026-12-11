@@ -202,9 +202,23 @@ h3 { font: 700 .73rem var(--mono); letter-spacing: .075em; text-transform: upper
 .workout-set-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .workout-set-actions { display: flex; gap: 6px; margin-inline-start: auto; }
 .workout-set-actions .button { min-width: 44px; min-height: 44px; padding: 0; border: 0; }
-.workout-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.workout-comparison h3 { margin-bottom: 6px; overflow-wrap: anywhere; }
-.workout-comparison .workout-sets { margin-top: 8px; }
+.workout-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(6px, 2vw, 12px); }
+.workout-comparison > .workout-section { align-content: start; }
+.workout-comparison h2, .workout-comparison h3 { overflow-wrap: anywhere; }
+.workout-comparison h2 { font-size: clamp(1.2rem, 4vw, 1.65rem); }
+.workout-comparison-exercise {
+  display: grid; align-content: start; gap: 8px; padding: clamp(6px, 2vw, 12px);
+  min-width: 0; background: var(--screen);
+}
+.workout-comparison-exercise h3 {
+  font: 800 clamp(1.1rem, 3.5vw, 1.45rem)/1.05 var(--display);
+  block-size: 3.15em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+}
+.workout-comparison-exercise .workout-drawings { width: 100%; aspect-ratio: 4 / 3; grid-template-rows: minmax(0, 1fr); }
+.workout-comparison-exercise .workout-drawings img { height: 100%; aspect-ratio: auto; }
+.workout-comparison-exercise .workout-sets, .workout-comparison-exercise .empty-ranking { color: var(--muted); font-size: .8rem; }
+.workout-comparison-exercise .workout-sets { padding-inline-start: 0; gap: 2px; list-style: none; }
+.workout-comparison-exercise .workout-sets li { padding: 1px 0; }
 .workout-section summary { cursor: pointer; font-family: var(--display); font-size: 1.65rem; text-transform: uppercase; }
 .workout-section details > .disclosure-content > :first-child, .workout-exercise-content { margin-top: 12px; }
 .member-profile-link { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; text-underline-offset: 3px; }

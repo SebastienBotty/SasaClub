@@ -10,7 +10,7 @@ import { listPersonalExercises } from "../../../../../lib/personal-exercises.ts"
 import { listVisibleWorkouts, readWorkout } from "../../../../../lib/workout-data.ts";
 import { formatWorkoutTime, isPersonalExercise, workoutPath } from "../../../../../lib/workout.ts";
 import { Header } from "../../../../components/account";
-import { workoutDate, WorkoutExercisePanel, WorkoutSets } from "../../../../components/workout-details";
+import { ExerciseDrawings, workoutDate, WorkoutExercisePanel, WorkoutSets } from "../../../../components/workout-details";
 
 export default async function CompareWorkouts({ params, searchParams }: {
   params: Promise<{ member: string; day: string }>;
@@ -27,8 +27,10 @@ export default async function CompareWorkouts({ params, searchParams }: {
   const [others, clubs] = await Promise.all([listVisibleWorkouts(viewer, member, day), listClubs(viewer)]);
   const chosen = others.find((item) => `${item.member}/${item.day}` === avec);
   const second = chosen ? await readWorkout(viewer, chosen.member, chosen.day) : null;
-  const ids = second ? [...new Set([...first.workout.exercises, ...second.workout.exercises].map(({ id }) => id))] : [];
-  const personal = ids.some(isPersonalExercise) ? await listPersonalExercises(viewer) : [];
+  const sessions = second ? [first, second] : [];
+  const exerciseCount = Math.max(0, ...sessions.map(({ workout }) => workout.exercises.length));
+  const hasPersonal = sessions.some(({ workout }) => workout.exercises.some(({ id }) => isPersonalExercise(id)));
+  const personal = hasPersonal ? await listPersonalExercises(viewer) : [];
   const personalById = new Map(personal.map((exercise) => [exercise.id, exercise]));
   return <>
     <Header user={session.user} clubs={clubs} />
@@ -51,20 +53,27 @@ export default async function CompareWorkouts({ params, searchParams }: {
         {avec && !second && <p className="error" role="status">Cette séance ne peut pas être comparée.</p>}
       </section>
       {second && <>
-        <div className="dashboard-grid workout-comparison">
-          {[first, second].map((item) => <section className="panel workout-section" key={`${item.member}/${item.day}`}>
+        <div className="workout-comparison">
+          {sessions.map((item) => <section className="panel workout-section" key={`${item.member}/${item.day}`}>
             <h2>{item.name}</h2>
             <p>{workoutDate(item.day)}</p>
             <p>{item.workout.muscles.map((key) => muscles[key]).join(" · ")}</p>
             {item.workout.duration !== undefined && <p>Durée · {formatWorkoutTime(item.workout.duration)}</p>}
           </section>)}
         </div>
-        {ids.map((id) => <WorkoutExercisePanel name={(exerciseById.get(id) ?? personalById.get(id))?.name ?? id} key={id}>
+        {!exerciseCount && <p className="panel empty-ranking">Aucun exercice visible dans ces séances.</p>}
+        {Array.from({ length: exerciseCount }, (_, index) => <WorkoutExercisePanel name={`Exercice ${index + 1}`} key={index}>
           <div className="workout-comparison">
-            {[first, second].map((item) => <div key={`${item.member}/${item.day}`}>
-              <h3>{item.name} · {workoutDate(item.day)}</h3>
-              <WorkoutSets exercise={item.workout.exercises.find((exercise) => exercise.id === id)} />
-            </div>)}
+            {sessions.map((item) => {
+              const entry = item.workout.exercises[index];
+              const exercise = entry && (exerciseById.get(entry.id) ?? personalById.get(entry.id));
+              const name = exercise?.name ?? entry?.id;
+              return <article className="workout-comparison-exercise" key={`${item.member}/${item.day}`}>
+                {name && <h3 title={name}>{name}</h3>}
+                {exercise && <ExerciseDrawings exercise={exercise} />}
+                <WorkoutSets exercise={entry} />
+              </article>;
+            })}
           </div>
         </WorkoutExercisePanel>)}
       </>}

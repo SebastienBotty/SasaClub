@@ -832,12 +832,56 @@ test("declarations, invitations and standings update across accounts", async ({
   await expect(guest.getByText(/Écart.*\+0,3 km/)).toBeVisible();
   await expect(guest.getByRole("heading", { name: personalName })).toBeVisible();
   const currentWorkout = guest.url();
+
+  const comparisonDatabase = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+  try {
+    const updated = await comparisonDatabase.query(
+      `UPDATE user_checkins SET workout = jsonb_set(workout, '{exercises}',
+        jsonb_build_array($1::jsonb) || (workout->'exercises') || jsonb_build_array($2::jsonb))
+       WHERE user_id = (SELECT id FROM "user" WHERE email = $3) AND day = $4`,
+      [
+        JSON.stringify({ id: "Rowing_Stationary", rest: 0, sets: [{ seconds: 300, km: 0.4 }] }),
+        JSON.stringify({ id: "Bicycling_Stationary", rest: 0, sets: [{ seconds: 600, km: 2 }] }),
+        `rayan-${suffix}@example.test`, previousDay,
+      ],
+    );
+    expect(updated.rowCount).toBe(1);
+  } finally {
+    await comparisonDatabase.end();
+  }
+
   await guest.getByRole("link", { name: "Comparer la séance" }).click();
   const prior = new URL(previousWorkout).pathname.split("/").slice(-2).join("/");
   await guest.getByLabel("Comparer avec").selectOption(prior);
   await guest.getByRole("button", { name: "Comparer", exact: true }).click();
-  await expect(guest.getByText("8:00 · 1,2 km - 30s", { exact: true })).toBeVisible();
-  await expect(guest.getByText("8:00 · 1,5 km - 45s", { exact: true })).toBeVisible();
+  const comparisons = guest.locator("details").filter({ has: guest.getByRole("heading", { name: /^Exercice \d+$/ }) });
+  await expect(comparisons.getByRole("heading", { level: 2 })).toHaveText(["Exercice 1", "Exercice 2", "Exercice 3"]);
+  const firstPair = comparisons.nth(0);
+  const secondPair = comparisons.nth(1);
+  await expect(firstPair.getByRole("heading", { level: 3 })).toHaveText(["Course sur tapis", "Rameur"]);
+  await expect(secondPair.getByRole("heading", { level: 3 })).toHaveText([personalName, "Course sur tapis"]);
+  await expect(firstPair.getByRole("article").nth(0)).toContainText("8:00 · 1,5 km - 45s");
+  await expect(secondPair.getByRole("article").nth(1)).toContainText("8:00 · 1,2 km - 30s");
+  await expect(comparisons.nth(2).getByRole("article").nth(0)).toContainText("Exercice absent");
+  await expect(comparisons.nth(2).getByRole("heading", { name: "Vélo d’intérieur" })).toBeVisible();
+  await guest.setViewportSize({ width: 320, height: 720 });
+  await firstPair.scrollIntoViewIfNeeded();
+  const [leftCard, rightCard] = await firstPair.getByRole("article").all();
+  await expect(leftCard.getByRole("img").first()).toHaveJSProperty("naturalWidth", 512);
+  await expect.poll(() => rightCard.getByRole("img").first().evaluate((picture: HTMLImageElement) => picture.naturalWidth)).toBeGreaterThan(0);
+  const leftBounds = (await leftCard.boundingBox())!;
+  const rightBounds = (await rightCard.boundingBox())!;
+  expect(leftBounds.y).toBe(rightBounds.y);
+  expect(leftBounds.x + leftBounds.width).toBeLessThan(rightBounds.x);
+  const leftPicture = (await leftCard.locator(".workout-drawings").boundingBox())!;
+  const rightPicture = (await rightCard.locator(".workout-drawings").boundingBox())!;
+  expect(leftPicture.y).toBe(rightPicture.y);
+  for (const card of [leftCard, rightCard]) {
+    await expect(card).toHaveCSS("border-width", "0px");
+    await expect(card.locator(".workout-sets")).toHaveCSS("list-style-type", "none");
+  }
+  expect(await guest.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await guest.screenshot({ path: testInfo.outputPath("comparaison-seances-mobile.png"), fullPage: true });
 
   await page.goto(clubUrl);
   const workoutDayLabel = new Intl.DateTimeFormat("fr-BE", { dateStyle: "long", timeZone: "UTC" }).format(new Date(today));
@@ -845,6 +889,11 @@ test("declarations, invitations and standings update across accounts", async ({
   await page.getByRole("link", { name: "Voir la séance détaillée" }).click();
   await expect(page).toHaveURL(currentWorkout);
   await expect(page.getByRole("heading", { name: "Séance de Rayan XL" })).toBeVisible();
+  await expect(page.getByText(personalName)).toHaveCount(0);
+  await page.getByRole("link", { name: "Comparer la séance" }).click();
+  await page.getByLabel("Comparer avec").selectOption(prior);
+  await page.getByRole("button", { name: "Comparer", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Exercice 3" })).toBeVisible();
   await expect(page.getByText(personalName)).toHaveCount(0);
   await page.goto("/seance");
   await page.getByLabel("Rechercher un exercice").fill(personalName);

@@ -9,7 +9,7 @@ import { listPersonalExercises } from "../../../../lib/personal-exercises.ts";
 import { readWorkout, workoutHistory } from "../../../../lib/workout-data.ts";
 import { describeProgress, formatWorkoutTime, isPersonalExercise, workoutEditorPath, workoutPath } from "../../../../lib/workout.ts";
 import { Header } from "../../../components/account";
-import { ExerciseDrawings, workoutDate, WorkoutSets } from "../../../components/workout-details";
+import { ExerciseDrawings, workoutDate, WorkoutExercisePanel, WorkoutSets } from "../../../components/workout-details";
 import { ProfileBackButton } from "../../../components/profile-form";
 
 export default async function WorkoutDetails({ params }: { params: Promise<{ member: string; day: string }> }) {
@@ -45,15 +45,14 @@ export default async function WorkoutDetails({ params }: { params: Promise<{ mem
         const exercise = exerciseById.get(entry.id) ?? personalById.get(entry.id);
         const last = history?.previous[entry.id];
         const progress = last && describeProgress(entry.sets, last.exercise.sets);
-        return <section className="panel workout-section" key={entry.id}>
-          <h2>{exercise?.name ?? entry.id}</h2>
+        return <WorkoutExercisePanel name={exercise?.name ?? entry.id} key={entry.id}>
           {exercise && <p className="empty-ranking">{exercise.equipment}</p>}
           {exercise && <ExerciseDrawings exercise={exercise} />}
           <WorkoutSets exercise={entry} />
           {progress && <p className="workout-reference">
             Écart sur la meilleure série face au {workoutDate(last.day)} · {progress}
           </p>}
-        </section>;
+        </WorkoutExercisePanel>;
       })}
       {!workout.exercises.length && <p className="panel empty-ranking">Aucun exercice visible dans cette séance.</p>}
     </main>

@@ -10,7 +10,7 @@ import { listPersonalExercises } from "../../../../../lib/personal-exercises.ts"
 import { listVisibleWorkouts, readWorkout } from "../../../../../lib/workout-data.ts";
 import { formatWorkoutTime, isPersonalExercise, workoutPath } from "../../../../../lib/workout.ts";
 import { Header } from "../../../../components/account";
-import { workoutDate, WorkoutSets } from "../../../../components/workout-details";
+import { workoutDate, WorkoutExercisePanel, WorkoutSets } from "../../../../components/workout-details";
 
 export default async function CompareWorkouts({ params, searchParams }: {
   params: Promise<{ member: string; day: string }>;
@@ -59,15 +59,14 @@ export default async function CompareWorkouts({ params, searchParams }: {
             {item.workout.duration !== undefined && <p>Durée · {formatWorkoutTime(item.workout.duration)}</p>}
           </section>)}
         </div>
-        {ids.map((id) => <section className="panel workout-section" key={id}>
-          <h2>{(exerciseById.get(id) ?? personalById.get(id))?.name ?? id}</h2>
+        {ids.map((id) => <WorkoutExercisePanel name={(exerciseById.get(id) ?? personalById.get(id))?.name ?? id} key={id}>
           <div className="workout-comparison">
             {[first, second].map((item) => <div key={`${item.member}/${item.day}`}>
               <h3>{item.name} · {workoutDate(item.day)}</h3>
               <WorkoutSets exercise={item.workout.exercises.find((exercise) => exercise.id === id)} />
             </div>)}
           </div>
-        </section>)}
+        </WorkoutExercisePanel>)}
       </>}
     </main>
   </>;

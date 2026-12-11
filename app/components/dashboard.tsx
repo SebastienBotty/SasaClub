@@ -7,6 +7,7 @@ import { daysInMonth, isMuscleId, memberProfilePath, muscles, offsetDay } from "
 import type { Checkin, Member, standings, streakStandings } from "../../lib/activity.ts";
 import { workoutPath } from "../../lib/workout.ts";
 import { Avatar } from "./avatar";
+import { Collapsible } from "./collapsible";
 import { CheckinForm } from "./forms";
 
 type DashboardProps = { members: Member[]; entries: Checkin[]; today: string };
@@ -149,8 +150,8 @@ export function Activity({ clubId, members, entries, today, firstYear, title = "
         </select>
       </div>
     </div>
-    <details className="calendar-filter" open={filterOpen} onToggle={(event) => setFilterOpen(event.currentTarget.open)}>
-      <summary className="disclosure"><Icon name="chevron" />Filtrer par muscle{selectedMuscles.length > 0 && ` (${selectedMuscles.length})`}</summary>
+    <Collapsible className="calendar-filter" open={filterOpen} onToggle={(event) => setFilterOpen(event.currentTarget.open)}
+      summary={<><Icon name="chevron" />Filtrer par muscle{selectedMuscles.length > 0 && ` (${selectedMuscles.length})`}</>}>
       <fieldset aria-label="Muscles à mettre en évidence">
         <div className="choices">
           {muscleIds.map((id) => <label key={id}>
@@ -163,7 +164,7 @@ export function Activity({ clubId, members, entries, today, firstYear, title = "
           </label>)}
         </div>
       </fieldset>
-    </details>
+    </Collapsible>
   </>;
 
   const calendar = (

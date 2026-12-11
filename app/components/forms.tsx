@@ -9,6 +9,7 @@ import { isReasonId, muscles, reasons } from "../../lib/activity.ts";
 import type { Checkin, Member } from "../../lib/activity.ts";
 import { workoutEditorPath } from "../../lib/workout.ts";
 import { CheckinEffects, playCheckinSound, prepareCheckinSound, stopCheckinSound } from "./checkin-effects";
+import { Collapsible } from "./collapsible";
 import type { PreparedCheckinSound } from "./checkin-effects";
 
 type InviteState = { error: string } | { url: string; token: string } | null;
@@ -47,8 +48,7 @@ export function InviteForm({ clubId }: { clubId: string }) {
   }, null);
   const [copied, setCopied] = useState("");
 
-  return <details className="invite">
-    <summary className="button secondary"><Icon name="plus" /> Inviter</summary>
+  return <Collapsible className="invite" summaryClassName="button secondary" summary={<><Icon name="plus" /> Inviter</>}>
     <div className="panel invite-popover">
       <h2>Inviter un ami</h2>
       <p>Partage ce lien avec plusieurs amis. Il expire après 7 jours.</p>
@@ -67,7 +67,7 @@ export function InviteForm({ clubId }: { clubId: string }) {
         }}>{copied === state.url ? "Lien copié" : "Copier le lien"}</button>
       </div>}
     </div>
-  </details>;
+  </Collapsible>;
 }
 
 export function ManageClubForm({ clubId, name, members }: { clubId: string; name: string; members: Member[] }) {

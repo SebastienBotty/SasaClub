@@ -712,10 +712,29 @@ test("declarations, invitations and standings update across accounts", async ({
   await guest.getByLabel("Rechercher un exercice").fill("");
   await guest.getByRole("checkbox", { name: "Cardio", exact: true }).check();
   await guest.getByRole("button", { name: "Ajouter Course sur tapis" }).click();
-  await expect(guest.locator('[id="exercise-Running_Treadmill"]').getByRole("img", { name: "Position", exact: true }))
+  const treadmill = guest.locator("#exercise-Running_Treadmill");
+  await expect(treadmill.getByRole("img", { name: "Position", exact: true }))
     .toHaveJSProperty("naturalWidth", 512);
   await guest.getByRole("button", { name: "Lancer le chrono" }).click();
   await guest.getByLabel("Repos par défaut (s)").fill("45");
+  const treadmillToggle = treadmill.locator("summary");
+  const treadmillContent = treadmill.locator(".disclosure-content");
+  for (const open of [false, true]) {
+    const animating = await treadmillToggle.evaluate((summary: HTMLElement) => {
+      summary.click();
+      return summary.parentElement!.querySelector(".disclosure-content")!.getAnimations().length;
+    });
+    expect(animating).toBe(1);
+    await expect.poll(() => treadmillContent.evaluate((content) => content.getAnimations().length)).toBe(0);
+    await expect(treadmill).toHaveJSProperty("open", open);
+  }
+  await treadmillToggle.evaluate((summary: HTMLElement) => {
+    summary.click();
+    summary.click();
+  });
+  await expect.poll(() => treadmillContent.evaluate((content) => content.getAnimations().length)).toBe(0);
+  await expect(treadmill).toHaveJSProperty("open", true);
+  await expect(treadmill.getByLabel("Repos par défaut (s)")).toHaveValue("45");
   await guest.getByLabel("Durée (min)").fill("7.5");
   await guest.getByLabel("Distance (km)").fill("1.1");
   await guest.getByRole("button", { name: "Ajouter un intervalle" }).click();
@@ -754,6 +773,11 @@ test("declarations, invitations and standings update across accounts", async ({
   await guest.getByRole("button", { name: "Valider la séance" }).click();
   await guest.getByRole("dialog", { name: "Séance terminée !" }).getByRole("button", { name: "Fermer" }).click();
   await expect(guest.getByRole("heading", { name: "Séance de Rayan XL" })).toBeVisible();
+  const publishedTreadmill = guest.locator("details").filter({ has: guest.locator("summary").getByText("Course sur tapis", { exact: true }) });
+  await publishedTreadmill.locator("summary").press("Enter");
+  await expect(publishedTreadmill).toHaveJSProperty("open", false);
+  await publishedTreadmill.locator("summary").press("Enter");
+  await expect(publishedTreadmill.getByText("8:00 · 1,2 km - 30s", { exact: true })).toBeVisible();
   const previousWorkout = guest.url();
 
   await guest.goto(`/seance?jour=${today}`);
@@ -782,6 +806,7 @@ test("declarations, invitations and standings update across accounts", async ({
   await addPersonal.click();
   await expect(guest.getByRole("heading", { name: personalName })).toBeVisible();
   await expect(guest.getByRole("button", { name: "Créer mon exercice" })).toHaveCount(0);
+  await expect.poll(() => catalog.evaluate((element) => element.closest(".disclosure-content")!.getAnimations().length)).toBe(0);
   await guest.screenshot({ path: testInfo.outputPath("seance-detaillee-mobile.png"), fullPage: true });
   await guest.getByRole("button", { name: "Valider la séance" }).click();
   await guest.getByRole("dialog", { name: "Séance terminée !" }).getByRole("button", { name: "Fermer" }).click();

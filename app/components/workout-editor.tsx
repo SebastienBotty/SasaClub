@@ -10,7 +10,8 @@ import type { CatalogExercise, EquipmentFilter, Workout, WorkoutExercise, Workou
 import type { workoutHistory } from "../../lib/workout-data.ts";
 import { publishWorkoutAction } from "../actions";
 import { CheckinEffects, playCheckinSound, prepareCheckinSound, stopCheckinSound } from "./checkin-effects";
-import { ExerciseDrawings } from "./workout-details";
+import { ExerciseDrawings, WorkoutExercisePanel } from "./workout-details";
+import { Collapsible } from "./collapsible";
 import { PersonalExerciseForm } from "./personal-exercise-form";
 
 type Timer = { elapsed: number; since: number | null };
@@ -222,9 +223,9 @@ export function WorkoutEditor({ user, day, initial, comment, history, catalog }:
       const base = template && template.day === draft.baseDay ? template.exercises.find(({ id }) => id === entry.id) : undefined;
       const previous = base?.sets.length ? { exercise: base, day: template.day } : history.previous[entry.id];
       const editingIndex = editingSet?.exerciseId === entry.id ? editingSet.index : null;
-      return <section className="panel workout-section" key={entry.id} id={`exercise-${entry.id}`}>
+      return <WorkoutExercisePanel name={exercise.name} key={entry.id} id={`exercise-${entry.id}`}>
         <div className="section-header">
-          <div><h2>{exercise.name}</h2><p>{exercise.equipment}</p></div>
+          <p>{exercise.equipment}</p>
           <button type="button" className="button secondary" disabled={pending}
             aria-label={`Retirer ${exercise.name}`}
             onClick={() => {
@@ -270,11 +271,10 @@ export function WorkoutEditor({ user, day, initial, comment, history, catalog }:
         })}</ol>}
         {editingIndex === null && <SetEntry key={entry.sets.length} exercise={entry} metric={exercise.metric}
           save={(set) => { if (!pending && !savedHref) updateExercise({ ...entry, sets: [...entry.sets, set] }); }} />}
-      </section>;
+      </WorkoutExercisePanel>;
     })}
     <section className="panel workout-section">
-      <details open={draft.exercises.length === 0}>
-        <summary className="disclosure"><Icon name="chevron" />Choisir les exercices</summary>
+      <Collapsible open={draft.exercises.length === 0} summary={<><Icon name="chevron" />Choisir les exercices</>}>
         <div className="workout-catalog-filters">
           <label>Rechercher un exercice<input type="search" value={query} onChange={(event) => {
             setQuery(event.target.value); setVisibleCount(catalogPageSize); setCreating(false);
@@ -326,7 +326,7 @@ export function WorkoutEditor({ user, day, initial, comment, history, catalog }:
         {available.length > visibleCount && <button className="button secondary workout-entry-link" type="button"
           onClick={() => setVisibleCount(visibleCount + catalogPageSize)}>Afficher plus d’exercices</button>}
         <p className="workout-catalog-count">Exercise data by <a href="https://repdb.co" rel="nofollow">RepDB (repdb.co)</a></p>
-      </details>
+      </Collapsible>
     </section>
     <section className="panel workout-section">
       <label>Commentaire (facultatif)<textarea rows={2} maxLength={500} value={draft.comment}

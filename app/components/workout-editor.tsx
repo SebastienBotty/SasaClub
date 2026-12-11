@@ -246,24 +246,26 @@ export function WorkoutEditor({ user, day, initial, comment, history, catalog }:
               }} />
           </li>;
           return <li key={index}>
-            <span>{formatWorkoutSet(set, entry.rest)}</span>
-            <span className="workout-set-actions">
-              <button type="button" className="button secondary" disabled={pending} aria-label={`Modifier la série ${index + 1}`} title="Modifier la série"
-                onClick={() => setEditingSet({ exerciseId: entry.id, index })}><Icon name="pencil" /></button>
-              <button type="button" className="button secondary" disabled={!rest || pending}
-                aria-label="Lancer le repos" title="Lancer le repos" onClick={() => {
-                  const time = Date.now();
-                  const until = time + rest * 1000;
-                  setNow(time);
-                  setRestUntil(until);
-                  update(draft, until);
-                }}><Icon name="stopwatch" /></button>
-              <button type="button" className="button secondary" disabled={pending} aria-label={`Retirer la série ${index + 1}`}
-                title="Retirer la série" onClick={() => {
-                  if (editingIndex !== null) setEditingSet(null);
-                  updateExercise({ ...entry, sets: entry.sets.filter((_, position) => position !== index) });
-                }}><Icon name="close" /></button>
-            </span>
+            <div className="workout-set-row">
+              <span>{formatWorkoutSet(set, entry.rest)}</span>
+              <span className="workout-set-actions">
+                <button type="button" className="button secondary" disabled={pending} aria-label={`Modifier la série ${index + 1}`} title="Modifier la série"
+                  onClick={() => setEditingSet({ exerciseId: entry.id, index })}><Icon name="pencil" /></button>
+                <button type="button" className="button secondary" disabled={!rest || pending}
+                  aria-label="Lancer le repos" title="Lancer le repos" onClick={() => {
+                    const time = Date.now();
+                    const until = time + rest * 1000;
+                    setNow(time);
+                    setRestUntil(until);
+                    update(draft, until);
+                  }}><Icon name="stopwatch" /></button>
+                <button type="button" className="button secondary" disabled={pending} aria-label={`Retirer la série ${index + 1}`}
+                  title="Retirer la série" onClick={() => {
+                    if (editingIndex !== null) setEditingSet(null);
+                    updateExercise({ ...entry, sets: entry.sets.filter((_, position) => position !== index) });
+                  }}><Icon name="close" /></button>
+              </span>
+            </div>
           </li>;
         })}</ol>}
         {editingIndex === null && <SetEntry key={entry.sets.length} exercise={entry} metric={exercise.metric}

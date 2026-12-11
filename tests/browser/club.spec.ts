@@ -740,7 +740,15 @@ test("declarations, invitations and standings update across accounts", async ({
   const startRest = guest.getByRole("button", { name: "Lancer le repos" });
   await expect(startRest).toHaveText("");
   await expect(startRest.locator("svg")).toBeVisible();
-  await guest.locator(".workout-set-actions").screenshot({ path: testInfo.outputPath("actions-serie-mobile.png") });
+  const setRow = guest.locator(".workout-set-row");
+  const setActions = setRow.locator(".workout-set-actions");
+  const actionButtons = setActions.getByRole("button");
+  await expect(actionButtons).toHaveCount(3);
+  for (const button of await actionButtons.all()) await expect(button).toHaveCSS("border-width", "0px");
+  const rowBounds = (await setRow.boundingBox())!;
+  const actionBounds = (await setActions.boundingBox())!;
+  expect(actionBounds.x + actionBounds.width).toBeCloseTo(rowBounds.x + rowBounds.width);
+  await setRow.screenshot({ path: testInfo.outputPath("actions-serie-mobile.png") });
   await startRest.click();
   await guest.getByRole("button", { name: "Arrêter", exact: true }).click();
   await guest.getByRole("button", { name: "Valider la séance" }).click();

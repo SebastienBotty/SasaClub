@@ -76,7 +76,7 @@ export function formatWorkoutTime(seconds: number) {
 const number = new Intl.NumberFormat("fr-BE", { maximumFractionDigits: 3 });
 export function formatWorkoutSet(set: WorkoutSet, defaultRest: number) {
   const effort = "reps" in set
-    ? `${set.reps}${set.kg === undefined ? "" : `x${number.format(set.kg)}`}`
+    ? `${set.reps}${set.kg === undefined ? "" : `x${number.format(set.kg)} kg`}`
     : `${formatWorkoutTime(set.seconds)}${set.km === undefined ? "" : ` · ${number.format(set.km)} km`}`;
   const rest = set.rest ?? defaultRest;
   const minutes = Math.floor(rest / 60);

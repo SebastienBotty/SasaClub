@@ -11,7 +11,21 @@ Prérequis : Node.js 24 et une base PostgreSQL. Une base Neon convient aussi a
 1. Exécute `npm ci`.
 2. Copie `.env.example` dans `.env.local`. Renseigne `DATABASE_URL` et garde `BETTER_AUTH_URL=http://localhost:3000`.
 3. Génère une valeur pour `BETTER_AUTH_SECRET` avec `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`.
-4. Exécute `npm run db:setup`, puis `npm run dev`. Ouvre [localhost:3000](http://localhost:3000).
+4. Si tu utilises Docker, démarre PostgreSQL comme indiqué ci-dessous. Exécute ensuite `npm run db:setup`, puis `npm run dev`. Ouvre [localhost:3000](http://localhost:3000).
+
+### PostgreSQL local avec Docker
+
+Avec Docker Desktop démarré, ajoute `SASA_DB_PASSWORD` dans `.env.local`. Génère sa valeur avec la même commande que pour `BETTER_AUTH_SECRET`, en l’exécutant une seconde fois. Règle ensuite `DATABASE_URL` sur `postgresql://sasaoupa:MOT_DE_PASSE@127.0.0.1:5433/sasaoupa` en remplaçant `MOT_DE_PASSE` par la valeur de `SASA_DB_PASSWORD`.
+
+Depuis la racine du dépôt, lance PostgreSQL. La commande attend que la base soit prête.
+
+```powershell
+docker compose --env-file .env.local up --wait db
+```
+
+Le conteneur démarre avec une base vide au premier lancement. `docker compose --env-file .env.local stop db` arrête PostgreSQL et conserve tes données dans un volume Docker.
+
+### Autres installations locales
 
 Si l’accueil affiche « Configuration des comptes requise », complète les variables indiquées puis redémarre Next.js. Pour PostgreSQL avec authentification par mot de passe, `DATABASE_URL` doit contenir l’utilisateur et son mot de passe PostgreSQL. Dans cette URL, encode les caractères réservés du mot de passe, par exemple `@` en `%40`.
 

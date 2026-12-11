@@ -1,0 +1,19 @@
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: sasaoupa
+      POSTGRES_USER: sasaoupa
+      POSTGRES_PASSWORD: ${SASA_DB_PASSWORD:?Renseigne SASA_DB_PASSWORD dans .env.local}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "sasaoupa", "-d", "sasaoupa"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  postgres_data:

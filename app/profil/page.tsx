@@ -7,10 +7,8 @@ import { pushPublicKey } from "../../lib/push.ts";
 import { dayKey } from "../../lib/activity.ts";
 import { workoutEditorPath } from "../../lib/workout.ts";
 import { Header } from "../components/account";
-import { Hero } from "../components/hero";
 import { MemberActivity } from "../components/member-activity";
 import { ProfileForm } from "../components/profile-form";
-import { BackButton } from "../components/return-navigation";
 import { DeviceNotifications } from "../components/notifications";
 
 export default async function MyProfile() {
@@ -24,11 +22,8 @@ export default async function MyProfile() {
   return <>
     <Header user={session.user} clubs={clubs} />
     <main className="shell">
-      <div className="group-toolbar">
-        <BackButton fallbackHref={clubs.length ? `/g/${clubs[0].id}` : "/"} />
-      </div>
-      <Hero title="Mon profil" portrait={session.user}>{session.user.name}</Hero>
-      <ProfileForm name={session.user.name} image={session.user.image} />
+      <ProfileForm name={session.user.name} image={session.user.image}
+        backHref={clubs.length ? `/g/${clubs[0].id}` : "/"} />
       <DeviceNotifications publicKey={pushPublicKey()} />
       <Link className="button secondary workout-back" href={workoutEditorPath(dayKey())}>Ma séance du jour</Link>
       <MemberActivity member={member} entries={entries}

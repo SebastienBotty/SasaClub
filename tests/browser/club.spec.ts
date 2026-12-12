@@ -48,9 +48,9 @@ test("declarations, invitations and standings update across accounts", async ({
   await signup(page, "Camille", suffix);
   await expect(page.getByRole("heading", { name: "Mes groupes" })).toBeVisible();
   await page.getByRole("link", { name: "Mon profil" }).click();
-  await expect(page.getByRole("heading", { name: "Modifier mon profil" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Mon profil", exact: true })).toBeVisible();
   await expect(page.getByText("Depuis l’inscription")).toBeVisible();
-  await expect(page.getByRole("img", { name: "Avatar de Camille" })).toHaveText("C");
+  await expect(page.getByRole("img", { name: "Aperçu de la photo de profil" })).toHaveText("C");
   await page.getByRole("button", { name: "Retour", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Mes groupes" })).toBeVisible();
   await page.getByLabel("Nom du groupe").fill("Club du jeudi");
@@ -514,30 +514,28 @@ test("declarations, invitations and standings update across accounts", async ({
   await guest
     .getByLabel("Photo de profil", { exact: true })
     .setInputFiles("public/arcade-press.png");
-  const photo = guest.getByRole("img", { name: "Aperçu de la photo de profil" }).locator("img");
+  const profilePortrait = guest.getByRole("img", { name: "Aperçu de la photo de profil" });
+  const photo = profilePortrait.locator("img");
   await expect(photo).toHaveAttribute("src", /^data:image\/jpeg;base64,/);
   const memberPhoto = await photo.getAttribute("src");
   await guest.getByRole("button", { name: "Enregistrer le profil" }).click();
   await expect(guest.getByRole("status").filter({ hasText: "Profil mis à jour" })).toBeVisible();
-  const profilePortrait = guest.getByRole("img", { name: "Avatar de Rayan XL" });
-  await expect(profilePortrait.locator("img")).toHaveJSProperty("naturalWidth", 160);
-  const portraitBounds = await profilePortrait.boundingBox();
-  const profileHeading = guest.getByRole("heading", { name: "Mon profil", exact: true });
-  const headingBounds = await profileHeading.boundingBox();
-  expect(portraitBounds!.x).toBeGreaterThan(headingBounds!.x + headingBounds!.width);
   await guest.reload();
   await expect(guest.getByLabel("Pseudo", { exact: true })).toHaveValue("Rayan XL");
   await expect(photo).toHaveJSProperty("naturalWidth", 160);
-  expect(await guest.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
-  await testInfo.attach("mon profil", {
-    body: await guest.screenshot({ fullPage: true }),
-    contentType: "image/png",
-  });
+  const profileCard = guest.getByRole("region", { name: "Mon profil", exact: true });
+  await expect(profileCard.locator(".avatar")).toHaveCount(1);
+  await guest.setViewportSize({ width: 320, height: 720 });
+  expect(await guest.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  const mobilePortrait = (await profilePortrait.boundingBox())!;
+  const photoPicker = (await profileCard.getByText("Choisir une photo", { exact: true }).boundingBox())!;
+  expect(mobilePortrait.x).toBeGreaterThan(photoPicker.x + photoPicker.width);
+  await profileCard.screenshot({ path: testInfo.outputPath("mon-profil-mobile.png") });
   await guest.setViewportSize({ width: 1280, height: 720 });
-  await testInfo.attach("mon profil bureau", {
-    body: await guest.screenshot({ fullPage: true }),
-    contentType: "image/png",
-  });
+  const desktopPortrait = (await profilePortrait.boundingBox())!;
+  const nameInput = (await profileCard.getByLabel("Pseudo", { exact: true }).boundingBox())!;
+  expect(desktopPortrait.x).toBeGreaterThan(nameInput.x + nameInput.width);
+  await profileCard.screenshot({ path: testInfo.outputPath("mon-profil-bureau.png") });
   await guest.setViewportSize({ width: 390, height: 844 });
 
   await page.goto(clubUrl);

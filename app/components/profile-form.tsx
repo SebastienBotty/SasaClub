@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { authClient } from "../../lib/auth-client.ts";
 import { avatarSize, isProfileImage, profileNameLimit } from "../../lib/profile.ts";
 import { Avatar } from "./avatar";
+import { BackButton } from "./return-navigation";
 
 const photoFormats = ["image/jpeg", "image/png", "image/webp"];
 
@@ -27,7 +28,7 @@ async function preparePhoto(file: File) {
   }
 }
 
-export function ProfileForm({ name, image }: { name: string; image?: string | null }) {
+export function ProfileForm({ name, image, backHref }: { name: string; image?: string | null; backHref: string }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [photo, setPhoto] = useState<string | null | undefined>();
@@ -89,22 +90,29 @@ export function ProfileForm({ name, image }: { name: string; image?: string | nu
     }
   }
 
-  return <section className="panel" aria-labelledby="edit-profile">
-    <div className="section-title"><span className="section-icon"><Icon name="pencil" /></span><h2 id="edit-profile">Modifier mon profil</h2></div>
+  return <section className="panel profile-card" aria-labelledby="profile-title">
     <form className="profile-form" onSubmit={save} onInput={() => setSaved(false)}>
-      <label>Pseudo<input name="name" defaultValue={name} autoComplete="nickname" maxLength={profileNameLimit} required disabled={saving} /></label>
+      <div className="profile-heading">
+        <BackButton fallbackHref={backHref} />
+        <h1 id="profile-title">Mon profil</h1>
+      </div>
+      <div className="profile-name">
+        <label>Pseudo<input name="name" defaultValue={name} autoComplete="nickname" aria-describedby="profile-name-help"
+          maxLength={profileNameLimit} required disabled={saving} /></label>
+        <small id="profile-name-help">Visible dans le calendrier et les classements de tes groupes.</small>
+      </div>
       <div className="profile-photo">
         <div className="profile-photo-preview" role="img" aria-label="Aperçu de la photo de profil">
           <Avatar name={name} image={preview} />
         </div>
-        <div>
+        <div className="profile-photo-controls">
           <label className="profile-photo-picker">
             <span id="profile-photo-label">Photo de profil</span>
             <input ref={input} type="file" aria-labelledby="profile-photo-label" accept={photoFormats.join(",")}
-              onChange={pickPhoto} disabled={reading || saving} />
+              aria-describedby="profile-photo-help" onChange={pickPhoto} disabled={reading || saving} />
             <span className="button secondary" aria-hidden="true">{reading ? "Préparation…" : "Choisir une photo"}</span>
           </label>
-          <small>JPEG, PNG ou WebP · 8 Mo max.</small>
+          <small id="profile-photo-help">JPEG, PNG ou WebP · 8 Mo max.</small>
           {isProfileImage(preview) && <button className="button tertiary danger" type="button" disabled={saving || reading} onClick={() => {
             if (input.current) input.current.value = "";
             setPhoto(null);
@@ -113,9 +121,13 @@ export function ProfileForm({ name, image }: { name: string; image?: string | nu
           }}>Retirer la photo</button>}
         </div>
       </div>
-      {error && <p className="error" role="alert">{error}</p>}
-      {saved && <p className="success" role="status">Profil mis à jour.</p>}
-      <button className="button primary" disabled={reading || saving}>{saving ? "Enregistrement…" : "Enregistrer le profil"}</button>
+      <div className="profile-form-actions">
+        <button className="button primary" disabled={reading || saving}>
+          <Icon name="check" />{saving ? "Enregistrement…" : "Enregistrer le profil"}
+        </button>
+        {error && <p className="error" role="alert">{error}</p>}
+        {saved && <p className="success" role="status">Profil mis à jour.</p>}
+      </div>
     </form>
   </section>;
 }

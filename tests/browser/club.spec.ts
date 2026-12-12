@@ -740,6 +740,8 @@ test("declarations, invitations and standings update across accounts", async ({
   const treadmill = guest.locator("#exercise-Running_Treadmill");
   await expect(treadmill.getByRole("img", { name: "Position", exact: true }))
     .toHaveJSProperty("naturalWidth", 512);
+  const sessionTitle = guest.locator(".workout-session-title");
+  await expect(sessionTitle).toContainText("1 exercice");
   await guest.getByRole("button", { name: "Lancer le chrono" }).click();
   await guest.getByLabel("Repos par défaut (s)").fill("45");
   const treadmillToggle = treadmill.locator("summary");
@@ -763,6 +765,20 @@ test("declarations, invitations and standings update across accounts", async ({
   await guest.getByLabel("Durée (min)").fill("7.5");
   await guest.getByLabel("Distance (km)").fill("1.1");
   await guest.getByRole("button", { name: "Ajouter un intervalle" }).click();
+  await expect(sessionTitle).toContainText("1 série");
+  await guest.setViewportSize({ width: 320, height: 720 });
+  const entryForm = treadmill.locator(".workout-set-entry");
+  const fields = await entryForm.getByRole("spinbutton").all();
+  const fieldBounds = await Promise.all(fields.map((field) => field.boundingBox()));
+  expect(new Set(fieldBounds.map((bounds) => bounds?.y)).size).toBe(1);
+  expect(await guest.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await treadmill.screenshot({ path: testInfo.outputPath("saisie-seance-320.png") });
+  await guest.setViewportSize({ width: 1100, height: 800 });
+  const illustration = (await treadmill.locator(".workout-exercise-preview").boundingBox())!;
+  const seriesLog = (await treadmill.locator(".workout-exercise-log").boundingBox())!;
+  expect(illustration.x + illustration.width).toBeLessThan(seriesLog.x);
+  await treadmill.screenshot({ path: testInfo.outputPath("saisie-seance-bureau.png") });
+  await guest.setViewportSize({ width: 390, height: 844 });
   const editSet = guest.getByRole("button", { name: "Modifier la série 1" });
   await expect(editSet).toHaveText("");
   await expect(editSet.locator("svg")).toBeVisible();

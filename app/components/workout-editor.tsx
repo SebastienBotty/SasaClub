@@ -40,7 +40,7 @@ function SetEntry({ exercise, metric, save, editing }: {
   }
   const current = editing?.set ?? exercise.sets.at(-1);
   const strength = metric === "strength";
-  return <form className="workout-set-entry" onSubmit={submit}>
+  return <form className="workout-set-entry" data-metric={metric} onSubmit={submit}>
     <label>{strength ? "Répétitions" : metric === "cardio" ? "Durée (min)" : "Durée (s)"}
       <input name="measure" type="number" inputMode={metric === "cardio" ? "decimal" : "numeric"} required autoFocus={Boolean(editing)}
         min={metric === "cardio" ? 1 / 60 : 1} max={strength ? 1000 : metric === "cardio" ? 1440 : 86400}
@@ -56,10 +56,13 @@ function SetEntry({ exercise, metric, save, editing }: {
       <input name="rest" type="number" min={0} max={3600} inputMode="numeric" placeholder={String(exercise.rest)}
         defaultValue={editing?.set.rest} />
     </label>
-    <button className="button primary" disabled={!editing && exercise.sets.length >= 60}>
-      {editing ? "Enregistrer la modification" : metric === "cardio" ? "Ajouter un intervalle" : "Ajouter une série"}
-    </button>
-    {editing && <button className="button secondary" type="button" onClick={editing.cancel}>Annuler</button>}
+    <div className="workout-set-entry-actions">
+      <button className="button primary" disabled={!editing && exercise.sets.length >= 60}>
+        <Icon name={editing ? "check" : "plus"} />
+        {editing ? "Enregistrer la modification" : metric === "cardio" ? "Ajouter un intervalle" : "Ajouter une série"}
+      </button>
+      {editing && <button className="button secondary" type="button" onClick={editing.cancel}>Annuler</button>}
+    </div>
   </form>;
 }
 
@@ -146,6 +149,8 @@ export function WorkoutEditor({ user, day, initial, comment, history, catalog }:
   }, [exerciseById, draft.exercises, draft.muscles, equipment, muscleFilter, query]);
   const elapsed = elapsedSeconds(draft.timer, now);
   const remaining = restUntil === null ? 0 : Math.max(0, Math.ceil((restUntil - now) / 1000));
+  const exerciseCount = draft.exercises.length;
+  const setCount = draft.exercises.reduce((total, exercise) => total + exercise.sets.length, 0);
 
   function updateExercise(next: WorkoutExercise) {
     update({ ...draft, exercises: draft.exercises.map((exercise) => exercise.id === next.id ? next : exercise) });
@@ -174,11 +179,19 @@ export function WorkoutEditor({ user, day, initial, comment, history, catalog }:
     } finally { setPending(false); }
   }
 
-  return <>
+  return <div className="workout-editor">
     <section className="panel workout-heading">
-      <div><h1>Ma séance</h1><p>{dateLabel.format(new Date(day))}</p></div>
-      <div className="workout-clock">
-        <output aria-label="Temps de séance" aria-live="off">{formatWorkoutTime(elapsed)}</output>
+      <div className="workout-session-title">
+        <time dateTime={day}>{dateLabel.format(new Date(day))}</time>
+        <h1>Ma séance</h1>
+        <p><strong>{exerciseCount}</strong> {exerciseCount === 1 ? "exercice" : "exercices"}
+          <span aria-hidden="true"> / </span><strong>{setCount}</strong> {setCount === 1 ? "série" : "séries"}</p>
+      </div>
+      <div className="workout-clock" data-running={draft.timer.since !== null}>
+        <div className="workout-clock-display">
+          <Icon name="stopwatch" />
+          <output aria-label="Temps de séance" aria-live="off">{formatWorkoutTime(elapsed)}</output>
+        </div>
         <button type="button" className="button secondary" disabled={!hydrated || pending} onClick={() => {
           const time = Date.now();
           setNow(time);
@@ -189,7 +202,7 @@ export function WorkoutEditor({ user, day, initial, comment, history, catalog }:
       </div>
     </section>
     {storageError && <p className="error" role="status">Le brouillon ne peut pas être enregistré sur cet appareil.</p>}
-    <section className="panel workout-section">
+    <section className="panel workout-section workout-targets">
       <h2>Muscles et cardio</h2>
       <fieldset className="workout-muscles" disabled={!hydrated || pending || Boolean(savedHref)} aria-label="Muscles et cardio">
         {Object.entries(muscles).map(([id, label]) => {
@@ -224,58 +237,68 @@ export function WorkoutEditor({ user, day, initial, comment, history, catalog }:
       const previous = base?.sets.length ? { exercise: base, day: template.day } : history.previous[entry.id];
       const editingIndex = editingSet?.exerciseId === entry.id ? editingSet.index : null;
       return <WorkoutExercisePanel name={exercise.name} key={entry.id} id={`exercise-${entry.id}`}>
-        <div className="section-header">
-          <p>{exercise.equipment}</p>
-          <button type="button" className="button secondary" disabled={pending}
-            aria-label={`Retirer ${exercise.name}`}
-            onClick={() => {
-              if (editingIndex !== null) setEditingSet(null);
-              update({ ...draft, exercises: draft.exercises.filter(({ id }) => id !== entry.id) });
-            }}>Retirer</button>
-        </div>
-        <ExerciseDrawings exercise={exercise} />
-        {previous && <p className="workout-reference">Dernière fois · {dateLabel.format(new Date(previous.day))} · {previous.exercise.sets.map((set) => formatWorkoutSet(set, previous.exercise.rest)).join(" / ")}</p>}
-        <label className="workout-rest-input">Repos par défaut (s)<input type="number" min={0} max={3600} inputMode="numeric" value={entry.rest}
-          onChange={(event) => updateExercise({ ...entry, rest: Math.min(3600, Math.max(0, Math.trunc(Number(event.target.value)))) })} /></label>
-        {Boolean(entry.sets.length) && <ol className="workout-sets">{entry.sets.map((set, index) => {
-          const rest = set.rest ?? entry.rest;
-          if (index === editingIndex) return <li key={index}>
-            <SetEntry exercise={entry} metric={exercise.metric} editing={{ set, cancel: () => setEditingSet(null) }}
-              save={(next) => {
-                updateExercise({ ...entry, sets: entry.sets.map((value, position) => position === index ? next : value) });
-                setEditingSet(null);
-              }} />
-          </li>;
-          return <li key={index}>
-            <div className="workout-set-row">
-              <span>{formatWorkoutSet(set, entry.rest)}</span>
-              <span className="workout-set-actions">
-                <button type="button" className="button secondary" disabled={pending} aria-label={`Modifier la série ${index + 1}`} title="Modifier la série"
-                  onClick={() => setEditingSet({ exerciseId: entry.id, index })}><Icon name="pencil" /></button>
-                <button type="button" className="button secondary" disabled={!rest || pending}
-                  aria-label="Lancer le repos" title="Lancer le repos" onClick={() => {
-                    const time = Date.now();
-                    const until = time + rest * 1000;
-                    setNow(time);
-                    setRestUntil(until);
-                    update(draft, until);
-                  }}><Icon name="stopwatch" /></button>
-                <button type="button" className="button secondary" disabled={pending} aria-label={`Retirer la série ${index + 1}`}
-                  title="Retirer la série" onClick={() => {
-                    if (editingIndex !== null) setEditingSet(null);
-                    updateExercise({ ...entry, sets: entry.sets.filter((_, position) => position !== index) });
-                  }}><Icon name="close" /></button>
-              </span>
+        <div className="workout-exercise-layout">
+          <div className="workout-exercise-preview">
+            <ExerciseDrawings exercise={exercise} />
+            <div className="workout-exercise-meta">
+              <p>{exercise.equipment}</p>
+              {previous && <p className="workout-reference">
+                Dernière fois · {dateLabel.format(new Date(previous.day))} · {previous.exercise.sets.map((set) => formatWorkoutSet(set, previous.exercise.rest)).join(" / ")}
+              </p>}
             </div>
-          </li>;
-        })}</ol>}
-        {editingIndex === null && <SetEntry key={entry.sets.length} exercise={entry} metric={exercise.metric}
-          save={(set) => { if (!pending && !savedHref) updateExercise({ ...entry, sets: [...entry.sets, set] }); }} />}
+          </div>
+          <div className="workout-exercise-log">
+            <div className="workout-exercise-settings">
+              <label className="workout-rest-input">Repos par défaut (s)<input type="number" min={0} max={3600} inputMode="numeric" value={entry.rest}
+                onChange={(event) => updateExercise({ ...entry, rest: Math.min(3600, Math.max(0, Math.trunc(Number(event.target.value)))) })} /></label>
+              <button type="button" className="button secondary" disabled={pending}
+                aria-label={`Retirer ${exercise.name}`}
+                onClick={() => {
+                  if (editingIndex !== null) setEditingSet(null);
+                  update({ ...draft, exercises: draft.exercises.filter(({ id }) => id !== entry.id) });
+                }}>Retirer</button>
+            </div>
+            {Boolean(entry.sets.length) && <ol className="workout-sets">{entry.sets.map((set, index) => {
+              const rest = set.rest ?? entry.rest;
+              if (index === editingIndex) return <li key={index}>
+                <SetEntry exercise={entry} metric={exercise.metric} editing={{ set, cancel: () => setEditingSet(null) }}
+                  save={(next) => {
+                    updateExercise({ ...entry, sets: entry.sets.map((value, position) => position === index ? next : value) });
+                    setEditingSet(null);
+                  }} />
+              </li>;
+              return <li key={index}>
+                <div className="workout-set-row">
+                  <span>{formatWorkoutSet(set, entry.rest)}</span>
+                  <span className="workout-set-actions">
+                    <button type="button" className="button secondary" disabled={pending} aria-label={`Modifier la série ${index + 1}`} title="Modifier la série"
+                      onClick={() => setEditingSet({ exerciseId: entry.id, index })}><Icon name="pencil" /></button>
+                    <button type="button" className="button secondary" disabled={!rest || pending}
+                      aria-label="Lancer le repos" title="Lancer le repos" onClick={() => {
+                        const time = Date.now();
+                        const until = time + rest * 1000;
+                        setNow(time);
+                        setRestUntil(until);
+                        update(draft, until);
+                      }}><Icon name="stopwatch" /></button>
+                    <button type="button" className="button secondary" disabled={pending} aria-label={`Retirer la série ${index + 1}`}
+                      title="Retirer la série" onClick={() => {
+                        if (editingIndex !== null) setEditingSet(null);
+                        updateExercise({ ...entry, sets: entry.sets.filter((_, position) => position !== index) });
+                      }}><Icon name="close" /></button>
+                  </span>
+                </div>
+              </li>;
+            })}</ol>}
+            {editingIndex === null && <SetEntry key={entry.sets.length} exercise={entry} metric={exercise.metric}
+              save={(set) => { if (!pending && !savedHref) updateExercise({ ...entry, sets: [...entry.sets, set] }); }} />}
+          </div>
+        </div>
       </WorkoutExercisePanel>;
     })}
-    <section className="panel workout-section">
+    <section className="panel workout-section workout-catalog-panel">
       <Collapsible open={draft.exercises.length === 0} summary={<><Icon name="chevron" />Choisir les exercices</>}>
-        <div className="workout-catalog-filters">
+        <div className="workout-catalog-filters workout-catalog-search">
           <label>Rechercher un exercice<input type="search" value={query} onChange={(event) => {
             setQuery(event.target.value); setVisibleCount(catalogPageSize); setCreating(false);
           }} /></label>
@@ -328,13 +351,13 @@ export function WorkoutEditor({ user, day, initial, comment, history, catalog }:
         <p className="workout-catalog-count">Exercise data by <a href="https://repdb.co" rel="nofollow">RepDB (repdb.co)</a></p>
       </Collapsible>
     </section>
-    <section className="panel workout-section">
+    <section className="panel workout-section workout-finish">
       <label>Commentaire (facultatif)<textarea rows={2} maxLength={500} value={draft.comment}
         disabled={!hydrated || pending} onChange={(event) => update({ ...draft, comment: event.target.value })} /></label>
       {error && <p className="error" role="alert">{error}</p>}
       <button type="button" className="button primary" disabled={!hydrated || pending || editingSet !== null || !draft.muscles.length || !draft.exercises.length || Boolean(savedHref)}
-        onClick={() => void publish()}>{pending ? "Enregistrement…" : "Valider la séance"}</button>
+        onClick={() => void publish()}><Icon name="check" />{pending ? "Enregistrement…" : "Valider la séance"}</button>
     </section>
     {savedHref && <CheckinEffects notice={{ kind: "done" }} dismiss={() => router.replace(savedHref)} />}
-  </>;
+  </div>;
 }

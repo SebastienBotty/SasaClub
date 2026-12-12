@@ -39,11 +39,12 @@ export default async function CompareWorkouts({ params, searchParams }: {
         <h1>Comparer deux séances</h1>
         <p>{first.name} · {workoutDate(day)}</p>
         {others.length ? <form method="get">
+          <p id="comparison-help" className="empty-ranking">Les séances peuvent être comparées même si les muscles travaillés diffèrent.</p>
           <label>Comparer avec
-            <select name="avec" defaultValue={chosen ? avec : ""} required>
+            <select name="avec" defaultValue={chosen ? avec : ""} aria-describedby="comparison-help" required>
               <option value="">Choisir une séance</option>
               {others.map((item) => <option key={`${item.member}/${item.day}`} value={`${item.member}/${item.day}`}>
-                {item.member === viewer ? "Moi" : item.name} · {workoutDate(item.day)}
+                {item.member === viewer ? "Moi" : item.name} · {workoutDate(item.day)} · {item.muscles.map((key) => muscles[key]).join(", ")}
               </option>)}
             </select>
           </label>

@@ -864,6 +864,7 @@ test("declarations, invitations and standings update across accounts", async ({
   await expect(guest.getByText(/Écart.*\+0,3 km/)).toBeVisible();
   await expect(guest.getByRole("heading", { name: personalName })).toBeVisible();
   const currentWorkout = guest.url();
+  const chestDay = offsetDay(today, -30);
 
   const comparisonDatabase = new pg.Pool({ connectionString: process.env.DATABASE_URL });
   try {
@@ -878,6 +879,15 @@ test("declarations, invitations and standings update across accounts", async ({
       ],
     );
     expect(updated.rowCount).toBe(1);
+    const chestWorkout = await comparisonDatabase.query(
+      `INSERT INTO user_checkins (user_id, day, status, muscles, points, workout)
+       SELECT id, $3::date, 'done', ARRAY['pectoraux'], 0, $1::jsonb FROM "user" WHERE email = $2`,
+      [JSON.stringify({
+        muscles: ["pectoraux"],
+        exercises: [{ id: "Barbell_Bench_Press_-_Medium_Grip", rest: 90, sets: [{ reps: 8, kg: 40 }] }],
+      }), `camille-${suffix}@example.test`, chestDay],
+    );
+    expect(chestWorkout.rowCount).toBe(1);
   } finally {
     await comparisonDatabase.end();
   }
@@ -915,8 +925,14 @@ test("declarations, invitations and standings update across accounts", async ({
   expect(await guest.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await guest.screenshot({ path: testInfo.outputPath("comparaison-seances-mobile.png"), fullPage: true });
 
+  const comparisonDate = new Intl.DateTimeFormat("fr-BE", { dateStyle: "long", timeZone: "UTC" });
+  await guest.getByLabel("Comparer avec").selectOption({ label: `Camille · ${comparisonDate.format(new Date(chestDay))} · Pectoraux` }, { timeout: 5000 });
+  await guest.getByRole("button", { name: "Comparer", exact: true }).click();
+  await expect(firstPair.getByRole("heading", { level: 3 })).toHaveText(["Course sur tapis", "Développé couché"]);
+  await expect(firstPair.getByRole("article").nth(1)).toContainText("8x40 kg - 1min30s");
+
   await page.goto(clubUrl);
-  const workoutDayLabel = new Intl.DateTimeFormat("fr-BE", { dateStyle: "long", timeZone: "UTC" }).format(new Date(today));
+  const workoutDayLabel = comparisonDate.format(new Date(today));
   await page.getByRole("button", { name: `Rayan XL · ${workoutDayLabel} · Séance faite · Cardio` }).click();
   await page.getByRole("link", { name: "Voir la séance détaillée" }).click();
   await expect(page).toHaveURL(currentWorkout);

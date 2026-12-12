@@ -28,8 +28,8 @@ export async function readWorkout(viewer: string, member: string, day: string) {
 }
 
 export async function listVisibleWorkouts(viewer: string, exceptMember: string, exceptDay: string) {
-  const { rows } = await database.query<WorkoutSummary>(
-    `SELECT user_id AS member, "user".name, to_char(day, 'YYYY-MM-DD') AS day
+  const { rows } = await database.query<WorkoutSummary & Pick<Workout, "muscles">>(
+    `SELECT user_id AS member, "user".name, to_char(day, 'YYYY-MM-DD') AS day, muscles
      FROM user_checkins JOIN "user" ON "user".id = user_id
      WHERE (user_id, day) <> ($2, $3) AND ${publishedWorkout} AND ${access}
      ORDER BY day DESC, "user".name, user_id`, [viewer, exceptMember, exceptDay],

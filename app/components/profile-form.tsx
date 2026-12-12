@@ -105,7 +105,7 @@ export function ProfileForm({ name, image }: { name: string; image?: string | nu
             <span className="button secondary" aria-hidden="true">{reading ? "Préparation…" : "Choisir une photo"}</span>
           </label>
           <small>JPEG, PNG ou WebP · 8 Mo max.</small>
-          {isProfileImage(preview) && <button className="button secondary" type="button" disabled={saving || reading} onClick={() => {
+          {isProfileImage(preview) && <button className="button tertiary danger" type="button" disabled={saving || reading} onClick={() => {
             if (input.current) input.current.value = "";
             setPhoto(null);
             setError("");

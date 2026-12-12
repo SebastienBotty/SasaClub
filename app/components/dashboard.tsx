@@ -129,7 +129,7 @@ export function Activity({ clubId, members, entries, today, firstYear, title = "
   const controls = <>
     <div className="section-header activity-header">
       <div className="section-title"><span className="section-icon"><Icon name="calendar" /></span><h2>{title}</h2></div>
-      <button type="button" className="button secondary calendar-expand" ref={expandButton}
+      <button type="button" className="button tertiary calendar-expand" ref={expandButton}
         aria-label="Agrandir le calendrier" title="Agrandir le calendrier" aria-haspopup="dialog" onClick={() => {
           scrollPosition.current = scroll.current?.scrollLeft ?? null;
           setDetail(null);
@@ -234,7 +234,7 @@ export function Activity({ clubId, members, entries, today, firstYear, title = "
       <footer className="calendar-fullscreen-footer">
         {detail && <div className="calendar-fullscreen-detail">{dayDetails}</div>}
         {legend}
-        <button type="button" className="button secondary" aria-label="Fermer" title="Fermer" autoFocus onClick={closeFullscreen}>
+        <button type="button" className="button tertiary" aria-label="Fermer" title="Fermer" autoFocus onClick={closeFullscreen}>
           <Icon name="close" />
         </button>
       </footer>
@@ -249,7 +249,7 @@ export function Activity({ clubId, members, entries, today, firstYear, title = "
       onClose={() => setEditDay(null)}>
       <div className="section-header">
         <h2 id="checkin-editor-title">Modifier le {fullDate.format(new Date(editDay))}</h2>
-        <button type="button" className="button secondary" onClick={() => editDialog.current?.close()}>Fermer</button>
+        <button type="button" className="button tertiary" onClick={() => editDialog.current?.close()}>Fermer</button>
       </div>
       <CheckinForm key={editDay} clubId={editor.clubId} day={editDay}
         entry={entries.find((entry) => entry.user_id === editor.userId && entry.day === editDay && !entry.automatic)}

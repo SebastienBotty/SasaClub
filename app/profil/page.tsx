@@ -34,7 +34,7 @@ export default async function MyProfile({ searchParams }: { searchParams: Promis
       <DeviceNotifications publicKey={pushPublicKey()} />
       <Link className="button secondary workout-back" href={workoutEditorPath(dayKey())}>Ma séance du jour</Link>
       <ProfileScope base="/profil" clubs={clubs} selected={club?.id} />
-      {club && <Link className="button secondary" href={`/g/${club.id}`}>Voir le groupe</Link>}
+      {club && <Link className="button tertiary" href={`/g/${club.id}`}>Voir le groupe</Link>}
       <MemberActivity key={club?.id ?? "global"} member={member} entries={entries}
         since={club?.joinedOn ?? member.accountSince} groupName={club?.name}
         editor={{ userId: member.id, since: member.accountSince, clubId: club?.id ?? null }} />

@@ -31,8 +31,8 @@ export default async function WorkoutPage({ searchParams }: {
     <Header user={session.user} clubs={clubs} />
     <main className="shell workout-page">
       {depuis === "detail" && detailHref
-        ? <ReturnLink href={detailHref} className="button secondary workout-back">Retour à la séance</ReturnLink>
-        : <BackButton fallbackHref={detailHref ?? "/"} className="button secondary workout-back" />}
+        ? <ReturnLink href={detailHref} className="button tertiary workout-back">Retour à la séance</ReturnLink>
+        : <BackButton fallbackHref={detailHref ?? "/"} className="button tertiary workout-back" />}
       <WorkoutEditor key={day} user={user} day={day} initial={initial} comment={published?.comment ?? ""} history={history} catalog={[...exercises, ...personal]} />
     </main>
   </>;

@@ -51,7 +51,6 @@ h3 { font: 700 .73rem var(--mono); letter-spacing: .075em; text-transform: upper
 .header-inner, .shell { width: min(1120px, calc(100% - 48px)); margin-inline: auto; }
 .header-inner { min-height: 64px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .header-tools, .header-account-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
-.header-menu-toggle { display: none; }
 .brand { display: inline-flex; align-items: center; gap: 10px; font: 800 2.15rem/.9 var(--display); text-decoration: none; text-transform: uppercase; white-space: nowrap; }
 .brand > span > span { color: var(--orange); }
 .brand-mark {
@@ -92,14 +91,28 @@ h3 { font: 700 .73rem var(--mono); letter-spacing: .075em; text-transform: upper
 
 .button {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 39px;
-  padding: 8px 13px; border: 1px solid var(--edge); border-bottom-width: 3px;
+  padding: 8px 13px; border: 1px solid transparent;
   font: 700 .75rem/1.25 var(--mono); text-decoration: none; text-align: center;
 }
-.primary, .hero-button { color: #14151b; background: var(--orange); border-color: #9d3e28; border-top-color: #ffbd89; }
-.primary:hover:enabled, .hero-button:hover { background: #ffa46b; }
-.secondary { color: var(--cream); background: var(--panel); }
-.secondary:hover { background: #2b3549; }
+.button.primary {
+  color: #14151b; background: var(--orange);
+  border-color: #9d3e28; border-top-color: #ffbd89; border-bottom-width: 3px;
+}
+.button.primary:hover:not(:disabled) { background: #ffa46b; }
+.button.secondary {
+  color: var(--button-ink, var(--cream)); background: var(--field, var(--screen));
+  border-color: var(--button-line, #67758b); border-bottom-width: 2px;
+}
+.button:where(.tertiary), .disclosure.tertiary { color: var(--button-ink, var(--cream)); background: transparent; }
+.button:where(.tertiary) { padding-inline: 9px; }
+.disclosure.tertiary { min-height: 32px; }
+.button:is(.secondary, .tertiary):hover:not(:disabled), .disclosure.tertiary:hover {
+  background: var(--button-hover, #2b3549);
+}
+.button.danger { --button-ink: #ffb0aa; --button-line: #b76665; --button-hover: #422b35; }
+.button.danger:hover:not(:disabled) { color: #ffd1cd; }
 .button:active:not(:disabled) { transform: translateY(1px); }
+.header-menu-toggle { display: none; }
 .dashboard-grid { display: grid; grid-template-columns: minmax(0, 1.14fr) minmax(0, 1fr); gap: 22px; align-items: start; }
 .panel {
   --field: var(--screen);
@@ -109,6 +122,9 @@ h3 { font: 700 .73rem var(--mono); letter-spacing: .075em; text-transform: upper
 }
 .account, .checkin {
   color-scheme: light;
+  --button-ink: #343340;
+  --button-line: #82745d;
+  --button-hover: #e4d4b8;
   --focus: #983c22;
   --field: #fff7e6;
   --line: #9b8e73;
@@ -128,9 +144,8 @@ h3 { font: 700 .73rem var(--mono); letter-spacing: .075em; text-transform: upper
   font-weight: 850; clip-path: polygon(0 0, 100% 0, 100% 74%, 76% 100%, 0 100%);
 }
 .segmented { display: inline-flex; flex-wrap: wrap; background: var(--field); border: 1px solid var(--line); padding: 3px; gap: 2px; }
-.segmented button { padding: 6px 9px; border: 1px solid transparent; color: var(--tone); background: transparent; font: 700 .71rem var(--mono); }
-.segmented button[aria-pressed=true] { border-color: var(--line); color: var(--cream); background: var(--edge); }
-.account .segmented button[aria-pressed=true] { color: #201e23; background: #e4d4b8; }
+.segmented .button { padding: 6px 9px; font-size: .71rem; }
+.segmented .button[aria-pressed=true] { background: var(--button-hover); }
 .group-dashboard-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
 .ranking-month { color: var(--muted); font: 700 .78rem var(--mono); text-transform: capitalize; }
 .ranking-metric { margin-top: 8px; color: var(--muted); font-size: .75rem; }
@@ -248,9 +263,8 @@ textarea { font: inherit; resize: vertical; }
 .checkin-editor::backdrop { background: #101722bf; }
 .header-tools select { width: auto; max-width: 13rem; }
 .password-field { display: grid; gap: 5px; }
-.password-input { display: grid; grid-template-columns: minmax(0, 1fr) 40px; }
-.password-toggle { display: grid; place-items: center; padding: 0; border: 1px solid var(--line); border-left: 0; color: inherit; background: var(--field); }
-.password-toggle:hover { background: #e4d4b8; }
+.password-input { display: grid; grid-template-columns: minmax(0, 1fr) 44px; }
+.password-input .password-toggle { padding: 0; border-color: var(--line); border-left: 0; }
 .password-toggle svg { width: 18px; height: 18px; }
 small { color: var(--tone); font-size: .78rem; }
 .error { color: #ffb0aa; font-size: .84rem; }
@@ -299,8 +313,6 @@ legend { padding: 0; margin-bottom: 7px; font-size: .85rem; font-weight: 750; }
 .checkin-reason :is(select, input) { min-height: 44px; }
 .checkin-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 10px; border-top: 1px solid #b6a383; }
 .checkin-actions > .button { flex: 1 1 124px; min-height: 44px; }
-.checkin-actions .checkin-detail-link { color: #343340; background: transparent; border-color: #9b8e73; }
-.checkin-actions .checkin-detail-link:hover { background: var(--field); }
 .group-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--muted); font: .78rem var(--mono); }
 .invite { position: relative; z-index: 2; }
 .invite summary { list-style: none; }
@@ -487,12 +499,13 @@ button.day:focus-visible { outline-offset: 1px; }
 }
 
 @media (max-width: 680px) {
+  .button, .disclosure.tertiary { min-height: 44px; }
   .header-inner, .shell { width: calc(100% - 24px); }
   .header-inner { min-height: 60px; padding-block: 6px; gap: 9px; }
   .header-tools { position: relative; flex: 1; min-width: 0; gap: 8px; flex-wrap: nowrap; }
   .header-tools select { flex: 1; max-width: 13rem; min-height: 44px; padding-inline: 8px; text-overflow: ellipsis; font-size: .82rem; }
   .header-menu-toggle { display: inline-flex; flex: none; width: 44px; min-height: 44px; padding: 0; }
-  .header-menu-toggle[aria-expanded=true] { border-color: var(--orange); color: var(--orange); }
+  .header-menu-toggle[aria-expanded=true] { color: var(--orange); background: var(--panel); }
   .header-account-actions {
     display: none; position: absolute; z-index: 4; inset-inline-end: 0; top: calc(100% + 9px);
     width: max-content; min-width: 148px; padding: 5px; background: var(--panel); border: 1px solid var(--edge);

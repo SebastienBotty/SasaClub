@@ -34,7 +34,7 @@ export function CookieBanner() {
         <h2 id="cookie-banner-title">Cookies</h2>
         <p>Sasaoupa utilise des cookies pour te garder connecté.</p>
       </div>
-      <button className="button primary" type="button" onClick={dismiss}>Compris</button>
+      <button className="button secondary" type="button" onClick={dismiss}>Compris</button>
     </aside>
   );
 }

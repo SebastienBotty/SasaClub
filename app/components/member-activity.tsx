@@ -12,10 +12,10 @@ export function ProfileScope({ base, clubs, selected }: { base: string; clubs: C
   if (!clubs.length) return null;
   return <nav className="profile-club-links" aria-label="Groupe des statistiques">
     <Link href={base} replace scroll={false} aria-current={selected ? undefined : "page"}
-      className={`button ${selected ? "secondary" : "primary"}`}>Global</Link>
+      className={`button ${selected ? "tertiary" : "secondary"}`}>Global</Link>
     {clubs.map(({ id, name }) => <Link key={id} href={`${base}?groupe=${id}`} replace scroll={false}
       aria-current={id === selected ? "page" : undefined}
-      className={`button ${id === selected ? "primary" : "secondary"}`}>{name}</Link>)}
+      className={`button ${id === selected ? "secondary" : "tertiary"}`}>{name}</Link>)}
   </nav>;
 }
 

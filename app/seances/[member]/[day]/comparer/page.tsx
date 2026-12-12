@@ -34,7 +34,7 @@ export default async function CompareWorkouts({ params, searchParams }: {
   return <>
     <Header user={session.user} clubs={clubs} />
     <main className="shell workout-page">
-      <ReturnLink className="button secondary workout-back" href={workoutPath(member, day)}>Retour à la séance</ReturnLink>
+      <ReturnLink className="button tertiary workout-back" href={workoutPath(member, day)}>Retour à la séance</ReturnLink>
       <section className="panel workout-section">
         <h1>Comparer deux séances</h1>
         <p>{first.name} · {workoutDate(day)}</p>

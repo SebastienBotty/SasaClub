@@ -56,10 +56,10 @@ function SetEntry({ exercise, metric, save, editing }: {
       <input name="rest" type="number" min={0} max={3600} inputMode="numeric" placeholder={String(exercise.rest)}
         defaultValue={editing?.set.rest} />
     </label>
-    <button className="button primary" disabled={!editing && exercise.sets.length >= 60}>
+    <button className="button secondary" disabled={!editing && exercise.sets.length >= 60}>
       {editing ? "Enregistrer la modification" : metric === "cardio" ? "Ajouter un intervalle" : "Ajouter une série"}
     </button>
-    {editing && <button className="button secondary" type="button" onClick={editing.cancel}>Annuler</button>}
+    {editing && <button className="button tertiary" type="button" onClick={editing.cancel}>Annuler</button>}
   </form>;
 }
 
@@ -206,7 +206,7 @@ export function WorkoutEditor({ user, day, initial, comment, history, catalog }:
         })}
       </fieldset>
       {hydrated && draft.muscles.length > 0 && (template && draft.exercises.length === 0 ?
-        <button className="button primary" type="button" disabled={pending || Boolean(savedHref)}
+        <button className="button secondary" type="button" disabled={pending || Boolean(savedHref)}
           onClick={() => update({ ...draft, baseDay: template.day,
             exercises: template.exercises.map(({ id, rest }) => ({ id, rest, sets: [] })) })}>
           Reprendre une séance similaire
@@ -215,7 +215,7 @@ export function WorkoutEditor({ user, day, initial, comment, history, catalog }:
     </section>
     {restUntil !== null && <div className="panel workout-rest">
       <span>Repos <strong>{formatWorkoutTime(remaining)}</strong></span>
-      <button className="button secondary" type="button" onClick={() => { setRestUntil(null); update(draft, null); }}>Arrêter</button>
+      <button className="button tertiary" type="button" onClick={() => { setRestUntil(null); update(draft, null); }}>Arrêter</button>
     </div>}
     {draft.exercises.map((entry) => {
       const exercise = exerciseById.get(entry.id);
@@ -226,7 +226,7 @@ export function WorkoutEditor({ user, day, initial, comment, history, catalog }:
       return <WorkoutExercisePanel name={exercise.name} key={entry.id} id={`exercise-${entry.id}`}>
         <div className="section-header">
           <p>{exercise.equipment}</p>
-          <button type="button" className="button secondary" disabled={pending}
+          <button type="button" className="button tertiary danger" disabled={pending}
             aria-label={`Retirer ${exercise.name}`}
             onClick={() => {
               if (editingIndex !== null) setEditingSet(null);
@@ -250,9 +250,9 @@ export function WorkoutEditor({ user, day, initial, comment, history, catalog }:
             <div className="workout-set-row">
               <span>{formatWorkoutSet(set, entry.rest)}</span>
               <span className="workout-set-actions">
-                <button type="button" className="button secondary" disabled={pending} aria-label={`Modifier la série ${index + 1}`} title="Modifier la série"
+                <button type="button" className="button tertiary" disabled={pending} aria-label={`Modifier la série ${index + 1}`} title="Modifier la série"
                   onClick={() => setEditingSet({ exerciseId: entry.id, index })}><Icon name="pencil" /></button>
-                <button type="button" className="button secondary" disabled={!rest || pending}
+                <button type="button" className="button tertiary" disabled={!rest || pending}
                   aria-label="Lancer le repos" title="Lancer le repos" onClick={() => {
                     const time = Date.now();
                     const until = time + rest * 1000;
@@ -260,7 +260,7 @@ export function WorkoutEditor({ user, day, initial, comment, history, catalog }:
                     setRestUntil(until);
                     update(draft, until);
                   }}><Icon name="stopwatch" /></button>
-                <button type="button" className="button secondary" disabled={pending} aria-label={`Retirer la série ${index + 1}`}
+                <button type="button" className="button tertiary danger" disabled={pending} aria-label={`Retirer la série ${index + 1}`}
                   title="Retirer la série" onClick={() => {
                     if (editingIndex !== null) setEditingSet(null);
                     updateExercise({ ...entry, sets: entry.sets.filter((_, position) => position !== index) });
@@ -323,7 +323,7 @@ export function WorkoutEditor({ user, day, initial, comment, history, catalog }:
               }} />
           : <button className="button secondary workout-entry-link" type="button" disabled={!hydrated}
               onClick={() => setCreating(true)}>Créer mon exercice</button>)}
-        {available.length > visibleCount && <button className="button secondary workout-entry-link" type="button"
+        {available.length > visibleCount && <button className="button tertiary workout-entry-link" type="button"
           onClick={() => setVisibleCount(visibleCount + catalogPageSize)}>Afficher plus d’exercices</button>}
         <p className="workout-catalog-count">Exercise data by <a href="https://repdb.co" rel="nofollow">RepDB (repdb.co)</a></p>
       </Collapsible>

@@ -24,7 +24,7 @@ function SignupPasswordField({ confirmation = false }: { confirmation?: boolean 
       <input id={id} name={confirmation ? "passwordConfirmation" : "password"} type={visible ? "text" : "password"}
         autoComplete="new-password" autoCapitalize="none" spellCheck={false}
         minLength={minimumPasswordLength} maxLength={128} required />
-      <button type="button" className="password-toggle" aria-controls={id}
+      <button type="button" className="button tertiary password-toggle" aria-controls={id}
         aria-label={`${visible ? "Masquer" : "Afficher"} ${target}`} onClick={() => setVisible((previous) => !previous)}>
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
           <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z" />
@@ -79,8 +79,10 @@ export function AccountForm() {
 
   return <section className="panel account" id="compte">
     <div className="segmented" aria-label="Compte">
-      <button type="button" aria-pressed={signup} onClick={() => { setSignup(true); setError(""); }}>Créer un compte</button>
-      <button type="button" aria-pressed={!signup} onClick={() => { setSignup(false); setError(""); }}>Se connecter</button>
+      <button type="button" className={`button ${signup ? "secondary" : "tertiary"}`}
+        aria-pressed={signup} onClick={() => { setSignup(true); setError(""); }}>Créer un compte</button>
+      <button type="button" className={`button ${signup ? "tertiary" : "secondary"}`}
+        aria-pressed={!signup} onClick={() => { setSignup(false); setError(""); }}>Se connecter</button>
     </div>
     <form onSubmit={submit}>
       {signup && <label>Prénom ou pseudo<input name="name" autoComplete="nickname" maxLength={profileNameLimit} required /></label>}
@@ -141,14 +143,14 @@ export function Header({ user, clubs = [], current }: HeaderProps) {
         <option value="">Mes groupes</option>
         {clubs.map((club) => <option value={club.id} key={club.id}>{club.name}</option>)}
       </select>}
-      <button type="button" className="button secondary header-menu-toggle" aria-label="Menu du compte"
+      <button type="button" className="button tertiary header-menu-toggle" aria-label="Menu du compte"
         aria-expanded={menuOpen} aria-controls={menuId} ref={menuButton} onClick={() => setMenuOpen(!menuOpen)}>
         <Icon name={menuOpen ? "close" : "menu"} />
       </button>
       <div className="header-account-actions" id={menuId} data-open={menuOpen}>
-        <Link className="button secondary" href="/profil"
+        <Link className="button tertiary" href="/profil"
           onClick={() => setMenuOpen(false)}>Mon profil</Link>
-        <button type="button" className="button secondary" onClick={signOut}>Déconnexion</button>
+        <button type="button" className="button tertiary" onClick={signOut}>Déconnexion</button>
         {error && <span className="error" role="alert">Réessaie la déconnexion.</span>}
       </div>
     </div> : <Link className="button secondary" href="/#compte">Mon compte <Icon name="upRight" /></Link>}

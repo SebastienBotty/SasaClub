@@ -14,7 +14,7 @@ function goBackTo(matches: (url: URL) => boolean) {
   return true;
 }
 
-export function BackButton({ fallbackHref, skip = [], className = "button secondary" }: {
+export function BackButton({ fallbackHref, skip = [], className = "button tertiary" }: {
   fallbackHref: string; skip?: string[]; className?: string;
 }) {
   const router = useRouter();
@@ -25,7 +25,7 @@ export function BackButton({ fallbackHref, skip = [], className = "button second
   }}><Icon name="back" /> Retour</button>;
 }
 
-export function ReturnLink({ href, children, className = "button secondary" }: {
+export function ReturnLink({ href, children, className = "button tertiary" }: {
   href: string; children: string; className?: string;
 }) {
   return <Link href={href} replace className={className} onNavigate={(event) => {

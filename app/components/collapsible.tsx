@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import type { ComponentPropsWithoutRef, MouseEvent, ReactNode } from "react";
 
-export function Collapsible({ summary, summaryClassName = "disclosure", children, ...detailsProps }:
+export function Collapsible({ summary, summaryClassName = "disclosure tertiary", children, ...detailsProps }:
   ComponentPropsWithoutRef<"details"> & { summary: ReactNode; summaryClassName?: string }) {
   const content = useRef<HTMLDivElement>(null);
   const motion = useRef<{ animation: Animation; open: boolean } | null>(null);

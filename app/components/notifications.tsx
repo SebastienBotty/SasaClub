@@ -72,7 +72,7 @@ export function DeviceNotifications({ publicKey }: { publicKey?: string }) {
     <h2 id="device-notifications">Notifications sur cet appareil</h2>
     <p className="notification-copy">Reçois les messages de tes groupes et un rappel à 20 h, heure de Bruxelles, si ta journée reste à déclarer.</p>
     {!publicKey ? <p className="empty-ranking">Les notifications sont indisponibles pour le moment.</p> : available
-      ? <button className="button secondary" type="button" onClick={toggle} disabled={pending}>
+      ? <button className={`button ${active ? "tertiary" : "secondary"}`} type="button" onClick={toggle} disabled={pending}>
           {active ? "Désactiver les notifications" : "Activer les notifications"}
         </button>
       : <p className="empty-ranking">Sur iPhone, ajoute Sasaoupa à l’écran d’accueil depuis Safari, puis ouvre l’app. Sur Android, utilise un navigateur compatible.</p>}

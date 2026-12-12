@@ -52,7 +52,9 @@ export function InviteForm({ clubId }: { clubId: string }) {
     <div className="panel invite-popover">
       <h2>Inviter un ami</h2>
       <p>Partage ce lien avec plusieurs amis. Il expire après 7 jours.</p>
-      <form action={action}><button className="button secondary" disabled={pending}>Générer un lien</button></form>
+      <form action={action}>
+        <button className={`button ${state && "url" in state ? "tertiary" : "primary"}`} disabled={pending}>Générer un lien</button>
+      </form>
       <Feedback state={state && "error" in state ? state : null} />
       {state && "url" in state && <div className="invite-output">
         <label>Lien d’invitation<input readOnly value={state.url} onFocus={(event) => event.target.select()} /></label>
@@ -78,7 +80,7 @@ export function ManageClubForm({ clubId, name, members }: { clubId: string; name
       <h2>Nom du groupe</h2>
       <form action={renameAction}>
         <label>Nouveau nom du groupe<input name="name" defaultValue={name} maxLength={48} required /></label>
-        <button className="button secondary" disabled={renaming}>Renommer le groupe</button>
+        <button className="button primary" disabled={renaming}>Renommer le groupe</button>
         {rename?.error && <p className="error" role="alert">{rename.error}</p>}
         {rename?.saved && <p className="success" role="status">Groupe renommé.</p>}
       </form>
@@ -90,7 +92,7 @@ export function ManageClubForm({ clubId, name, members }: { clubId: string; name
           <option value="">Choisir un membre</option>
           {members.map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}
         </select></label>
-        <button className="button secondary" disabled={removing}>Exclure du groupe</button>
+        <button className="button secondary danger" disabled={removing}>Exclure du groupe</button>
       </form>}
       {members.length === 0 && <p className="ranking-metric">Aucun autre membre dans ce groupe.</p>}
       {remove?.error && <p className="error" role="alert">{remove.error}</p>}
@@ -185,7 +187,7 @@ export function CheckinForm({ clubId, day, entry, onDismiss }: {
         <button className="button primary" disabled={pending || !status || (status === "done" && !selected.length) || (status === "missed" && !reason)}>
           <Icon name="check" />{entry ? "Mettre à jour" : "Enregistrer"}
         </button>
-        {(!onDismiss || status === "done") && <Link className="button secondary checkin-detail-link"
+        {(!onDismiss || status === "done") && <Link className="button secondary"
           href={workoutEditorPath(day, status === "done" ? selected : [])}>
           {entry?.detailed ? "Modifier ma séance détaillée" : status === "done" ? "Détailler ma séance" : "Démarrer une séance détaillée"}
           <Icon name="upRight" />

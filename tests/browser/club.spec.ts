@@ -69,6 +69,7 @@ test("declarations, invitations and standings update across accounts", async ({
   await page.getByRole("radio", { name: "Oui", exact: true }).check();
   await page.getByRole("checkbox", { name: "Dos", exact: true }).check();
   await page.getByRole("checkbox", { name: "Biceps", exact: true }).check();
+  await page.locator("#declaration").screenshot({ path: testInfo.outputPath("declaration-faite-bureau.png") });
   const [successAudio] = await Promise.all([
     page.waitForResponse((response) =>
       response.url().endsWith("/audios/updatepelgo-success-221935.mp3"),
@@ -189,6 +190,14 @@ test("declarations, invitations and standings update across accounts", async ({
   ]);
   await reasonSelect.selectOption("autre");
   await guest.getByLabel("Précision (facultative)").fill("Déplacement");
+  await guest.setViewportSize({ width: 320, height: 720 });
+  const checkin = guest.locator("#declaration");
+  const answers = await checkin.getByRole("group", { name: "Séance faite aujourd’hui ?" }).locator("label").all();
+  const [yesBounds, noBounds] = await Promise.all(answers.map((answer) => answer.boundingBox()));
+  expect(yesBounds?.y).toBe(noBounds?.y);
+  expect(await guest.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await checkin.screenshot({ path: testInfo.outputPath("declaration-manquee-mobile.png") });
+  await guest.setViewportSize({ width: 390, height: 844 });
   await guest.getByRole("button", { name: "Enregistrer", exact: true }).click();
   const alert = guest.getByRole("alertdialog", { name: "TU ES UNE SASA" });
   await expect(alert).toBeVisible();

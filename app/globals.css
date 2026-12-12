@@ -263,6 +263,44 @@ legend { padding: 0; margin-bottom: 7px; font-size: .85rem; font-weight: 750; }
 .choices label { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); padding: 6px 8px; cursor: pointer; }
 .choices label:has(input:checked) { border-color: #376351; color: #153f32; background: #d2e8d6; }
 .choices input { margin: 0; accent-color: #376351; }
+.checkin { border-top: 4px solid var(--orange); }
+.checkin > .section-title {
+  min-height: 45px; padding: 6px 9px; color: var(--cream); background: var(--screen);
+  border-bottom: 3px solid #3e4a5d;
+}
+.checkin > form { gap: 14px; }
+.checkin-question legend {
+  margin-bottom: 9px; font: 800 clamp(1.35rem, 3vw, 1.65rem)/1.07 var(--display);
+}
+.checkin-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.checkin-options label {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px;
+  min-height: 48px; padding: 8px; background: var(--field); border: 1px solid var(--line);
+  border-bottom-width: 3px; cursor: pointer;
+}
+.checkin-options label[data-tone="done"] { --answer-ink: #1d5e43; --answer-fill: #d6e8d2; }
+.checkin-options label[data-tone="missed"] { --answer-ink: #893c2e; --answer-fill: #f0d7c8; }
+.checkin-options label[data-tone="rest"] { --answer-ink: #41536b; --answer-fill: #e0e5e9; }
+.checkin-options label:has(input:checked) {
+  background: var(--answer-fill); color: var(--answer-ink); border-color: var(--answer-ink);
+}
+.checkin-options label:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.checkin-options input { margin: 0; accent-color: var(--answer-ink); }
+.checkin-verdict label {
+  grid-template-columns: auto minmax(0, 1fr) auto; min-height: 64px;
+  font: 800 1.6rem/1 var(--display); text-transform: uppercase;
+}
+.checkin-verdict .icon {
+  width: 26px; height: 26px; padding: 4px; color: var(--answer-ink); background: var(--answer-fill);
+}
+.checkin-step legend { color: #3c3742; }
+.checkin-muscles label { min-height: 40px; background: var(--field); }
+.checkin-reason { display: grid; gap: 9px; border-left: 3px solid #893c2e; padding-left: 10px; }
+.checkin-reason :is(select, input) { min-height: 44px; }
+.checkin-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 10px; border-top: 1px solid #b6a383; }
+.checkin-actions > .button { flex: 1 1 124px; min-height: 44px; }
+.checkin-actions .checkin-detail-link { color: #343340; background: transparent; border-color: #9b8e73; }
+.checkin-actions .checkin-detail-link:hover { background: var(--field); }
 .group-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--muted); font: .78rem var(--mono); }
 .invite { position: relative; z-index: 2; }
 .invite summary { list-style: none; }

@@ -144,27 +144,32 @@ export function CheckinForm({ clubId, day, entry, onDismiss }: {
       startTransition(() => action(data));
     }}>
       <input type="hidden" name="status" value={status} />
-      <fieldset>
+      <fieldset className="checkin-question">
         <legend>{onDismiss ? "Séance faite ce jour-là ?" : "Séance faite aujourd’hui ?"}</legend>
-        <div className="choices">{[["yes", "Oui"], ["no", "Non"]].map(([value, label]) => <label key={value}>
-          <input type="radio" name="answer" checked={answer === value} onChange={() => setAnswer(value)} />{label}
+        <div className="checkin-options checkin-verdict">{[["yes", "Oui"], ["no", "Non"]].map(([value, label]) => <label
+          key={value} data-tone={value === "yes" ? "done" : "missed"}>
+          <Icon name={value === "yes" ? "check" : "close"} />
+          <span>{label}</span>
+          <input type="radio" name="answer" checked={answer === value} onChange={() => setAnswer(value)} />
         </label>)}</div>
       </fieldset>
-      {answer === "no" && <fieldset>
+      {answer === "no" && <fieldset className="checkin-step">
         <legend>C’était un jour de repos ?</legend>
-        <div className="choices">{[["yes", "Oui, repos"], ["no", "Non, séance manquée"]].map(([value, label]) => <label key={value}>
-          <input type="radio" name="rest" checked={rest === value} onChange={() => setRest(value)} />{label}
+        <div className="checkin-options">{[["yes", "Oui, repos"], ["no", "Non, séance manquée"]].map(([value, label]) => <label
+          key={value} data-tone={value === "yes" ? "rest" : "missed"}>
+          <span>{label}</span>
+          <input type="radio" name="rest" checked={rest === value} onChange={() => setRest(value)} />
         </label>)}</div>
       </fieldset>}
-      {status === "done" && <fieldset>
+      {status === "done" && <fieldset className="checkin-step">
         <legend>Muscles travaillés</legend>
-        <div className="choices">{Object.entries(muscles).map(([id, label]) => <label key={id}>
+        <div className="choices checkin-muscles">{Object.entries(muscles).map(([id, label]) => <label key={id}>
           <input type="checkbox" name="muscle" value={id} checked={selected.includes(id)} onChange={(event) => {
             setSelected(event.target.checked ? [...selected, id] : selected.filter((item) => item !== id));
           }} />{label}
         </label>)}</div>
       </fieldset>}
-      {status === "missed" && <>
+      {status === "missed" && <div className="checkin-reason">
         <label>Pourquoi la séance a-t-elle été manquée ?
           <select name="reason" value={reason} onChange={(event) => setReason(event.target.value)} required>
             <option value="">Choisir une raison</option>
@@ -173,17 +178,20 @@ export function CheckinForm({ clubId, day, entry, onDismiss }: {
         </label>
         {reason === "autre" && <label>Précision (facultative)<input name="detail" value={detail}
           onChange={(event) => setDetail(event.target.value)} maxLength={200} /></label>}
-      </>}
+      </div>}
       <label>Commentaire (facultatif)<textarea name="comment" rows={2} maxLength={500} defaultValue={entry?.comment ?? ""} /></label>
       <Feedback state={state} />
-      <button className="button primary" disabled={pending || !status || (status === "done" && !selected.length) || (status === "missed" && !reason)}>
-        {entry ? "Mettre à jour" : "Enregistrer"}
-      </button>
+      <div className="checkin-actions">
+        <button className="button primary" disabled={pending || !status || (status === "done" && !selected.length) || (status === "missed" && !reason)}>
+          <Icon name="check" />{entry ? "Mettre à jour" : "Enregistrer"}
+        </button>
+        {(!onDismiss || status === "done") && <Link className="button secondary checkin-detail-link"
+          href={workoutEditorPath(day, status === "done" ? selected : [])}>
+          {entry?.detailed ? "Modifier ma séance détaillée" : status === "done" ? "Détailler ma séance" : "Démarrer une séance détaillée"}
+          <Icon name="upRight" />
+        </Link>}
+      </div>
     </form>
-    {(!onDismiss || status === "done") && <Link className="button secondary workout-entry-link"
-      href={workoutEditorPath(day, status === "done" ? selected : [])}>
-      {entry?.detailed ? "Modifier ma séance détaillée" : status === "done" ? "Détailler ma séance" : "Démarrer une séance détaillée"}
-    </Link>}
     {notice && <CheckinEffects notice={notice} dismiss={() => {
       stopCheckinSound(sound.current);
       sound.current = null;

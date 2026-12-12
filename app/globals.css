@@ -372,6 +372,8 @@ body:has(.calendar-fullscreen[open]) { overflow: hidden; }
 .day-row { gap: 4px; }
 .day { display: inline-block; flex: none; width: 21px; height: 21px; padding: 0; border: 1px solid transparent; background: var(--empty); }
 .day.done { background: var(--mint); border-top-color: #bef5d9; border-bottom-color: #398d72; }
+.day:has(> .icon) { display: inline-grid; place-items: center; color: var(--screen); }
+.day > .icon { width: 14px; height: 14px; pointer-events: none; }
 .day.missed { background: var(--red); border-top-color: #ffb9ab; border-bottom-color: #bd4e4b; }
 .day.excused { background: #f5ce61; border-top-color: #ffe8a3; border-bottom-color: #ae812d; }
 .day.rest { background: var(--gray); border-top-color: #c9d4db; border-bottom-color: #657587; }
@@ -390,6 +392,7 @@ button.day:focus-visible { outline-offset: 1px; }
 .legend { display: flex; flex-wrap: wrap; gap: 8px 15px; list-style: none; margin: 12px 0 0; padding: 0; color: var(--muted); font-size: .76rem; }
 .legend li { display: flex; align-items: center; gap: 5px; }
 .legend .day { width: 12px; height: 12px; border: 1px solid #526276; }
+.legend .day > .icon { width: 10px; height: 10px; }
 
 .profile-period { color: var(--muted); font: .73rem var(--mono); }
 .profile-form { width: min(100%, 530px); }

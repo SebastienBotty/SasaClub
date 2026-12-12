@@ -13,6 +13,7 @@ const paths = {
   menu: "M4 6h16M4 12h16M4 18h16",
   expand: "M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5",
   calendar: "M4 6h16v14H4zM8 4v4m8-4v4M4 10h16m-10 4h.01m4 0h.01m-4 3h.01m4 0h.01",
+  notebook: "M6 3h14v18H6zM3 7h5m-5 5h5m-5 5h5m4-8h4m-4 5h4",
   bars: "M4 20v-6h3v6m4 0V9h3v11m4 0V4h3v16",
 };
 

@@ -107,6 +107,7 @@ test("declarations, invitations and standings update across accounts", async ({
   await expect(rankings).not.toContainText(/\b(?:points?|pts?)\b/i);
   await expect(rankings.getByRole("button", { name: /Semaine|Mois/ })).toHaveCount(0);
   const done = page.getByRole("button", { name: /Camille.*Séance faite.*Dos, Biceps/ });
+  await expect(done.locator("svg")).toHaveCount(0);
   await done.hover();
   await expect(page.locator(".calendar-detail")).toContainText("Dos, Biceps");
   await page.getByText("Filtrer par muscle", { exact: true }).click();
@@ -933,7 +934,11 @@ test("declarations, invitations and standings update across accounts", async ({
 
   await page.goto(clubUrl);
   const workoutDayLabel = comparisonDate.format(new Date(today));
-  await page.getByRole("button", { name: `Rayan XL · ${workoutDayLabel} · Séance faite · Cardio` }).click();
+  const detailedDay = page.getByRole("button", { name: `Rayan XL · ${workoutDayLabel} · Séance faite · Cardio · Séance détaillée` });
+  await expect(detailedDay.locator("svg")).toBeVisible();
+  await detailedDay.scrollIntoViewIfNeeded();
+  await detailedDay.screenshot({ path: testInfo.outputPath("case-seance-detaillee.png") });
+  await detailedDay.click();
   await page.getByRole("link", { name: "Voir la séance détaillée" }).click();
   await expect(page).toHaveURL(currentWorkout);
   await expect(page.getByRole("heading", { name: "Séance de Rayan XL" })).toBeVisible();

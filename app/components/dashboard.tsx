@@ -188,7 +188,7 @@ export function Activity({ clubId, members, entries, today, firstYear, title = "
                 const reason = entry?.status === "done" ? entry.muscles.map((key) => isMuscleId(key) ? muscles[key] : key).join(", ") : entry?.reason;
                 const calendarStatus = entry?.excused ? "excused" : entry?.status;
                 const description = [name, fullDate.format(new Date(day)), calendarStatus && labels[calendarStatus],
-                  reason, entry?.comment, joining && "Arrivée dans le groupe"].filter(Boolean).join(" · ");
+                  reason, entry?.comment, entry?.detailed && "Séance détaillée", joining && "Arrivée dans le groupe"].filter(Boolean).join(" · ");
                 const matchedMuscles = entry?.status === "done" ? selectedMuscles.filter((id) => entry.muscles.includes(id)) : [];
                 const borderStops = matchedMuscles.flatMap((id, index) => {
                   const color = muscleColors[id];
@@ -204,7 +204,7 @@ export function Activity({ clubId, members, entries, today, firstYear, title = "
                     setDetail(description);
                     setDetailHref(entry?.detailed ? workoutPath(id, day) : null);
                     if (editable) setEditDay(day);
-                  }} />;
+                  }}>{entry?.detailed && <Icon name="notebook" />}</button>;
               })}
             </div>)}
             <div className="day-row date-labels" aria-hidden="true">{days.map((day, index) =>
@@ -221,6 +221,7 @@ export function Activity({ clubId, members, entries, today, firstYear, title = "
   </>;
   const legend = <ul className="legend" aria-label="Légende">
     {Object.entries(labels).map(([id, label]) => <li key={id}><span className={`day ${id}`} />{label}</li>)}
+    <li><span className="day done"><Icon name="notebook" /></span>Séance détaillée</li>
     {members.some(({ joinedOn }) => joinedOn) && <li><span className="day joined" />Arrivée dans le groupe</li>}
   </ul>;
 

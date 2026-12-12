@@ -33,12 +33,16 @@ test("validates activity and keeps deductions on the server", () => {
   assert.equal(checkin("done", { muscle: "dos", comment: "x".repeat(501) }), null);
 });
 
-test("calendar fills elapsed days since joining and accepts edits for the previous seven days", () => {
+test("calendar and rankings start at registration, even for members who join later", () => {
   const today = "2026-03-05";
-  const members = [{ id: "1", name: "Alix", joinedOn: "2026-03-03" }, { id: "2", name: "Zoé", joinedOn: "2026-03-04" }];
+  const members = [
+    { id: "1", name: "Alix", accountSince: "2026-03-03", joinedOn: today },
+    { id: "2", name: "Zoé", accountSince: "2026-03-04", joinedOn: "2026-03-04" },
+  ];
   const entry: Checkin = { user_id: "1", day: "2026-03-02", status: "missed", excused: false, muscles: [], reason: "Fatigue" };
   const done: Checkin = { user_id: "2", day: "2026-03-04", status: "done", excused: false, muscles: ["dos"], reason: null };
   const entries = withAutomaticDodges(members, [entry, done], today);
+  assert.equal(entries.some(({ day }) => day === entry.day), false);
   assert.deepEqual(entries.filter(({ automatic }) => automatic).map(({ day }) => day), ["2026-03-03", "2026-03-04"]);
   assert.deepEqual(standings(members, entries, today).map(({ id, missedDays }) => [id, missedDays]), [["2", 0], ["1", 2]]);
   assert.equal(canEditDay("2026-02-26", today), true);

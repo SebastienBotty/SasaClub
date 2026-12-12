@@ -19,6 +19,7 @@ export function isReasonId(value: unknown): value is keyof typeof reasons {
 }
 
 export type Member = { id: string; name: string; image?: string | null; joinedOn?: string };
+export type RegisteredMember = Member & { accountSince: string };
 export type CheckinStatus = "done" | "rest" | "missed";
 
 export type Attendance = { user_id: string; day: string; status: CheckinStatus; excused: boolean };
@@ -58,12 +59,15 @@ export function canEditDay(day: unknown, today: string): day is string {
   return isDay(day) && day >= offsetDay(today, -7) && day <= today;
 }
 
-export function withAutomaticDodges(members: Member[], entries: Checkin[], today: string) {
-  const recorded = new Set(entries.map(({ user_id, day }) => user_id + day));
-  const result = [...entries];
-  for (const { id, joinedOn } of members) {
-    if (!joinedOn) continue;
-    for (let day = joinedOn; day < today; day = offsetDay(day, 1)) {
+export function withAutomaticDodges(members: RegisteredMember[], entries: Checkin[], today: string) {
+  const accountDates = new Map(members.map(({ id, accountSince }) => [id, accountSince]));
+  const result = entries.filter(({ user_id, day }) => {
+    const accountSince = accountDates.get(user_id);
+    return accountSince !== undefined && day >= accountSince && day <= today;
+  });
+  const recorded = new Set(result.map(({ user_id, day }) => user_id + day));
+  for (const { id, accountSince } of members) {
+    for (let day = accountSince; day < today; day = offsetDay(day, 1)) {
       if (!recorded.has(id + day)) result.push({
         user_id: id, day, status: "missed", excused: false, muscles: [], reason: "Journée non déclarée", automatic: true,
       });
@@ -82,7 +86,7 @@ export function standings(members: Member[], entries: Attendance[], today: strin
   const byMember = new Map(ranking.map((member) => [member.id, member]));
   for (const entry of entries) {
     const member = byMember.get(entry.user_id);
-    if (!member || entry.day < start || entry.day > today || (member.joinedOn && entry.day < member.joinedOn)) continue;
+    if (!member || entry.day < start || entry.day > today) continue;
     if (entry.status === "done") member.sessions += 1;
     if (entry.status === "missed" && !entry.excused) member.missedDays += 1;
   }

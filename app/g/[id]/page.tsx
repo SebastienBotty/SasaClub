@@ -20,15 +20,13 @@ export default async function Group({ params }: { params: Promise<{ id: string }
   const today = dayKey();
   const viewer = club.members.find(({ id }) => id === session.user.id);
   if (!viewer) notFound();
-  const entry = club.entries.find(({ user_id, day }) => user_id === session.user.id && day === today);
   const entries = withAutomaticDodges(club.members, club.entries, today);
-  const joined = new Map(club.members.map(({ id, joinedOn }) => [id, joinedOn]));
-  const groupEntries = entries.filter(({ user_id, day }) => day >= (joined.get(user_id) ?? day));
-  const ranking = standings(club.members, groupEntries, today);
+  const entry = entries.find(({ user_id, day }) => user_id === session.user.id && day === today);
+  const ranking = standings(club.members, entries, today);
   const start = monthStart(today);
-  const hasActivity = groupEntries.some(({ day }) => day >= start && day <= today);
-  const showSasaBanner = hasActivity && qualifiesForSasaBanner(ranking, groupEntries, session.user.id, today);
-  const firstYear = entries.reduce((year, { day }) => Math.min(year, Number(day.slice(0, 4))), Number(dayKey(club.created_at).slice(0, 4)));
+  const hasActivity = entries.some(({ day }) => day >= start);
+  const showSasaBanner = hasActivity && qualifiesForSasaBanner(ranking, entries, session.user.id, today);
+  const firstYear = Math.min(...club.members.map(({ accountSince }) => Number(accountSince.slice(0, 4))));
   const last = ranking.at(-1);
   const sasa = last?.missedDays ? last : undefined;
   return <>
@@ -51,7 +49,7 @@ export default async function Group({ params }: { params: Promise<{ id: string }
       </div>
       <div className="dashboard-grid group-dashboard-grid">
         <SasaSpotlight clubId={club.id} member={sasa} />
-        <StreakRanking clubId={club.id} ranking={streakStandings(club.members, groupEntries, today)} />
+        <StreakRanking clubId={club.id} ranking={streakStandings(club.members, entries, today)} />
       </div>
       <Activity clubId={club.id} members={club.members} entries={entries} today={today} firstYear={firstYear}
         editor={{ userId: viewer.id, since: viewer.accountSince, clubId: club.id }} />

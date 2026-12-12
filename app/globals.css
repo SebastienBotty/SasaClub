@@ -419,8 +419,6 @@ button.day:focus-visible { outline-offset: 1px; }
 .profile-identity { display: flex; align-items: center; gap: 12px; }
 .profile-identity .avatar { width: .9em; height: .9em; font-size: inherit; }
 .profile-identity .avatar:not(:has(img)) { display: none; }
-.profile-club { flex-wrap: wrap; }
-.profile-club-links { display: flex; flex-wrap: wrap; gap: 6px; }
 .profile-empty > p { margin-block: 10px 12px; }
 .checkin-dialog, .release-dialog {
   width: min(660px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: clamp(24px, 6vw, 52px);

@@ -578,6 +578,7 @@ test("declarations, invitations and standings update across accounts", async ({
   await guest.getByLabel("Nom du groupe").fill("Autre groupe");
   await guest.getByRole("button", { name: "Créer le groupe" }).click();
   await expect(guest.getByRole("heading", { name: "Autre groupe", exact: true })).toBeVisible();
+  const otherClubUrl = guest.url();
   await accountMenu.click();
   await guest.getByRole("link", { name: "Mon profil" }).click();
   await expect(restDays).toHaveText("1");
@@ -585,19 +586,8 @@ test("declarations, invitations and standings update across accounts", async ({
   await expect(guest.getByRole("heading", { name: "Autre groupe", exact: true })).toBeVisible();
   await accountMenu.click();
   await guest.getByRole("link", { name: "Mon profil" }).click();
-  const profileScope = guest.getByRole("navigation", { name: "Groupe des statistiques" });
-  const groupScope = profileScope.getByRole("link", { name: "Club du jeudi" });
-  const globalScope = profileScope.getByRole("link", { name: "Global" });
-  await profileScope.evaluate((nav) => nav.scrollIntoView({ block: "center" }));
-  const profileScroll = await guest.evaluate(() => window.scrollY);
-  expect(profileScroll).toBeGreaterThan(0);
-  await groupScope.click();
-  await expect(groupScope).toHaveAttribute("aria-current", "page");
-  await expect.poll(() => guest.evaluate(() => window.scrollY)).toBe(profileScroll);
+  await expect(guest.getByRole("navigation", { name: "Groupe des statistiques" })).toHaveCount(0);
   await expect(restDays).toHaveText("1");
-  await globalScope.click();
-  await expect(globalScope).toHaveAttribute("aria-current", "page");
-  await expect.poll(() => guest.evaluate(() => window.scrollY)).toBe(profileScroll);
   await guest.getByRole("link", { name: "Ma séance du jour" }).click();
   await expect(guest.getByRole("heading", { name: "Ma séance" })).toBeVisible();
   await guest.getByRole("button", { name: "Retour", exact: true }).click();
@@ -643,10 +633,19 @@ test("declarations, invitations and standings update across accounts", async ({
   await outsider.getByRole("button", { name: "Rejoindre le groupe" }).click();
   await expect(outsider.getByRole("alert").filter({ hasText: "Cette invitation a expiré ou est invalide." })).toBeVisible();
   const database = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+  const preJoinDodge = offsetDay(today, -2);
+  const preSignupWorkout = offsetDay(today, -9);
   try {
     const changed = await database.query('UPDATE "user" SET "createdAt" = $1::date WHERE email = $2',
       [offsetDay(today, -8), `rayan-${suffix}@example.test`]);
     expect(changed.rowCount).toBe(1);
+    await database.query(
+      `INSERT INTO user_checkins (user_id, day, status, muscles, reason, points)
+       SELECT id, day, status, muscles, reason, points FROM "user"
+       CROSS JOIN (VALUES ($1::date, 'missed', ARRAY[]::text[], 'Fatigue', -1),
+                          ($2::date, 'done', ARRAY['pectoraux'], NULL, 0)) AS seed(day, status, muscles, reason, points)
+       WHERE email = $3`, [preJoinDodge, preSignupWorkout, `rayan-${suffix}@example.test`],
+    );
   } finally {
     await database.end();
   }
@@ -665,13 +664,22 @@ test("declarations, invitations and standings update across accounts", async ({
   await guest.getByRole("dialog", { name: "Séance terminée !" }).getByRole("button", { name: "Fermer" }).click();
   await expect(editor).toHaveCount(0);
   await expect(missed).toContainText("7 dodges");
+  const rankingCounts = guest.getByRole("list", { name: "Classement mensuel" }).getByRole("listitem")
+    .filter({ hasText: "Rayan XL" }).locator(".ranking-counts");
   await guest.goto(clubUrl);
-  await expect(guest.getByRole("button", { name: /Rayan XL.*Séance faite.*Dos.*Séance ajoutée après coup/ })).toHaveCount(1);
-  await expect(guest.getByRole("button", { name: /Rayan XL.*Journée non déclarée/ })).toHaveCount(0);
-  await guest.locator(".calendar-members").getByRole("link", { name: "Rayan XL", exact: true }).click();
-  await expect(guest.locator(".profile-totals").getByText("7 dodges", { exact: false })).toBeVisible();
-  await guest.getByRole("navigation", { name: "Groupe des statistiques" }).getByRole("link", { name: "Club renommé" }).click();
-  await expect(guest.locator(".profile-totals").getByText("0 dodge", { exact: false })).toBeVisible();
+  const monthlyCounts = await rankingCounts.innerText();
+  for (const groupUrl of [clubUrl, otherClubUrl]) {
+    await guest.goto(groupUrl);
+    await expect(rankingCounts).toHaveText(monthlyCounts, { useInnerText: true });
+    await expect(guest.getByRole("button", { name: /Rayan XL.*Séance faite.*Dos.*Séance ajoutée après coup/ })).toHaveCount(1);
+    await expect(guest.getByRole("button", { name: /Rayan XL.*Séance manquée.*Fatigue/ })).toHaveCount(1);
+    await expect(guest.getByRole("button", { name: /Rayan XL.*Journée non déclarée/ })).toHaveCount(6);
+    await expect(guest.getByRole("button", { name: /Rayan XL.*Séance faite.*Pectoraux/ })).toHaveCount(0);
+    await guest.locator(".calendar-members").getByRole("link", { name: "Rayan XL", exact: true }).click();
+    await expect(missed).toContainText("7 dodges");
+    await expect(guest.getByRole("navigation", { name: "Groupe des statistiques" })).toHaveCount(0);
+    await expect(guest.locator(".profile-totals > div").filter({ hasText: "Séances effectuées" }).locator("dd")).toHaveText("1");
+  }
 
   const layoutDatabase = new pg.Pool({ connectionString: process.env.DATABASE_URL });
   try {
@@ -684,8 +692,8 @@ test("declarations, invitations and standings update across accounts", async ({
       INSERT INTO club_members (club_id, user_id) SELECT $2, id FROM members`,
       [suffix, new URL(clubUrl).pathname.split("/").at(-1)],
     );
-    await layoutDatabase.query('UPDATE "user" SET image = $1 WHERE email = $2',
-      [memberPhoto, `camille-${suffix}@example.test`]);
+    await layoutDatabase.query('UPDATE "user" SET image = $1 WHERE email IN ($2, $3)',
+      [memberPhoto, `camille-${suffix}@example.test`, `rayan-${suffix}@example.test`]);
   } finally {
     await layoutDatabase.end();
   }

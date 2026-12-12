@@ -1,16 +1,16 @@
 ﻿import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { database } from "./auth.ts";
 import { dayKey, withAutomaticDodges } from "./activity.ts";
-import type { Checkin, Member } from "./activity.ts";
+import type { Checkin, RegisteredMember } from "./activity.ts";
 import { rankAfterDodge } from "./rank-change.ts";
 import type { CheckinInput } from "./scoring.ts";
 import type { Workout } from "./workout.ts";
 import { publishedWorkout } from "./workout-data.ts";
 
 export type ClubSummary = { id: string; name: string };
-type ClubRow = ClubSummary & { owner_id: string; created_at: Date };
+type ClubRow = ClubSummary & { owner_id: string };
 type ClubMembershipRow = { club_id: string };
-type ClubMember = Member & { joinedOn: string; accountSince: string };
+type ClubMember = RegisteredMember & { joinedOn: string };
 
 export const isClubId = (id: unknown): id is string => typeof id === "string" && /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(id);
 export const isInvite = (token: unknown): token is string => typeof token === "string" && /^[a-zA-Z0-9_-]{32}$/.test(token);
@@ -133,7 +133,7 @@ export async function saveCheckin(userId: string, clubId: string | null, day: st
 
 export async function readClub(userId: string, clubId: string) {
   const result = await database.query<ClubRow>(
-    `SELECT clubs.id, name, owner_id, created_at FROM clubs JOIN club_members ON id = club_id
+    `SELECT clubs.id, name, owner_id FROM clubs JOIN club_members ON id = club_id
      WHERE id = $1 AND user_id = $2`,
     [clubId, userId],
   );
@@ -155,25 +155,18 @@ export async function readOwnedClub(owner: string, clubId: string) {
   return { ...rows[0], members: members.rows };
 }
 
-export async function readProfile(viewer: string, memberId: string) {
-  const { rows } = await database.query<Member & { accountSince: string }>(
+export async function readProfile(viewer: string, memberId: string, clubId: string | null = null) {
+  const { rows } = await database.query<RegisteredMember>(
     `SELECT id, name, image, to_char(${accountDay}, 'YYYY-MM-DD') AS "accountSince"
-     FROM "user" WHERE id = $2 AND ($1 = $2 OR EXISTS (
+     FROM "user" WHERE id = $2 AND (($3::uuid IS NULL AND $1 = $2) OR EXISTS (
        SELECT 1 FROM club_members AS theirs JOIN club_members AS mine USING (club_id)
-       WHERE theirs.user_id = $2 AND mine.user_id = $1
-     ))`, [viewer, memberId],
+       WHERE theirs.user_id = $2 AND mine.user_id = $1 AND mine.club_id = $3
+     ))`, [viewer, memberId, clubId],
   );
   const member = rows[0];
   if (!member) return null;
-  const [clubs, entries] = await Promise.all([
-    database.query<ClubSummary & { joinedOn: string }>(
-      `SELECT clubs.id, clubs.name, to_char(theirs.joined_on, 'YYYY-MM-DD') AS "joinedOn"
-       FROM club_members AS theirs JOIN club_members AS mine USING (club_id) JOIN clubs ON clubs.id = theirs.club_id
-       WHERE mine.user_id = $1 AND theirs.user_id = $2 ORDER BY clubs.created_at, clubs.id`, [viewer, memberId],
-    ),
-    database.query<Checkin>(`SELECT ${checkinColumns} FROM user_checkins WHERE user_id = $1`, [memberId]),
-  ]);
-  return { member, clubs: clubs.rows, entries: entries.rows };
+  const entries = await database.query<Checkin>(`SELECT ${checkinColumns} FROM user_checkins WHERE user_id = $1`, [memberId]);
+  return { member, entries: entries.rows };
 }
 
 export async function renameClub(owner: string, clubId: string, name: string) {

@@ -112,6 +112,11 @@ h3 { font: 700 .73rem var(--mono); letter-spacing: .075em; text-transform: upper
 .button.danger { --button-ink: #ffb0aa; --button-line: #b76665; --button-hover: #422b35; }
 .button.danger:hover:not(:disabled) { color: #ffd1cd; }
 .button:active:not(:disabled) { transform: translateY(1px); }
+.button.modal-close {
+  position: absolute; z-index: 1; inset-block-start: 8px; inset-inline-end: 8px;
+  width: 44px; min-height: 44px; padding: 0;
+}
+.modal-close .icon { width: 22px; height: 22px; }
 .header-menu-toggle { display: none; }
 .dashboard-grid { display: grid; grid-template-columns: minmax(0, 1.14fr) minmax(0, 1fr); gap: 22px; align-items: start; }
 .panel {
@@ -260,6 +265,7 @@ textarea { font: inherit; resize: vertical; }
 .group-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .group-tools form + form { margin-top: 12px; }
 .checkin-editor { width: min(540px, calc(100% - 24px)); max-height: 92dvh; color: var(--cream); }
+.checkin-editor > .section-header { min-height: 38px; padding-inline-end: 44px; }
 .checkin-editor::backdrop { background: #101722bf; }
 .header-tools select { width: auto; max-width: 13rem; }
 .password-field { display: grid; gap: 5px; }
@@ -334,7 +340,8 @@ legend { padding: 0; margin-bottom: 7px; font-size: .85rem; font-weight: 750; }
   --calendar-safe-bottom: env(safe-area-inset-bottom);
   --calendar-safe-left: env(safe-area-inset-left);
   margin: 0; width: 100%; max-width: none; height: 100vh; height: 100dvh; max-height: none;
-  padding: 0; border: 0; color: var(--cream); background: var(--screen); overflow: hidden;
+  padding: calc(max(8px, var(--calendar-safe-top)) + 48px) 0 0;
+  border: 0; color: var(--cream); background: var(--screen); overflow: hidden;
 }
 @media (orientation: portrait) {
   .calendar-fullscreen {
@@ -349,9 +356,13 @@ legend { padding: 0; margin-bottom: 7px; font-size: .85rem; font-weight: 750; }
 }
 body:has(.calendar-fullscreen[open]) { overflow: hidden; }
 .calendar-fullscreen[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+.calendar-fullscreen > .modal-close {
+  inset-block-start: max(8px, var(--calendar-safe-top));
+  inset-inline-end: max(8px, var(--calendar-safe-right));
+}
 .calendar-fullscreen .calendar {
   height: 100%; border: 0; align-items: flex-start; overflow-y: auto; overscroll-behavior: contain;
-  padding: var(--calendar-safe-top) var(--calendar-safe-right) 0 var(--calendar-safe-left);
+  padding: 0 var(--calendar-safe-right) 0 var(--calendar-safe-left);
 }
 .calendar-fullscreen .calendar-scroll { flex: 1; }
 .calendar-fullscreen-footer {
@@ -360,7 +371,6 @@ body:has(.calendar-fullscreen[open]) { overflow: hidden; }
   background: var(--panel); border-top: 1px solid var(--edge);
 }
 .calendar-fullscreen-footer .legend { flex: 1; margin: 0; }
-.calendar-fullscreen-footer > button { flex: none; width: 44px; min-height: 44px; padding: 0; }
 .calendar-fullscreen-detail {
   position: absolute; bottom: calc(100% + 4px); width: fit-content; margin-inline-start: auto;
   inset-inline: max(8px, var(--calendar-safe-left)) max(8px, var(--calendar-safe-right));
@@ -424,6 +434,7 @@ button.day:focus-visible { outline-offset: 1px; }
   width: min(660px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: clamp(24px, 6vw, 52px);
   color: var(--cream); text-align: center;
 }
+.panel:is(.checkin-dialog, .release-dialog) { padding-block-start: 56px; }
 .checkin-dialog::backdrop, .release-dialog::backdrop { background: #101722bf; }
 .release-dialog { width: min(460px, calc(100% - 32px)); border-top: 3px solid var(--orange); }
 .release-dialog strong { color: var(--orange); }
@@ -440,8 +451,7 @@ button.day:focus-visible { outline-offset: 1px; }
   border: 2px solid var(--mint); image-rendering: pixelated;
 }
 .checkin-alert .checkin-dialog-art { border-color: var(--red); }
-.checkin-dialog p, .release-dialog p { margin: 18px 0 22px; line-height: 1.5; overflow-wrap: anywhere; }
-.checkin-dialog .button { min-width: 110px; }
+.checkin-dialog p, .release-dialog p { margin-top: 18px; line-height: 1.5; overflow-wrap: anywhere; }
 .checkin-confetti { position: fixed; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; }
 .checkin-confetti span {
   position: absolute; top: -20px; width: 7px; height: 13px;

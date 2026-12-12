@@ -9,6 +9,7 @@ import { workoutPath } from "../../lib/workout.ts";
 import { Avatar } from "./avatar";
 import { Collapsible } from "./collapsible";
 import { CheckinForm } from "./forms";
+import { ModalClose } from "./modal-close";
 
 type DashboardProps = { members: Member[]; entries: Checkin[]; today: string };
 
@@ -230,13 +231,11 @@ export function Activity({ clubId, members, entries, today, firstYear, title = "
       event.preventDefault();
       closeFullscreen();
     }}>
+      <ModalClose onClose={closeFullscreen} autoFocus />
       {calendar}
       <footer className="calendar-fullscreen-footer">
         {detail && <div className="calendar-fullscreen-detail">{dayDetails}</div>}
         {legend}
-        <button type="button" className="button tertiary" aria-label="Fermer" title="Fermer" autoFocus onClick={closeFullscreen}>
-          <Icon name="close" />
-        </button>
       </footer>
     </dialog> : <>
       {controls}
@@ -247,9 +246,9 @@ export function Activity({ clubId, members, entries, today, firstYear, title = "
     {editor && editDay && <dialog className="panel checkin-editor" aria-labelledby="checkin-editor-title"
       ref={(element) => { editDialog.current = element; if (element && !element.open) element.showModal(); }}
       onClose={() => setEditDay(null)}>
+      <ModalClose onClose={() => editDialog.current?.close()} />
       <div className="section-header">
         <h2 id="checkin-editor-title">Modifier le {fullDate.format(new Date(editDay))}</h2>
-        <button type="button" className="button tertiary" onClick={() => editDialog.current?.close()}>Fermer</button>
       </div>
       <CheckinForm key={editDay} clubId={editor.clubId} day={editDay}
         entry={entries.find((entry) => entry.user_id === editor.userId && entry.day === editDay && !entry.automatic)}

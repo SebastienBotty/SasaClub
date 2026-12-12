@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import type { CSSProperties } from "react";
 import type { CheckinNotice } from "../actions";
+import { ModalClose } from "./modal-close";
 
 const checkinSounds = { missed: "/audios/sasa-alert.wav", done: "/audios/updatepelgo-success-221935.mp3" };
 type SoundKind = keyof typeof checkinSounds;
@@ -72,6 +73,7 @@ export function CheckinEffects({ notice, dismiss }: {
   const place = (rank: number) => rank === 1 ? "1ʳᵉ" : `${rank}ᵉ`;
   return <dialog className={`panel checkin-dialog${variant}`} ref={dialog} onClose={dismiss} role={alert ? "alertdialog" : "dialog"}
     aria-labelledby="checkin-dialog-title" aria-describedby={rankDrop ? "checkin-dialog-message checkin-rank-drop" : "checkin-dialog-message"}>
+    <ModalClose onClose={() => dialog.current?.close()} />
     {notice.kind === "done" && <div className="checkin-confetti" aria-hidden="true">
       {Array.from({ length: 28 }, (_, index) => <span key={index} style={{
         left: `${(index * 37 + 3) % 100}%`,
@@ -87,6 +89,5 @@ export function CheckinEffects({ notice, dismiss }: {
       alt="Tié le boss ! Le personnage sourit et lève le pouce." />}
     <p id="checkin-dialog-message">{message}</p>
     {rankDrop && <p id="checkin-rank-drop">Tu passes de la {place(rankDrop.previousPlace)} à la {place(rankDrop.place)} place du mois, derrière <strong>{rankDrop.behind}</strong>.</p>}
-    <button className="button secondary" onClick={() => dialog.current?.close()}>Fermer</button>
   </dialog>;
 }

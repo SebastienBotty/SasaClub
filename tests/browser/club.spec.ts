@@ -264,6 +264,7 @@ test("declarations, invitations and standings update across accounts", async ({
   await expect(fullscreenCalendar).toBeVisible();
   const fullscreenGrid = fullscreenCalendar.locator(".calendar");
   const fullscreenLegend = fullscreenCalendar.getByRole("list", { name: "Légende" });
+  const closeFullscreen = fullscreenCalendar.getByRole("button", { name: "Fermer" });
   expect(await fullscreenCalendar.boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 844 });
   await expect(fullscreenGrid).toHaveJSProperty("clientWidth", 844);
   await expect(fullscreenCalendar.getByRole("combobox")).toHaveCount(0);
@@ -276,6 +277,7 @@ test("declarations, invitations and standings update across accounts", async ({
   await testInfo.attach("calendrier plein écran", { path: fullscreenScreenshot, contentType: "image/png" });
   await guest.setViewportSize({ width: 844, height: 390 });
   expect(await fullscreenCalendar.boundingBox()).toEqual({ x: 0, y: 0, width: 844, height: 390 });
+  expect(await closeFullscreen.boundingBox()).toEqual({ x: 792, y: 8, width: 44, height: 44 });
   const landscapeGrid = (await fullscreenGrid.boundingBox())!;
   expect((await fullscreenLegend.boundingBox())!.y).toBeGreaterThan(landscapeGrid.y + landscapeGrid.height);
   await expect(fullscreenCalendar).toHaveCSS("transform", "none");
@@ -284,7 +286,7 @@ test("declarations, invitations and standings update across accounts", async ({
     contentType: "image/png",
   });
   await guest.setViewportSize({ width: 390, height: 844 });
-  await fullscreenCalendar.getByRole("button", { name: "Fermer" }).click();
+  await closeFullscreen.click();
   await expect(fullscreenCalendar).toHaveCount(0);
   await expect(expandCalendar).toBeFocused();
   await expect(calendarScroll).toHaveJSProperty("scrollLeft", scrollPosition);
@@ -1059,11 +1061,23 @@ test("the edit announcement only opens for signed-in users during the 48-hour wi
 
   await signup(page, "Alex", suffix);
   await expect(announcement).toContainText("7 jours précédents");
+  const close = announcement.getByRole("button", { name: "Fermer" });
+  await expect(close.locator("svg")).toBeVisible();
+  await expect(close).toHaveText("");
+  const desktopDialog = (await announcement.boundingBox())!;
+  const desktopClose = (await close.boundingBox())!;
+  expect(desktopClose.x + desktopClose.width).toBeCloseTo(desktopDialog.x + desktopDialog.width - 10);
+  expect(desktopClose.y).toBeCloseTo(desktopDialog.y + 11);
   await page.screenshot({ path: testInfo.outputPath("announcement-desktop.png") });
   await page.setViewportSize({ width: 320, height: 720 });
   await expect(announcement).toBeInViewport({ ratio: 1 });
+  const mobileDialog = (await announcement.boundingBox())!;
+  const mobileClose = (await close.boundingBox())!;
+  expect(mobileClose.x + mobileClose.width).toBeCloseTo(mobileDialog.x + mobileDialog.width - 10);
+  expect(mobileClose.y).toBeCloseTo(mobileDialog.y + 11);
+  expect((await announcement.getByRole("heading").boundingBox())!.y).toBeGreaterThan(mobileClose.y + mobileClose.height);
   await page.screenshot({ path: testInfo.outputPath("announcement-mobile.png") });
-  await announcement.getByRole("button", { name: "Compris" }).click();
+  await close.click();
   await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), editAnnouncementKey)).toBe("seen");
   await page.reload();
   await expect(signedInHome).toBeVisible();

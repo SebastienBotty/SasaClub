@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { ModalClose } from "./modal-close";
 
 const storageKey = "sasaoupa:checkin-edit-announcement";
 const startsAt = Date.parse("2026-12-10T15:07:00+01:00");
@@ -39,11 +40,11 @@ export function CheckinEditAnnouncement() {
       aria-labelledby="checkin-edit-announcement-title"
       aria-describedby="checkin-edit-announcement-message"
     >
+      <ModalClose onClose={() => dialog.current?.close()} />
       <h2 id="checkin-edit-announcement-title">Modifie tes entrées</h2>
       <p id="checkin-edit-announcement-message">
         Tu peux corriger tes entrées des <strong>7 jours précédents</strong>. Dans le calendrier, clique sur la case du jour à modifier sur ta ligne, puis enregistre.
       </p>
-      <button className="button primary" type="button" onClick={() => dialog.current?.close()}>Compris</button>
     </dialog>
   );
 }

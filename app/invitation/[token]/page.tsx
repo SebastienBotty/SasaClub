@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { auth } from "../../../lib/auth.ts";
+import { auth, googleEnabled } from "../../../lib/auth.ts";
 import { isInvite } from "../../../lib/clubs.ts";
 import { AccountForm, Header } from "../../components/account";
 import { AccountSetup } from "../../components/account-setup";
@@ -16,7 +16,7 @@ export default async function Invitation({ params }: { params: Promise<{ token: 
     <main className="shell invitation-page">
       <Hero title="Tu es invité !">{session ? "Accepte l’invitation pour rejoindre le groupe." : "Crée un compte ou connecte-toi pour accepter l’invitation."}</Hero>
       {session && <section className="panel"><h2>Invitation au groupe</h2><JoinForm token={token} /></section>}
-      {!session && (auth ? <AccountForm /> : <AccountSetup />)}
+      {!session && (auth ? <AccountForm googleEnabled={googleEnabled} /> : <AccountSetup />)}
     </main>
   </>;
 }

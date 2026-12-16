@@ -11,6 +11,7 @@ import { minimumPasswordLength } from "../../lib/password.ts";
 import { profileNameLimit } from "../../lib/profile.ts";
 import { CheckinEditAnnouncement } from "./checkin-edit-announcement";
 import { disableDevicePush } from "./notifications";
+import { GoogleAccountButton } from "./google-account-button";
 
 function SignupPasswordField({ confirmation = false }: { confirmation?: boolean }) {
   const [visible, setVisible] = useState(false);
@@ -36,7 +37,7 @@ function SignupPasswordField({ confirmation = false }: { confirmation?: boolean 
   </div>;
 }
 
-export function AccountForm() {
+export function AccountForm({ googleEnabled }: { googleEnabled: boolean }) {
   const [signup, setSignup] = useState(true);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -52,7 +53,8 @@ export function AccountForm() {
       setError("Saisis ton prénom ou ton pseudo.");
       return;
     }
-    if (signup && form.get("passwordConfirmation") !== password) {
+    const passwordConfirmation = String(form.get("passwordConfirmation") ?? "");
+    if (signup && passwordConfirmation !== password) {
       setError("Les mots de passe ne correspondent pas.");
       return;
     }
@@ -60,8 +62,9 @@ export function AccountForm() {
     setPending(true);
     setError("");
     try {
+      const registration = { email, password, name, passwordConfirmation };
       const { error } = signup
-        ? await authClient.signUp.email({ email, password, name })
+        ? await authClient.signUp.email(registration)
         : await authClient.signIn.email({ email, password });
       if (error) {
         setError(error.status === 429 ? "Trop de tentatives. Réessaie dans un instant." :
@@ -95,6 +98,7 @@ export function AccountForm() {
       {error && <p className="error" role="alert">{error}</p>}
       <button className="button primary" disabled={pending}>{signup ? "Créer mon compte" : "Me connecter"}</button>
     </form>
+    {googleEnabled && <div className="account-google"><GoogleAccountButton /></div>}
   </section>;
 }
 

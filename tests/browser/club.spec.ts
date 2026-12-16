@@ -1009,10 +1009,52 @@ test("the public signup form confirms and reveals passwords on mobile", async ({
     page.getByRole("alert").filter({ hasText: "Les mots de passe ne correspondent pas." }),
   ).toBeVisible();
   await expect(confirmation).toHaveAttribute("type", "password");
+  const origin = new URL(page.url()).origin;
+  for (const passwordConfirmation of [undefined, "AutreMdp123"]) {
+    const response = await page.request.post("/api/auth/sign-up/email", {
+      headers: { origin },
+      data: { email: `direct-${randomUUID()}@example.test`, name: "Lou", password, passwordConfirmation },
+    });
+    expect(response.status()).toBe(400);
+    expect(await response.json()).toMatchObject({ message: "Les mots de passe ne correspondent pas." });
+  }
   await testInfo.attach("accueil mobile", {
     body: await page.screenshot({ fullPage: true }),
     contentType: "image/png",
   });
+});
+
+test("Google starts an OAuth flow from invitations and existing profiles", async ({ page }) => {
+  test.skip(!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET, "Google OAuth credentials are not configured.");
+  await skipEditAnnouncement(page);
+  const invitation = `/invitation/${randomUUID().replaceAll("-", "")}`;
+  await page.route("https://accounts.google.com/**", (route) => route.fulfill({ body: "Google OAuth" }));
+  await page.goto(invitation);
+  await page.getByRole("complementary", { name: "Cookies" }).getByRole("button", { name: "Compris" }).click();
+  await page.getByRole("button", { name: "Continuer avec Google" }).click();
+  await page.waitForURL("https://accounts.google.com/**");
+  const authorize = new URL(page.url());
+  expect(authorize.searchParams.get("redirect_uri")).toBe(`${process.env.BETTER_AUTH_URL}/api/auth/callback/google`);
+  expect(authorize.searchParams.get("code_challenge_method")).toBe("S256");
+  const callback = new URL(authorize.searchParams.get("redirect_uri")!);
+  callback.searchParams.set("state", authorize.searchParams.get("state")!);
+  callback.searchParams.set("error", "access_denied");
+  await page.goto(callback.href);
+  expect(new URL(page.url()).pathname).toBe(invitation);
+  await expect(page.getByRole("alert").filter({ hasText: "Connexion Google interrompue." })).toBeVisible();
+
+  await page.goto("/");
+  await page.getByLabel("Prénom ou pseudo").fill("Lou");
+  await page.getByLabel("Adresse e-mail").fill(`lou-${randomUUID()}@example.test`);
+  await page.getByLabel("Mot de passe", { exact: true }).fill(password);
+  await page.getByLabel("Confirmer le mot de passe").fill(password);
+  await page.getByRole("button", { name: "Créer mon compte" }).click();
+  await expect(page.getByRole("heading", { name: "Mes groupes" })).toBeVisible();
+  await page.goto("/profil");
+  const linkRequest = page.waitForResponse((response) => response.url().endsWith("/api/auth/link-social"));
+  await page.getByRole("button", { name: "Associer mon compte Google" }).click();
+  expect((await linkRequest).ok()).toBe(true);
+  await page.waitForURL("https://accounts.google.com/**");
 });
 
 test("the cookie banner fits on mobile and remembers dismissal", async ({ page }, testInfo) => {

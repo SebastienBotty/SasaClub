@@ -1,7 +1,7 @@
 import { Icon } from "./components/ui-icon";
 import Link from "next/link";
 import { headers } from "next/headers";
-import { auth } from "../lib/auth.ts";
+import { auth, googleEnabled } from "../lib/auth.ts";
 import { listClubs } from "../lib/clubs.ts";
 import { AccountForm, Header } from "./components/account";
 import { AccountSetup } from "./components/account-setup";
@@ -37,7 +37,7 @@ export default async function Home() {
       <Hero title={<>Qui est la plus<br />grosse <em>Sasa ?</em></>} href="#compte" action="Rejoindre le club" showcase>
         Crée ton groupe, invite tes amis et déclare tes séances pour alimenter le classement.
       </Hero>
-      {auth ? <AccountForm /> : <AccountSetup />}
+      {auth ? <AccountForm googleEnabled={googleEnabled} /> : <AccountSetup />}
     </main>
   </>;
 }

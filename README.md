@@ -43,6 +43,14 @@ npm run dev
 3. Ajoute `BETTER_AUTH_SECRET` et `BETTER_AUTH_URL` aux variables d’environnement de production. Utilise un secret propre à la production et l’URL HTTPS publique exacte du projet.
 4. Initialise ou mets à jour le schéma avec `npm run db:setup` dans un environnement contenant ces trois variables de production, puis déploie. Pour tester une Preview, donne-lui sa propre base, son secret et son URL.
 
+### Activer la connexion avec Google
+
+Crée un client OAuth de type **Application Web** dans [Google Auth Platform](https://console.cloud.google.com/auth/clients). Ajoute `https://sasa-club.vercel.app/api/auth/callback/google` aux URI de redirection autorisés pour la production et `http://localhost:3000/api/auth/callback/google` pour le développement local. Utilise le domaine et le port exacts de `BETTER_AUTH_URL`.
+
+Renseigne `GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET` dans les variables serveur de Vercel, puis redéploie. Pour tester en local, ajoute-les dans `.env.local`. Si l’écran de consentement Google est en mode test, ajoute les adresses des testeurs dans Google Auth Platform.
+
+Les nouveaux membres peuvent créer leur compte avec Google. Pour garder leur compte et leurs groupes, les membres déjà inscrits par e-mail se connectent d’abord avec leur mot de passe, puis associent dans **Mon profil** un compte Google avec la même adresse.
+
 ## PWA et notifications
 
 - Sur iPhone, ouvre Sasaoupa dans Safari, touche **Partager**, puis **Sur l’écran d’accueil**. Ouvre l’app depuis son icône. Sur Android, utilise **Installer l’application** dans le menu du navigateur.
@@ -73,7 +81,7 @@ Vercel Schedules enregistre la planification de `vercel.json` au déploiement. L
 - Tous les membres peuvent générer un lien d’invitation réutilisable pendant sept jours. Le propriétaire peut renommer le groupe et exclure un membre, qui devra recevoir un nouveau lien pour le rejoindre. Les adresses e-mail restent privées.
 - Clique sur un membre dans le calendrier ou le classement pour ouvrir son profil global. Sélectionne un groupe en commun pour limiter ses statistiques à la période depuis son arrivée. Les absences excusées et les repos préservent la série.
 - Le menu « Mon profil » affiche ta photo dans la bannière, permet de modifier ton pseudo ou ta photo et présente tes statistiques par groupe. Le bouton « Retour » rouvre la page précédente. La photo est recadrée en miniature JPEG et affichée aux membres de tes groupes.
-- L’inscription utilise l’e-mail et un mot de passe de 8 caractères minimum à confirmer. Un bouton œil permet d’afficher ou de masquer chaque saisie. Cette version ne configure aucun envoi d’e-mails, y compris pour la vérification d’adresse et le rétablissement de compte.
+- L’inscription utilise l’e-mail et un mot de passe de 8 caractères minimum à confirmer, ou un compte Google si la connexion Google est activée. Un bouton œil permet d’afficher ou de masquer chaque saisie. Cette version ne configure aucun envoi d’e-mails, y compris pour la vérification d’adresse et le rétablissement de compte.
 
 La commande `npm run db:setup` copie les anciennes déclarations dans `user_checkins` sans effacer `checkins`. Si plusieurs groupes ont une déclaration pour le même jour, la séance effectuée prime, puis le repos, l’absence excusée et le dodge. Les dates d’arrivée non enregistrées sont estimées à partir de la première déclaration dans le groupe ou de la date de migration si aucune trace ne subsiste. Lance la migration avant le déploiement.
 

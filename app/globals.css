@@ -133,6 +133,8 @@ h3 { font: 700 .73rem var(--mono); letter-spacing: .075em; text-transform: upper
 .account[id] p { line-height: 1.5; margin-top: 10px; }
 .account[id] code { overflow-wrap: anywhere; }
 .shell > .account { width: min(100%, 540px); }
+.account-google { display: grid; justify-items: start; gap: 8px; margin-top: 16px; }
+.account > .account-google { padding-top: 16px; border-top: 1px solid var(--line); }
 .panel > form { margin-top: 17px; }
 .section-header, .section-title { display: flex; align-items: center; gap: 9px; }
 .section-header { justify-content: space-between; flex-wrap: wrap; margin-bottom: 17px; }

@@ -4,7 +4,7 @@ import { Icon } from "./ui-icon";
 import Link from "next/link";
 import { useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { authClient } from "../../lib/auth-client.ts";
 import type { ClubSummary } from "../../lib/clubs.ts";
 import { minimumPasswordLength } from "../../lib/password.ts";
@@ -37,11 +37,38 @@ function SignupPasswordField({ confirmation = false }: { confirmation?: boolean 
   </div>;
 }
 
-export function AccountForm({ googleEnabled }: { googleEnabled: boolean }) {
-  const [signup, setSignup] = useState(true);
+export function AccountForm({ googleEnabled, emailVerificationEnabled }: { googleEnabled: boolean; emailVerificationEnabled: boolean }) {
+  const search = useSearchParams();
+  const returnedFromVerification = search.has("email_confirmation");
+  const [signup, setSignup] = useState(!returnedFromVerification);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState(returnedFromVerification
+    ? search.has("error") ? "Le lien est invalide ou expiré. Demande un nouveau lien." : "Adresse confirmée. Tu peux te connecter."
+    : "");
   const [pending, setPending] = useState(false);
+  const emailInput = useRef<HTMLInputElement>(null);
   const router = useRouter();
+  const callbackURL = `${usePathname()}?email_confirmation=1#compte`;
+
+  async function resendVerification() {
+    const field = emailInput.current;
+    if (!field?.reportValidity()) return;
+    setPending(true);
+    setNotice("");
+    setError("");
+    try {
+      const { error } = await authClient.sendVerificationEmail({ email: field.value.trim(), callbackURL });
+      if (error) {
+        setError(error.status === 429 ? "Trop de tentatives. Réessaie dans un instant." : "Impossible de demander un nouveau lien.");
+      } else {
+        setNotice("Si cette adresse est à confirmer, tu recevras un lien par e-mail.");
+      }
+    } catch {
+      setError("Impossible de demander un nouveau lien.");
+    } finally {
+      setPending(false);
+    }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -61,15 +88,23 @@ export function AccountForm({ googleEnabled }: { googleEnabled: boolean }) {
 
     setPending(true);
     setError("");
+    setNotice("");
     try {
-      const registration = { email, password, name, passwordConfirmation };
+      const registration = { email, password, name, passwordConfirmation, callbackURL };
       const { error } = signup
         ? await authClient.signUp.email(registration)
         : await authClient.signIn.email({ email, password });
       if (error) {
-        setError(error.status === 429 ? "Trop de tentatives. Réessaie dans un instant." :
+        setError(error.code === "EMAIL_NOT_VERIFIED" ? "Confirme ton adresse e-mail avant de te connecter." :
+          error.status === 429 ? "Trop de tentatives. Réessaie dans un instant." :
+          error.status === 503 ? "Inscription par e-mail indisponible pour le moment." :
           signup ? "Impossible de créer ce compte. Vérifie ton adresse ou essaie de te connecter." :
             "Adresse e-mail ou mot de passe incorrect.");
+        return;
+      }
+      if (signup && emailVerificationEnabled) {
+        setSignup(false);
+        setNotice("Vérifie ta boîte mail. Si l’adresse est à confirmer, tu recevras un lien valable une heure.");
         return;
       }
       router.refresh();
@@ -89,14 +124,17 @@ export function AccountForm({ googleEnabled }: { googleEnabled: boolean }) {
     </div>
     <form onSubmit={submit}>
       {signup && <label>Prénom ou pseudo<input name="name" autoComplete="nickname" maxLength={profileNameLimit} required /></label>}
-      <label>Adresse e-mail<input name="email" type="email" autoComplete="email" maxLength={254} required /></label>
+      <label>Adresse e-mail<input ref={emailInput} name="email" type="email" autoComplete="email" maxLength={254} required /></label>
       {signup ? <>
         <SignupPasswordField />
         <small>{minimumPasswordLength} caractères minimum.</small>
         <SignupPasswordField confirmation />
       </> : <label>Mot de passe<input name="password" type="password" autoComplete="current-password" maxLength={128} required /></label>}
       {error && <p className="error" role="alert">{error}</p>}
+      {notice && <p role="status">{notice}</p>}
       <button className="button primary" disabled={pending}>{signup ? "Créer mon compte" : "Me connecter"}</button>
+      {emailVerificationEnabled && !signup &&
+        <button className="button tertiary" type="button" disabled={pending} onClick={resendVerification}>Renvoyer le lien de confirmation</button>}
     </form>
     {googleEnabled && <div className="account-google"><GoogleAccountButton /></div>}
   </section>;

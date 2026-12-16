@@ -94,9 +94,10 @@ const brusselsHour = new Intl.DateTimeFormat("en-GB", {
 });
 
 export async function sendDailyReminders(now: Date) {
+  const hour = Number(brusselsHour.format(now));
+  if (hour < 19 || hour >= 22) return { sent: 0, failed: 0, skipped: "outside_window" };
   const vapid = vapidDetails();
   if (!vapid) return null;
-  if (Number(brusselsHour.format(now)) < 20) return { sent: 0, failed: 0 };
   const day = dayKey(now);
   const { rows } = await database.query<Device>(
     `UPDATE push_subscriptions AS device SET reminder_claimed_at = now()

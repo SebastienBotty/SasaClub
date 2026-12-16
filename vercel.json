@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "daily-reminder": {
+      "schedule": "0 19-21 * * *",
+      "timezone": "Europe/Brussels",
+      "path": "/api/cron/reminders",
+      "requestMethod": "POST"
+    }
+  }
+}

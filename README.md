@@ -47,7 +47,7 @@ npm run dev
 
 - Sur iPhone, ouvre Sasaoupa dans Safari, touche **Partager**, puis **Sur l’écran d’accueil**. Ouvre l’app depuis son icône. Sur Android, utilise **Installer l’application** dans le menu du navigateur.
 - Dans **Mon profil**, active les notifications sur chaque appareil souhaité. La déconnexion retire l’abonnement de cet appareil. Sur la page **Gérer le groupe**, le propriétaire peut envoyer un message aux membres abonnés.
-- Le rappel est programmé à 20 h, heure de Bruxelles, été comme hiver. Il concerne les personnes qui ont activé les notifications et dont la journée reste à déclarer. GitHub Actions et le téléphone peuvent retarder la réception.
+- Le rappel est envoyé entre 19 h et 22 h, heure de Bruxelles, été comme hiver. Il concerne les personnes qui ont activé les notifications et dont la journée reste à déclarer.
 
 Pour activer l’envoi en production, lance `npm run db:setup` sur Neon et ajoute ces variables dans Vercel :
 
@@ -55,7 +55,7 @@ Pour activer l’envoi en production, lance `npm run db:setup` sur Neon et ajout
 - `VAPID_SUBJECT`, un contact au format `mailto:adresse@example.com`.
 - `CRON_SECRET`, une valeur aléatoire générée comme `BETTER_AUTH_SECRET`.
 
-Dans les réglages GitHub Actions du dépôt, ajoute `SASAOUPA_URL` comme variable avec l’URL publique HTTPS de production, et le même `CRON_SECRET` comme secret. Le workflow **Rappel Sasaoupa** s’exécute depuis la branche par défaut, sans dépendre de l’offre Cron Vercel. Un passage de secours à 20 h 10 reprend les envois en attente. Il peut aussi être déclenché manuellement après 20 h pour vérifier l’envoi du jour.
+Vercel Schedules enregistre la planification de `vercel.json` au déploiement. Les tentatives sont programmées à 19 h, 20 h et 21 h, avec un rappel au plus par appareil et par jour. Pour lancer le workflow manuel **Rappel Sasaoupa** dans le même créneau, configure `SASAOUPA_URL` avec l’URL de production et le même `CRON_SECRET` dans les réglages GitHub Actions.
 
 ## Règles
 

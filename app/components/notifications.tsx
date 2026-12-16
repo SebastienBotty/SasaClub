@@ -70,7 +70,7 @@ export function DeviceNotifications({ publicKey }: { publicKey?: string }) {
 
   return <section className="panel" id="notifications" aria-labelledby="device-notifications">
     <h2 id="device-notifications">Notifications sur cet appareil</h2>
-    <p className="notification-copy">Reçois les messages de tes groupes et un rappel à 20 h, heure de Bruxelles, si ta journée reste à déclarer.</p>
+    <p className="notification-copy">Reçois les messages de tes groupes et un rappel entre 19 h et 22 h, heure de Bruxelles, si ta journée reste à déclarer.</p>
     {!publicKey ? <p className="empty-ranking">Les notifications sont indisponibles pour le moment.</p> : available
       ? <button className={`button ${active ? "tertiary" : "secondary"}`} type="button" onClick={toggle} disabled={pending}>
           {active ? "Désactiver les notifications" : "Activer les notifications"}

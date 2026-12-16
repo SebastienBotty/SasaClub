@@ -51,7 +51,9 @@ Renseigne `GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET` dans les variables serveu
 
 Les nouveaux membres peuvent créer leur compte avec Google. Pour garder leur compte et leurs groupes, les membres déjà inscrits par e-mail se connectent d’abord avec leur mot de passe, puis associent dans **Mon profil** un compte Google avec la même adresse.
 
-### Activer la confirmation par e-mail
+### Confirmation par e-mail (facultative)
+
+L’inscription par adresse et mot de passe fonctionne directement tant que le service d’envoi est désactivé.
 
 Vérifie un domaine expéditeur dans [Resend](https://resend.com/domains). Ajoute `RESEND_API_KEY` et `AUTH_EMAIL_FROM` dans les variables serveur de Vercel, puis redéploie. Par exemple, utilise `Sasaoupa <compte@ton-domaine.be>` comme expéditeur. En local, ajoute ces variables dans `.env.local` pour activer le même parcours.
 
@@ -87,7 +89,7 @@ Vercel Schedules enregistre la planification de `vercel.json` au déploiement. L
 - Tous les membres peuvent générer un lien d’invitation réutilisable pendant sept jours. Le propriétaire peut renommer le groupe et exclure un membre, qui devra recevoir un nouveau lien pour le rejoindre. Les adresses e-mail restent privées.
 - Clique sur un membre dans le calendrier ou le classement pour ouvrir son profil global. Sélectionne un groupe en commun pour limiter ses statistiques à la période depuis son arrivée. Les absences excusées et les repos préservent la série.
 - Le menu « Mon profil » affiche ta photo dans la bannière, permet de modifier ton pseudo ou ta photo et présente tes statistiques par groupe. Le bouton « Retour » rouvre la page précédente. La photo est recadrée en miniature JPEG et affichée aux membres de tes groupes.
-- L’inscription utilise une adresse e-mail à confirmer et un mot de passe de 8 caractères minimum, ou un compte Google si cette connexion est activée. Un bouton œil permet d’afficher ou de masquer chaque saisie.
+- L’inscription utilise une adresse e-mail et un mot de passe de 8 caractères minimum à confirmer, ou un compte Google si cette connexion est activée. Un bouton œil permet d’afficher ou de masquer chaque saisie.
 
 La commande `npm run db:setup` copie les anciennes déclarations dans `user_checkins` sans effacer `checkins`. Si plusieurs groupes ont une déclaration pour le même jour, la séance effectuée prime, puis le repos, l’absence excusée et le dodge. Les dates d’arrivée non enregistrées sont estimées à partir de la première déclaration dans le groupe ou de la date de migration si aucune trace ne subsiste. Lance la migration avant le déploiement.
 

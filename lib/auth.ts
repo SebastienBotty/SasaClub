@@ -35,9 +35,6 @@ export const auth = missingAuthVariables.length ? null : betterAuth({
       if (path === "/sign-up/email" && typeof body?.password === "string" && body.passwordConfirmation !== body.password) {
         throw new APIError("BAD_REQUEST", { message: "Les mots de passe ne correspondent pas." });
       }
-      if (path === "/sign-up/email" && process.env.VERCEL_ENV === "production" && !emailVerificationEnabled) {
-        throw new APIError("SERVICE_UNAVAILABLE", { message: "Inscription par e-mail indisponible." });
-      }
     }),
   },
   socialProviders: {

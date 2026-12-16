@@ -97,7 +97,6 @@ export function AccountForm({ googleEnabled, emailVerificationEnabled }: { googl
       if (error) {
         setError(error.code === "EMAIL_NOT_VERIFIED" ? "Confirme ton adresse e-mail avant de te connecter." :
           error.status === 429 ? "Trop de tentatives. Réessaie dans un instant." :
-          error.status === 503 ? "Inscription par e-mail indisponible pour le moment." :
           signup ? "Impossible de créer ce compte. Vérifie ton adresse ou essaie de te connecter." :
             "Adresse e-mail ou mot de passe incorrect.");
         return;

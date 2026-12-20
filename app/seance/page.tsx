@@ -4,6 +4,7 @@ import { auth } from "../../lib/auth.ts";
 import { canEditDay, dayKey } from "../../lib/activity.ts";
 import { listClubs } from "../../lib/clubs.ts";
 import { exercises } from "../../lib/exercises.ts";
+import { listExerciseFavorites } from "../../lib/exercise-favorites.ts";
 import { listPersonalExercises } from "../../lib/personal-exercises.ts";
 import { readWorkout, workoutHistory } from "../../lib/workout-data.ts";
 import { workoutMuscles, workoutPath } from "../../lib/workout.ts";
@@ -21,8 +22,8 @@ export default async function WorkoutPage({ searchParams }: {
   const day = jour ?? today;
   if (!canEditDay(day, today)) notFound();
   const user = session.user.id;
-  const [clubs, published, history, personal] = await Promise.all([
-    listClubs(user), readWorkout(user, user, day), workoutHistory(user, day), listPersonalExercises(user),
+  const [clubs, published, history, personal, favorites] = await Promise.all([
+    listClubs(user), readWorkout(user, user, day), workoutHistory(user, day), listPersonalExercises(user), listExerciseFavorites(user),
   ]);
   const requested = workoutMuscles(typeof muscles === "string" ? muscles.split(",") : []);
   const initial = published?.workout ?? { muscles: requested, exercises: [] };
@@ -33,7 +34,8 @@ export default async function WorkoutPage({ searchParams }: {
       {depuis === "detail" && detailHref
         ? <ReturnLink href={detailHref} className="button tertiary workout-back">Retour à la séance</ReturnLink>
         : <BackButton fallbackHref={detailHref ?? "/"} className="button tertiary workout-back" />}
-      <WorkoutEditor key={day} user={user} day={day} initial={initial} comment={published?.comment ?? ""} history={history} catalog={[...exercises, ...personal]} />
+      <WorkoutEditor key={day} user={user} day={day} initial={initial} comment={published?.comment ?? ""}
+        history={history} catalog={[...exercises, ...personal]} favoriteIds={favorites} />
     </main>
   </>;
 }

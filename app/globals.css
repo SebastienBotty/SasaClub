@@ -206,6 +206,11 @@ h3 { font: 700 .73rem var(--mono); letter-spacing: .075em; text-transform: upper
 .workout-catalog article { display: grid; grid-template-rows: auto 1fr auto; gap: 8px; background: var(--screen); border: 1px solid var(--edge); padding: 8px; }
 .workout-catalog article p, .workout-reference { color: var(--muted); font-size: .85rem; line-height: 1.5; }
 .workout-catalog article button { justify-self: start; }
+.workout-catalog-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.workout-favorites-filter { margin-top: 8px; }
+.button.workout-favorite { width: 44px; min-height: 44px; padding: 0; }
+.button.workout-favorite[aria-pressed=true], .button.workout-favorites-filter[aria-pressed=true] { color: #ffd278; }
+.workout-favorite[aria-pressed=true] .icon, .workout-favorites-filter[aria-pressed=true] .icon { fill: currentColor; }
 .workout-drawings { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; max-width: 440px; }
 .workout-drawings img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: #eee; }
 .workout-section > .workout-drawings-muscle { width: 96px; }

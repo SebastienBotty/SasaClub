@@ -10,7 +10,7 @@ import { muscles } from "../../lib/activity.ts";
 import { elapsedSeconds, equipmentFilters, formatWorkoutSet, formatWorkoutTime, isPersonalExercise, parseWorkout, workoutMuscles } from "../../lib/workout.ts";
 import type { CatalogExercise, EquipmentFilter, Workout, WorkoutExercise, WorkoutSet } from "../../lib/workout.ts";
 import type { workoutHistory } from "../../lib/workout-data.ts";
-import { publishWorkoutAction } from "../actions";
+import { publishWorkoutAction, setExerciseFavoriteAction } from "../actions";
 import { CheckinEffects, playCheckinSound, prepareCheckinSound, stopCheckinSound } from "./checkin-effects";
 import { ExerciseDrawings, WorkoutExercisePanel } from "./workout-details";
 import { Collapsible } from "./collapsible";
@@ -66,9 +66,9 @@ function SetEntry({ exercise, metric, save, editing }: {
   </form>;
 }
 
-export function WorkoutEditor({ user, day, initial, comment, history, catalog }: {
+export function WorkoutEditor({ user, day, initial, comment, history, catalog, favoriteIds }: {
   user: string; day: string; initial: Workout; comment: string; history: Awaited<ReturnType<typeof workoutHistory>>;
-  catalog: CatalogExercise[];
+  catalog: CatalogExercise[]; favoriteIds: string[];
 }) {
   const router = useRouter();
   const sortableId = useId();
@@ -81,6 +81,10 @@ export function WorkoutEditor({ user, day, initial, comment, history, catalog }:
   const [query, setQuery] = useState("");
   const [equipment, setEquipment] = useState("");
   const [muscleFilter, setMuscleFilter] = useState("");
+  const [favorites, setFavorites] = useState(() => new Set(favoriteIds));
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [savingFavorite, setSavingFavorite] = useState(false);
+  const [favoriteError, setFavoriteError] = useState(false);
   const [visibleCount, setVisibleCount] = useState(catalogPageSize);
   const [creating, setCreating] = useState(false);
   const [addedToCatalog, setAddedToCatalog] = useState<CatalogExercise[]>([]);
@@ -144,11 +148,12 @@ export function WorkoutEditor({ user, day, initial, comment, history, catalog }:
       return terms.every((term) => text.includes(term));
     });
     const available = matches.filter((exercise) => !ids.has(exercise.id) &&
+      (!favoritesOnly || favorites.has(exercise.id)) &&
       (!equipment || exercise.filters.includes(equipment as EquipmentFilter)) &&
       (!muscleFilter || (muscleFilter === "selection" ? matchesSelection(exercise) : exercise.muscles.some((muscle) => muscle === muscleFilter))))
       .sort((a, b) => Number(matchesSelection(b)) - Number(matchesSelection(a)) || a.name.localeCompare(b.name, "fr"));
     return { available, hasMatch: matches.length > 0 };
-  }, [exerciseById, draft.exercises, draft.muscles, equipment, muscleFilter, query]);
+  }, [exerciseById, draft.exercises, draft.muscles, equipment, muscleFilter, query, favoritesOnly, favorites]);
   const elapsed = elapsedSeconds(draft.timer, now);
   const remaining = restUntil === null ? 0 : Math.max(0, Math.ceil((restUntil - now) / 1000));
 
@@ -159,6 +164,26 @@ export function WorkoutEditor({ user, day, initial, comment, history, catalog }:
   function moveExercise(from: number, to: number) {
     if (pending || savedHref || from < 0 || to < 0 || from === to || to >= draft.exercises.length) return;
     update({ ...draft, exercises: arrayMove(draft.exercises, from, to) });
+  }
+
+  async function toggleFavorite(id: string) {
+    const favorite = !favorites.has(id);
+    setSavingFavorite(true);
+    setFavoriteError(false);
+    try {
+      if (!await setExerciseFavoriteAction(id, favorite)) {
+        setFavoriteError(true);
+        return;
+      }
+      const next = new Set(favorites);
+      if (favorite) next.add(id);
+      else next.delete(id);
+      setFavorites(next);
+    } catch {
+      setFavoriteError(true);
+    } finally {
+      setSavingFavorite(false);
+    }
   }
 
   async function publish() {
@@ -322,12 +347,18 @@ export function WorkoutEditor({ user, day, initial, comment, history, catalog }:
             {Object.entries(muscles).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </select></label>
         </div>
+        <button className="button secondary workout-favorites-filter" type="button" aria-pressed={favoritesOnly}
+          onClick={() => { setFavoritesOnly(!favoritesOnly); setVisibleCount(catalogPageSize); }}>
+          <Icon name="star" />Favoris uniquement
+        </button>
+        {favoriteError && <p className="error" role="alert">Impossible de modifier tes favoris. Réessaie.</p>}
         <p className="workout-catalog-count" role="status">{available.length} {available.length === 1 ? "exercice" : "exercices"}</p>
         <div className="workout-catalog" aria-label="Catalogue des exercices">{available.slice(0, visibleCount).map((exercise) => <article key={exercise.id}>
           <ExerciseDrawings exercise={exercise} />
           <div><strong>{exercise.name}</strong>{isPersonalExercise(exercise.id) && <small className="workout-personal-label">Personnel</small>}
             <p>{exercise.muscles.length ?
             exercise.muscles.map((id) => muscles[id]).join(", ") : "Corps entier"} · {exercise.equipment}</p></div>
+          <div className="workout-catalog-actions">
           <button className="button secondary" type="button" aria-label={`Ajouter ${exercise.name}`}
             disabled={!hydrated || pending || draft.exercises.length >= 35 || Boolean(savedHref)}
             onClick={() => {
@@ -337,11 +368,17 @@ export function WorkoutEditor({ user, day, initial, comment, history, catalog }:
                 { id: exercise.id, rest: exercise.metric === "cardio" ? 0 : 90, sets: [] }] });
               requestAnimationFrame(() => document.getElementById(`exercise-${exercise.id}`)?.scrollIntoView({ block: "start" }));
             }}>Ajouter</button>
+          <button className="button tertiary workout-favorite" type="button" aria-pressed={favorites.has(exercise.id)}
+            aria-label={`${exercise.name} dans les favoris`}
+            title={favorites.has(exercise.id) ? "Retirer des favoris" : "Ajouter aux favoris"}
+            disabled={!hydrated || savingFavorite} onClick={() => void toggleFavorite(exercise.id)}><Icon name="star" /></button>
+          </div>
         </article>)}</div>
         {!available.length && <p className="empty-ranking">
-          {hasMatch ? "Les exercices correspondants sont déjà dans ta séance ou masqués par les filtres." : "Aucun exercice correspondant."}
+          {favoritesOnly ? "Aucun favori à afficher." :
+            hasMatch ? "Les exercices correspondants sont déjà dans ta séance ou masqués par les filtres." : "Aucun exercice correspondant."}
         </p>}
-        {!hasMatch && query.trim() && (creating
+        {!favoritesOnly && !hasMatch && query.trim() && (creating
           ? <PersonalExerciseForm name={query} muscle={draft.muscles.length === 1 ? draft.muscles[0] : undefined}
               equipment={equipment} onCreated={(exercise) => {
                 setAddedToCatalog((previous) => [...previous, exercise]);

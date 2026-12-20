@@ -13,6 +13,7 @@ import { parsePushSubscription, pushEndpoint } from "../lib/push-subscription.ts
 import { parseWorkout, workoutPath } from "../lib/workout.ts";
 import { exerciseById } from "../lib/exercises.ts";
 import { createPersonalExercise, listPersonalExercises } from "../lib/personal-exercises.ts";
+import { setExerciseFavorite } from "../lib/exercise-favorites.ts";
 
 export type ActionState = { error?: string; saved?: boolean } | null;
 export type CheckinNotice = { kind: "done" }
@@ -121,6 +122,15 @@ export async function createPersonalExerciseAction(form: FormData) {
   if (!user) return { error: "Reconnecte-toi pour créer un exercice." };
   if (!(form instanceof FormData)) return { error: "Le formulaire est invalide." };
   return createPersonalExercise(user, form);
+}
+
+export async function setExerciseFavoriteAction(exercise: unknown, favorite: unknown) {
+  const user = await userId();
+  if (!user || typeof exercise !== "string" || typeof favorite !== "boolean") return false;
+  if (favorite && !exerciseById.has(exercise) &&
+      !(await listPersonalExercises(user)).some(({ id }) => id === exercise)) return false;
+  await setExerciseFavorite(user, exercise, favorite);
+  return true;
 }
 
 export async function unregisterPushAction(value: unknown) {

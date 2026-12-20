@@ -140,3 +140,9 @@ CREATE TABLE IF NOT EXISTS personal_exercises (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS personal_exercises_user_name
   ON personal_exercises (user_id, lower(name));
+
+CREATE TABLE IF NOT EXISTS exercise_favorites (
+  user_id text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+  exercise_id text NOT NULL,
+  PRIMARY KEY (user_id, exercise_id)
+);

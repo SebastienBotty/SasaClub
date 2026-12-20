@@ -6,6 +6,7 @@ const paths = {
   up: "M12 20V4m-7 7 7-7 7 7",
   chevron: "m9 5 7 7-7 7",
   pencil: "m4 15-1 6 6-1L21 8l-5-5L4 15Zm10-10 5 5",
+  grip: "M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01",
   stopwatch: "M9 2h6m-3 0v4m5.5 2.5L20 6m-8 4v4l2 2m6-2a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z",
   plus: "M12 5v14M5 12h14",
   check: "m4 12 5 5L20 6",

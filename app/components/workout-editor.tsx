@@ -1,8 +1,10 @@
 "use client";
 
 import { Icon } from "./ui-icon";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
+import { closestCenter, DndContext, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
+import { arrayMove, SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { useRouter } from "next/navigation";
 import { muscles } from "../../lib/activity.ts";
 import { elapsedSeconds, equipmentFilters, formatWorkoutSet, formatWorkoutTime, isPersonalExercise, parseWorkout, workoutMuscles } from "../../lib/workout.ts";
@@ -13,6 +15,7 @@ import { CheckinEffects, playCheckinSound, prepareCheckinSound, stopCheckinSound
 import { ExerciseDrawings, WorkoutExercisePanel } from "./workout-details";
 import { Collapsible } from "./collapsible";
 import { PersonalExerciseForm } from "./personal-exercise-form";
+import { SortableWorkoutExercise } from "./sortable-workout-exercise";
 
 type Timer = { elapsed: number; since: number | null };
 type Draft = Workout & { timer: Timer; comment: string; baseDay?: string };
@@ -68,6 +71,8 @@ export function WorkoutEditor({ user, day, initial, comment, history, catalog }:
   catalog: CatalogExercise[];
 }) {
   const router = useRouter();
+  const sortableId = useId();
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
   const key = `sasaoupa:workout:${user}:${day}`;
   const starting = useRef<Draft>({ ...initial, timer: { elapsed: initial.duration ?? 0, since: null }, comment });
   const [draft, setDraft] = useState(starting.current);
@@ -151,6 +156,11 @@ export function WorkoutEditor({ user, day, initial, comment, history, catalog }:
     update({ ...draft, exercises: draft.exercises.map((exercise) => exercise.id === next.id ? next : exercise) });
   }
 
+  function moveExercise(from: number, to: number) {
+    if (pending || savedHref || from < 0 || to < 0 || from === to || to >= draft.exercises.length) return;
+    update({ ...draft, exercises: arrayMove(draft.exercises, from, to) });
+  }
+
   async function publish() {
     setPending(true);
     setError("");
@@ -217,13 +227,28 @@ export function WorkoutEditor({ user, day, initial, comment, history, catalog }:
       <span>Repos <strong>{formatWorkoutTime(remaining)}</strong></span>
       <button className="button tertiary" type="button" onClick={() => { setRestUntil(null); update(draft, null); }}>Arrêter</button>
     </div>}
-    {draft.exercises.map((entry) => {
+    {draft.exercises.length > 0 && <DndContext id={sortableId} sensors={sensors} collisionDetection={closestCenter}
+      accessibility={{ screenReaderInstructions: {
+        draggable: "Utilise les flèches haut et bas pour déplacer l’exercice.",
+      } }}
+      onDragEnd={({ active, over }) => {
+        if (!over) return;
+        const from = draft.exercises.findIndex(({ id }) => id === active.id);
+        const to = draft.exercises.findIndex(({ id }) => id === over.id);
+        moveExercise(from, to);
+      }}>
+      <SortableContext items={draft.exercises.map(({ id }) => id)} strategy={verticalListSortingStrategy}>
+        <div className="workout-exercise-list">
+          {draft.exercises.map((entry, position) => {
       const exercise = exerciseById.get(entry.id);
       if (!exercise) return null;
       const base = template && template.day === draft.baseDay ? template.exercises.find(({ id }) => id === entry.id) : undefined;
       const previous = base?.sets.length ? { exercise: base, day: template.day } : history.previous[entry.id];
       const editingIndex = editingSet?.exerciseId === entry.id ? editingSet.index : null;
-      return <WorkoutExercisePanel name={exercise.name} key={entry.id} id={`exercise-${entry.id}`}>
+      return <SortableWorkoutExercise key={entry.id} id={entry.id} name={exercise.name}
+        disabled={!hydrated || pending || Boolean(savedHref) || draft.exercises.length < 2}
+        onMove={(offset) => moveExercise(position, position + offset)}>
+        <WorkoutExercisePanel name={exercise.name} id={`exercise-${entry.id}`}>
         <div className="section-header">
           <p>{exercise.equipment}</p>
           <button type="button" className="button tertiary danger" disabled={pending}
@@ -271,8 +296,12 @@ export function WorkoutEditor({ user, day, initial, comment, history, catalog }:
         })}</ol>}
         {editingIndex === null && <SetEntry key={entry.sets.length} exercise={entry} metric={exercise.metric}
           save={(set) => { if (!pending && !savedHref) updateExercise({ ...entry, sets: [...entry.sets, set] }); }} />}
-      </WorkoutExercisePanel>;
-    })}
+        </WorkoutExercisePanel>
+      </SortableWorkoutExercise>;
+          })}
+        </div>
+      </SortableContext>
+    </DndContext>}
     <section className="panel workout-section">
       <Collapsible open={draft.exercises.length === 0} summary={<><Icon name="chevron" />Choisir les exercices</>}>
         <div className="workout-catalog-filters">

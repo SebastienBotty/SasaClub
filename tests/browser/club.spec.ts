@@ -877,6 +877,8 @@ test("declarations, invitations and standings update across accounts", async ({
   const workoutList = guest.locator(".workout-exercise-list");
   const firstGrip = workoutList.getByRole("button", { name: "Déplacer Course sur tapis" });
   const secondGrip = workoutList.getByRole("button", { name: `Déplacer ${personalName}` });
+  const firstTitle = (await workoutList.locator("summary").first().boundingBox())!;
+  expect(firstTitle.x + firstTitle.width).toBeLessThan((await firstGrip.boundingBox())!.x);
   for (const summary of await workoutList.locator("summary").all()) await summary.press("Enter");
   await expect(workoutList.locator("details[open]")).toHaveCount(0);
   await workoutList.scrollIntoViewIfNeeded();

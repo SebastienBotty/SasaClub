@@ -2,8 +2,11 @@
 import { database } from "./auth.ts";
 import { dayKey, withAutomaticDodges } from "./activity.ts";
 import type { Checkin, RegisteredMember } from "./activity.ts";
+import { exerciseById } from "./exercises.ts";
+import { listPersonalExercises } from "./personal-exercises.ts";
 import { rankAfterDodge } from "./rank-change.ts";
 import type { CheckinInput } from "./scoring.ts";
+import { isPersonalExercise, workoutMuscles } from "./workout.ts";
 import type { Workout } from "./workout.ts";
 import { publishedWorkout } from "./workout-data.ts";
 
@@ -112,14 +115,35 @@ export async function saveCheckin(userId: string, clubId: string | null, day: st
       rankDrop = rankAfterDodge(userId, members.rows, withAutomaticDodges(members.rows, entries.rows, today), today, day);
     }
 
+    let savedWorkout = workout ?? null;
+    if (entry.status === "done" && !workout) {
+      const { rows } = await client.query<{ workout: Workout | null }>(
+        "SELECT workout FROM user_checkins WHERE user_id = $1 AND day = $2", [userId, day],
+      );
+      const previous = rows[0]?.workout;
+      if (previous) {
+        const muscles = workoutMuscles(entry.muscles);
+        let exercises = previous.exercises;
+        if (previous.muscles.some((muscle) => !muscles.includes(muscle))) {
+          const personal = exercises.some(({ id }) => isPersonalExercise(id))
+            ? await listPersonalExercises(userId, client) : [];
+          exercises = exercises.filter(({ id }) => {
+            const exercise = exerciseById.get(id) ?? personal.find((item) => item.id === id);
+            return !exercise?.muscles.length || exercise.muscles.some((muscle) => muscles.includes(muscle));
+          });
+        }
+        savedWorkout = exercises.length ? { ...previous, muscles, exercises } : null;
+      }
+    }
+
     await client.query(
       `INSERT INTO user_checkins (user_id, day, status, muscles, reason, points, comment, workout)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        ON CONFLICT (user_id, day) DO UPDATE SET
          status = EXCLUDED.status, muscles = EXCLUDED.muscles,
          reason = EXCLUDED.reason, points = EXCLUDED.points, comment = EXCLUDED.comment,
-         workout = COALESCE(EXCLUDED.workout, user_checkins.workout)`,
-      [userId, day, entry.status, entry.muscles, entry.reason, entry.points, entry.comment ?? null, workout ?? null],
+         workout = CASE WHEN EXCLUDED.status = 'done' THEN EXCLUDED.workout ELSE user_checkins.workout END`,
+      [userId, day, entry.status, entry.muscles, entry.reason, entry.points, entry.comment ?? null, savedWorkout],
     );
     await client.query("COMMIT");
     return { rankDrop };

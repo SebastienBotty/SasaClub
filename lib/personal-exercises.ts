@@ -14,8 +14,8 @@ function catalogEntry({ id, name, muscle, equipment }: PersonalExerciseRow): Cat
   };
 }
 
-export async function listPersonalExercises(user: string) {
-  const { rows } = await database.query<PersonalExerciseRow>(
+export async function listPersonalExercises(user: string, connection: Pick<typeof database, "query"> = database) {
+  const { rows } = await connection.query<PersonalExerciseRow>(
     "SELECT id, name, muscle, equipment FROM personal_exercises WHERE user_id = $1", [user],
   );
   return rows.map(catalogEntry);

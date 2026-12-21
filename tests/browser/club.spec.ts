@@ -995,9 +995,45 @@ test("declarations, invitations and standings update across accounts", async ({
   await outsider.goto(currentWorkout);
   await expect(outsider.getByRole("heading", { name: "Page introuvable" })).toBeVisible();
 
+  await test.step("editing muscles in the daily form preserves compatible workout details", async () => {
+    await verifyWorkoutEdit(guest, clubUrl, today, `rayan-${suffix}@example.test`);
+  });
   await guest.close();
   await outsider.close();
 });
+
+async function verifyWorkoutEdit(page: Page, clubUrl: string, day: string, email: string) {
+  const strength = { id: "Barbell_Bench_Press_-_Medium_Grip", rest: 90, sets: [{ reps: 8, kg: 40 }] };
+  const database = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+  try {
+    const updated = await database.query<{ user_id: string }>(
+      `UPDATE user_checkins SET muscles = ARRAY['cardio', 'pectoraux'],
+         workout = workout || jsonb_build_object('muscles', ARRAY['cardio', 'pectoraux'], 'duration', 1800,
+           'exercises', (workout->'exercises') || jsonb_build_array($1::jsonb))
+       WHERE user_id = (SELECT id FROM "user" WHERE email = $2) AND day = $3
+       RETURNING user_id`,
+      [strength, email, day],
+    );
+    expect(updated.rowCount).toBe(1);
+
+    await page.goto(clubUrl);
+    await expect(page.getByRole("link", { name: "Modifier ma séance détaillée" })).toBeVisible();
+    await page.getByRole("checkbox", { name: "Cardio", exact: true }).uncheck();
+    await page.getByRole("button", { name: "Mettre à jour", exact: true }).click();
+    await page.getByRole("dialog", { name: "Séance terminée !" }).getByRole("button", { name: "Fermer" }).click();
+
+    const { rows } = await database.query(
+      "SELECT workout FROM user_checkins WHERE user_id = $1 AND day = $2", [updated.rows[0].user_id, day],
+    );
+    expect(rows[0].workout).toEqual({ muscles: ["pectoraux"], duration: 1800, exercises: [strength] });
+    await page.getByRole("button", { name: /Rayan XL.*Pectoraux.*Séance détaillée/ }).click();
+    await page.getByRole("link", { name: "Voir la séance détaillée" }).click();
+    await expect(page.getByRole("heading", { name: "Développé couché", exact: true })).toBeVisible();
+    await expect(page.getByText("8x40 kg - 1min30s")).toBeVisible();
+  } finally {
+    await database.end();
+  }
+}
 
 test("the public signup form confirms and reveals passwords on mobile", async ({
   page,

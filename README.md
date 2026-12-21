@@ -25,6 +25,7 @@ Sasaoupa est un journal d’entraînement entre amis. Déclare ta journée, dét
 - **Reprendre une séance similaire** récupère les exercices et les temps de repos de la dernière séance détaillée correspondant exactement aux muscles sélectionnés. Les performances de la séance précédente restent consultables pendant la saisie.
 - Réorganise les cartes en glissant la poignée en haut à droite ou avec les flèches du clavier quand la poignée est sélectionnée. Saisis, modifie ou retire les séries et les intervalles. Selon l’exercice, renseigne les répétitions, la charge, la durée ou la distance. Tu peux définir le repos par défaut, le modifier pour une série et lancer son compte à rebours.
 - **Valider la séance** publie le détail et marque la journée comme faite. L’icône de calepin permet de repérer une séance détaillée dans le calendrier. Les membres qui partagent un groupe avec toi peuvent consulter les exercices et les séries publiés. Tes exercices personnels restent visibles sur ton compte uniquement.
+- Si tu retires un muscle depuis **Ma journée**, les exercices qui correspondent encore à ta sélection gardent leurs séries et leurs temps de repos.
 - Le détail d’une de tes séances affiche l’écart entre ta meilleure série et celle de ta dernière séance sur le même exercice. **Comparer la séance** affiche deux séances détaillées accessibles côte à côte, dans l’ordre de leurs exercices, même si les muscles travaillés diffèrent.
 
 ### Calendriers, classements et statistiques

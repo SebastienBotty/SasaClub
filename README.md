@@ -1,8 +1,47 @@
 # Sasaoupa
 
-Sasaoupa est un journal de muscu entre amis. Crée un groupe, invite tes amis et déclare ta journée. Le calendrier du groupe couvre toute l’année, avec un détail par case au survol, au clavier ou au toucher. Le filtre par muscle encadre chaque séance avec les couleurs des muscles sélectionnés qu’elle comprend.
+Sasaoupa est un journal d’entraînement entre amis. Déclare ta journée, détaille tes séances et retrouve ta progression dans les calendriers et les classements de tes groupes.
 
-Sur mobile, utilise le bouton « Agrandir le calendrier » pour consulter le calendrier en plein écran, en portrait ou en paysage. Les filtres et la position dans le calendrier sont conservés à la fermeture.
+## Utiliser Sasaoupa
+
+### Compte et groupes
+
+- Crée un compte avec un pseudo, une adresse e-mail et un mot de passe de huit caractères minimum à saisir deux fois. Les boutons œil permettent de relire chaque saisie. Google et la confirmation de l’adresse par e-mail sont disponibles selon la configuration du site.
+- Dans **Mon profil**, modifie ton pseudo et ta photo. L’aperçu montre le recadrage avant l’enregistrement. Ta photo s’affiche aux membres de tes groupes et ton adresse e-mail reste privée.
+- Depuis **Mes groupes**, crée un groupe ou rejoins-en un avec un lien ou un code d’invitation. Tous les membres peuvent générer une invitation réutilisable pendant sept jours. Le sélecteur du menu permet de passer d’un groupe à l’autre.
+- Le propriétaire peut renommer le groupe, exclure un membre et envoyer des notifications. Une personne exclue doit recevoir une nouvelle invitation pour revenir.
+
+### Déclarer une journée
+
+- Dans **Ma journée**, déclare une séance faite, un jour de repos ou une séance manquée. Pour une séance faite, choisis au moins un muscle ou **Cardio**. Pour une séance manquée, indique la raison. Tu peux ajouter un commentaire visible dans l’historique.
+- Une absence non excusée est un *dodge*. « Lendemain de soirée », « Déplacement » et « Blessure/douleur » comptent comme des absences excusées. Chaque journée passée sans déclaration compte comme un dodge à partir de la date d’inscription. L’application suit le fuseau de Bruxelles.
+- Ta déclaration est partagée entre tes groupes. Pour corriger l’un des sept jours précédents, sélectionne ta case dans le calendrier du groupe ou de ton profil.
+- Une séance faite déclenche une modale de réussite avec des confettis et un son. Le repos affiche une modale de félicitations, et une absence excusée une modale silencieuse. Un dodge déclaré affiche **TU ES UNE SASA** avec un extrait de dix secondes de [Sirène civile, de Joseph Sardin (CC0)](https://lasonotheque.org/signal-national-alerte-s3259.html). Si tu recules au classement, la modale indique derrière qui tu passes.
+
+### Détailler et comparer des séances
+
+- Ouvre **Démarrer une séance détaillée** depuis le groupe ou **Ma séance du jour** depuis ton profil. Le brouillon est enregistré sur l’appareil. Tu peux lancer et mettre en pause le chrono. Le chrono de séance et le compte à rebours du repos reprennent en tenant compte du temps écoulé pendant le verrouillage.
+- Recherche un exercice dans le catalogue illustré et filtre par muscle, sélection de la séance ou matériel. Utilise l’étoile pour enregistrer des favoris sur ton compte et active **Favoris uniquement** pour les retrouver. Si la recherche ne donne aucun résultat, **Créer mon exercice** ajoute un exercice privé à ton catalogue.
+- **Reprendre une séance similaire** récupère les exercices et les temps de repos de la dernière séance détaillée correspondant exactement aux muscles sélectionnés. Les performances de la séance précédente restent consultables pendant la saisie.
+- Réorganise les cartes en glissant la poignée en haut à droite ou avec les flèches du clavier quand la poignée est sélectionnée. Saisis, modifie ou retire les séries et les intervalles. Selon l’exercice, renseigne les répétitions, la charge, la durée ou la distance. Tu peux définir le repos par défaut, le modifier pour une série et lancer son compte à rebours.
+- **Valider la séance** publie le détail et marque la journée comme faite. L’icône de calepin permet de repérer une séance détaillée dans le calendrier. Les membres qui partagent un groupe avec toi peuvent consulter les exercices et les séries publiés. Tes exercices personnels restent visibles sur ton compte uniquement.
+- Le détail d’une de tes séances affiche l’écart entre ta meilleure série et celle de ta dernière séance sur le même exercice. **Comparer la séance** affiche deux séances détaillées accessibles côte à côte, dans l’ordre de leurs exercices, même si les muscles travaillés diffèrent.
+
+### Calendriers, classements et statistiques
+
+- Le calendrier annuel affiche les séances faites en vert, les dodges en rouge, les absences excusées en jaune et les repos en gris. La bordure blanche marque l’arrivée dans le groupe. Survole une case, sélectionne-la au clavier ou touche-la pour voir son détail.
+- Le filtre par muscle ou cardio met en évidence les séances correspondantes avec un contour coloré. Sur mobile, **Agrandir le calendrier** ouvre une vue plein écran en paysage avec la légende visible. La fermeture conserve les filtres et la position du calendrier.
+- Le **Classement mensuel** privilégie le moins de dodges, puis le plus de séances faites. Les membres encore à égalité sont départagés par nom. **Plus grosse Sasa** met en avant la dernière personne du classement si elle a au moins un dodge. La bannière SASA apparaît si tu es dans la moitié basse du classement et que tu as au moins deux dodges sur les quatorze derniers jours, aujourd’hui compris.
+- Le classement des **Séances consécutives** compte les séances faites depuis le dernier dodge. Les jours de repos et les absences excusées préservent la série.
+- Clique sur un membre depuis le calendrier ou un classement pour ouvrir son profil global. Le profil affiche, depuis l’inscription, les séances faites et manquées, les repos, les séances des trente derniers jours, la série en cours, le taux de réalisation, la dernière séance et les séances par muscle. Les groupes utilisent ce même historique à partir de la date d’inscription.
+
+### Installer l’application et activer les notifications
+
+- Sur iPhone, ouvre Sasaoupa dans Safari, touche **Partager**, puis **Sur l’écran d’accueil**. Ouvre l’app depuis son icône. Sur Android, utilise **Installer l’application** dans le menu du navigateur.
+- Active les notifications depuis **Mon profil** sur chaque appareil souhaité. La déconnexion retire l’abonnement de cet appareil. Depuis **Gérer le groupe**, le propriétaire peut envoyer un message aux membres abonnés, à raison d’un envoi par minute.
+- Si ta journée reste à déclarer, tu peux recevoir au plus un rappel par jour et par appareil. L’envoi a lieu entre 19 h et 22 h, heure de Bruxelles, été comme hiver.
+
+Le bandeau Cookies explique l’usage des cookies de session. Le bouton **Compris** mémorise sa fermeture dans le navigateur.
 
 ## Démarrer en local
 
@@ -59,11 +98,7 @@ Vérifie un domaine expéditeur dans [Resend](https://resend.com/domains). Ajout
 
 Le lien est valable une heure. Lors de leur prochaine connexion par mot de passe, les membres dont l’adresse reste à vérifier peuvent demander un nouveau lien.
 
-## PWA et notifications
-
-- Sur iPhone, ouvre Sasaoupa dans Safari, touche **Partager**, puis **Sur l’écran d’accueil**. Ouvre l’app depuis son icône. Sur Android, utilise **Installer l’application** dans le menu du navigateur.
-- Dans **Mon profil**, active les notifications sur chaque appareil souhaité. La déconnexion retire l’abonnement de cet appareil. Sur la page **Gérer le groupe**, le propriétaire peut envoyer un message aux membres abonnés.
-- Le rappel est envoyé entre 19 h et 22 h, heure de Bruxelles, été comme hiver. Il concerne les personnes qui ont activé les notifications et dont la journée reste à déclarer.
+### Activer les notifications et rappels
 
 Pour activer l’envoi en production, lance `npm run db:setup` sur Neon et ajoute ces variables dans Vercel :
 
@@ -73,29 +108,17 @@ Pour activer l’envoi en production, lance `npm run db:setup` sur Neon et ajout
 
 Vercel Schedules enregistre la planification de `vercel.json` au déploiement. Les tentatives sont programmées à 19 h, 20 h et 21 h, avec un rappel au plus par appareil et par jour. Pour lancer le workflow manuel **Rappel Sasaoupa** dans le même créneau, configure `SASAOUPA_URL` avec l’URL de production et le même `CRON_SECRET` dans les réglages GitHub Actions.
 
-## Règles
+### Mettre à jour la base
 
-- **Démarrer une séance détaillée** ouvre un brouillon privé sauvegardé sur l’appareil. Sélectionne les muscles ou Cardio, choisis les exercices et saisis les séries. Tu peux reprendre les exercices de la dernière séance détaillée qui correspond exactement à la sélection. Le chrono et le repos fonctionnent avec des horodatages pour reprendre après le verrouillage du téléphone.
-- **Valider la séance** marque la journée comme faite. Depuis une case du calendrier, les membres d’un groupe en commun peuvent ouvrir le détail et le comparer à une autre séance accessible. Déploie après avoir exécuté `npm run db:setup` pour ajouter le détail aux déclarations existantes.
-- Le catalogue est filtrable par muscle et par matériel, notamment par banc, machine, poulie, poids libres et poids du corps. Les étoiles enregistrent tes favoris sur ton compte. Le filtre **Favoris uniquement** affiche tes exercices favoris disponibles pour la séance. Exécute `npm run db:setup` avant de déployer le catalogue avec les favoris. Exercise data by [RepDB (repdb.co)](https://repdb.co). Les cartes musculaires et les cinq variantes historiques absentes de RepDB ont des dessins originaux pour Sasaoupa.
-- Si ta recherche ne donne aucun résultat, **Créer mon exercice** enregistre un exercice dans ton catalogue personnel. Il reste visible uniquement sur ton compte, y compris dans le détail et la comparaison de tes séances.
-
-- Chaque compte a une déclaration par jour, visible dans ses groupes. Pour corriger les sept jours précédents, clique sur ta case dans le calendrier. Les jours suivent le fuseau de Bruxelles.
-- Une journée passée sans déclaration compte comme un dodge depuis l’inscription, ou depuis l’arrivée pour les statistiques du groupe. La bordure blanche marque cette arrivée.
-- Une séance faite demande au moins un muscle. Une séance manquée demande une raison. « Lendemain de soirée », « Déplacement » et « Blessure/douleur » sont excusés. Chaque déclaration accepte un commentaire facultatif visible dans l’historique.
-- Une séance faite ou un jour de repos affiche la modale « Tié le boss ». Une séance faite déclenche aussi des confettis et un son de réussite. Une séance manquée affiche un message adapté à la raison choisie. Pour les absences non excusées, l’alerte Sasa joue un extrait de dix secondes de [Sirène civile, de Joseph Sardin (CC0)](https://lasonotheque.org/signal-national-alerte-s3259.html) et indique qui te dépasse au classement si tu recules. Les absences excusées affichent une fenêtre neutre et silencieuse.
-- Le classement mensuel affiche les membres par nombre croissant de dodges, puis par nombre décroissant de séances effectuées. Le classement des séries compare les séances faites depuis le dernier dodge. Les dernières égalités sont départagées par nom.
-- La bannière du groupe affiche l’illustration SASA aux membres de la moitié basse du classement mensuel qui ont au moins deux dodges sur les 14 derniers jours, aujourd’hui compris. La place centrale d’un groupe impair conserve l’illustration habituelle, comme les groupes sans classement mensuel.
-- Tous les membres peuvent générer un lien d’invitation réutilisable pendant sept jours. Le propriétaire peut renommer le groupe et exclure un membre, qui devra recevoir un nouveau lien pour le rejoindre. Les adresses e-mail restent privées.
-- Clique sur un membre dans le calendrier ou le classement pour ouvrir son profil global. Sélectionne un groupe en commun pour limiter ses statistiques à la période depuis son arrivée. Les absences excusées et les repos préservent la série.
-- Le menu « Mon profil » affiche ta photo dans la bannière, permet de modifier ton pseudo ou ta photo et présente tes statistiques par groupe. Le bouton « Retour » rouvre la page précédente. La photo est recadrée en miniature JPEG et affichée aux membres de tes groupes.
-- L’inscription utilise une adresse e-mail et un mot de passe de 8 caractères minimum à confirmer, ou un compte Google si cette connexion est activée. Un bouton œil permet d’afficher ou de masquer chaque saisie.
-
-La commande `npm run db:setup` copie les anciennes déclarations dans `user_checkins` sans effacer `checkins`. Si plusieurs groupes ont une déclaration pour le même jour, la séance effectuée prime, puis le repos, l’absence excusée et le dodge. Les dates d’arrivée non enregistrées sont estimées à partir de la première déclaration dans le groupe ou de la date de migration si aucune trace ne subsiste. Lance la migration avant le déploiement.
+La commande `npm run db:setup` installe le schéma nécessaire aux déclarations, aux séances détaillées, aux exercices personnels, aux favoris et aux notifications. Elle copie les anciennes déclarations dans `user_checkins` et conserve la table `checkins`. Si plusieurs groupes ont une déclaration pour le même jour, la séance effectuée prime, puis le repos, l’absence excusée et le dodge. Les dates d’arrivée non enregistrées sont estimées à partir de la première déclaration dans le groupe ou de la date de migration si aucune trace ne subsiste.
 
 ## Vérifier
 
 - `npm run typecheck` vérifie les types TypeScript en mode strict.
-- `npm test` vérifie la validation des déclarations et le décompte mensuel des jours manqués.
+- `npm test` couvre les déclarations, les classements, les statistiques, les séances détaillées et les notifications. Configure `TEST_EMAIL_DATABASE_URL` vers une base de test initialisée pour exécuter aussi le test de confirmation par e-mail.
 - `npm run build` compile la version de production.
 - Pour le parcours navigateur, configure une base PostgreSQL de test initialisée dans `.env.local` et indique un port local libre dans `BETTER_AUTH_URL`. Après `npm run build`, installe Chromium avec `npx playwright install chromium`, puis exécute `npm run test:e2e`. Avec Edge installé, définis `PLAYWRIGHT_CHANNEL=msedge` pour l’utiliser.
+
+## Crédits
+
+Exercise data by [RepDB (repdb.co)](https://repdb.co). Les cartes musculaires et les cinq variantes historiques absentes de RepDB ont des dessins originaux pour Sasaoupa.
